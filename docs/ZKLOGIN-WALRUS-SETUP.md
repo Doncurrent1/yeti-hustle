@@ -78,3 +78,56 @@ Submit Tue Dec 29.
 - Random start last. Skip it if it is late on Dec 25. Implemented early:
   Airdrop Baby 12.50 Cash, Rekt Baby 7.50 Cash with Pro in 2 gym sessions.
 - Dec 27 to 28: QA, final deploy, and demo only.
+
+## Mainnet, USDC gasless, Enoki, and t2000 check
+
+Login itself has no fee on testnet or mainnet. A badge mint is a Move call
+that writes an object, so Sui gasless USDC does not apply. Gasless stablecoin
+transfers cover allowlisted `send_funds` transfers only, with no object
+writes. Badge mint gas must be paid in SUI by the player or by a sponsor.
+
+Enoki can handle salt, proof, and sponsored transactions on testnet and
+mainnet. Sponsorship needs a private key on a backend, an allowlist of Move
+targets, and budget caps. A static Walrus site cannot hold that key. Options:
+small serverless sponsor endpoint, or player pays SUI gas. Sponsor key never
+goes in public code.
+
+t2000 does not solve badge mint gas and does not embed directly as the game
+login. Its docs place sponsored gas for consumer apps with the host through
+Enoki or zkLogin. Optional later leverage only: USDC rewards or payments,
+agent identity, x402. No t2000 dependency before Dec 29.
+
+What Ikechukwu must create or approve for live Google badges:
+
+1. Google OAuth client, with the live game address registered as a return
+   address. Settle Walrus or fallback address first.
+2. Enoki app and keys, public key in game config, private key only on a
+   backend sponsor endpoint.
+3. Sponsor budget approval in USD, with Move target allowlist and caps.
+4. Badge package publish funding. Testnet can use faucet SUI. Mainnet publish
+   charge is about 1.03 SUI before gas, roughly $0.58 at SUI $0.558, plus
+   sponsored mint gas per badge.
+
+Recommendation: testnet Enoki sponsored mint first by Dec 23. Move badges to
+mainnet only if the same flow works on the live address and sponsor budget is
+approved. Guest play stays open either way.
+
+## Store everything feasible on Walrus
+
+Instruction Tue 2026-12-22: everything will be stored to Walrus as well.
+
+Plan, subject to spend approval:
+
+- Game site bundle on Walrus mainnet, 10 epochs first, roughly 140 days.
+  Renew before expiry if judging or Season 2 needs it. Blob expiry is silent,
+  so record epoch end and set a renewal check.
+- Art and assets used by the game, badge metadata and badge images, demo and
+  submission assets where feasible. Record blob IDs, object IDs, epochs, and
+  fallback links in the repo and Notion.
+- Player save snapshots only if quick, opt-in, and privacy-safe. Walrus blobs
+  are public. Never store JWTs, salts, private keys, emails, or personal
+  data. Local save remains the source for guest play. Judges are never blocked
+  if a Walrus read fails.
+- Cost before spend: site storage under one cent for 10 epochs at current
+  size, plus SUI gas cents, plus SuiNS name about $11.16 if a new name is
+  needed. Extra asset blobs are also cents at this scale. No unapproved spend.
