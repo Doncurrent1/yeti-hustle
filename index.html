@@ -343,13 +343,14 @@ var BADGES = [
   { id: "survivor", name: "Survivor", medal: "30", color: "#5b2ea6", desc: "Finish the season" }
 ];
 function freshState() {
+  var startType = Math.random() < 0.5 ? "airdrop" : "rekt";
   return {
-    day: 1, wallet: 10, savings: 0, rep: 50, energy: 3,
+    day: 1, wallet: startType === "airdrop" ? 12.5 : 7.5, startType: startType, savings: 0, rep: 50, energy: 3,
     tokenPrice: 0.5, tokenUnits: 0, priceHistory: [0.34, 0.41, 0.37, 0.45, 0.42, 0.5, 0.46, 0.53, 0.48, 0.5],
     outfits: [], equipped: [], homeTier: 0,
     loan: 0, lentOut: null, alphaHint: null,
     gigs: [], eventPending: true, usedEvents: [], pendingNextDay: false,
-    badges: [], moodBase: 60, moodlets: [], heat: 0, trapDone: false, phoneBuzzedDay: 0, badgeClaims: {}, stadium: { sessions: 0, lastBetDay: 0, lastResult: null }, stats: { gigs: 0, scamsBeat: 0, hangouts: 0, trades: 0, earned: 0, lostToScams: 0 },
+    badges: [], moodBase: 60, moodlets: [], heat: 0, trapDone: false, phoneBuzzedDay: 0, badgeClaims: {}, stadium: { sessions: 0, lastBetDay: 0, lastResult: null }, gym: { sessions: 0, lastDay: 0, pumpedUntilDay: 0 }, stats: { gigs: 0, scamsBeat: 0, hangouts: 0, trades: 0, earned: 0, lostToScams: 0 },
     over: false, muted: false
   };
 }
@@ -1083,6 +1084,14 @@ function changeHeat(d) {
   S.heat = clamp((S.heat || 0) + d, 0, 5);
   if (d !== 0) floater("Heat " + S.heat + "/5", "#38bdf8");
 }
+function gymLevel() {
+  var sessions = (S.gym && S.gym.sessions) || 0;
+  var proAt = S.startType === "rekt" ? 2 : 3;
+  if (sessions >= proAt + 5) return "Star";
+  if (sessions >= proAt) return "Pro";
+  return "Rookie";
+}
+function pumpedBonus() { return S.gym && S.gym.pumpedUntilDay >= S.day ? 1.10 : 1; }
 function spendEnergy(n) {
   S.energy = Math.max(0, S.energy - (n || 1));
   updateHUD();
@@ -1176,7 +1185,9 @@ function panelGigs(body) {
       gig.done || locked || S.energy === 0,
       function () {
         gig.done = true; spendEnergy(1); S.stats.gigs++;
-        changeWallet(gig.pay, gig.name + " done - +" + fmt(gig.pay) + " Cash");
+        var pay = r2(gig.pay * pumpedBonus());
+        if (pumpedBonus() > 1) { S.gym.pumpedUntilDay = 0; toast("Pumped bonus used: +10% gig pay.", 2200); }
+        changeWallet(pay, gig.name + " done - +" + fmt(pay) + " Cash");
         if (Math.random() < 0.35) changeRep(1);
         if (!afterAction()) reopen("gigs");
       });
@@ -1189,7 +1200,7 @@ function panelGigs(body) {
         spendEnergy(1); S.stats.gigs++;
         if (Math.random() < 0.3) changeHeat(1);
         addMoodlet("Night owl", 4, 1);
-        changeWallet(1.8, "After Dark shift done: +1.80 Cash");
+        var adPay = r2(1.8 * pumpedBonus()); if (pumpedBonus() > 1) S.gym.pumpedUntilDay = 0; changeWallet(adPay, "After Dark shift done: +" + fmt(adPay) + " Cash");
         if (!afterAction()) reopen("gigs");
       }));
   }
@@ -1371,6 +1382,18 @@ function panelHangout(body) {
         S.alphaHint = "tomorrow $YETI likely goes " + (up ? "UP ▲" : "DOWN ▼") + " (crew intel, ~75% reliable)";
         S.alphaUp = up;
       }
+      if (!afterAction()) reopen("hangout");
+    }));
+  var gymLines = ["Leg day before the green candles.", "Portfolio down. Bench press up.", "Never skip leg day. Never skip reading approvals."];
+  var workedToday = S.gym && S.gym.lastDay === S.day;
+  body.appendChild(actionBtn("🏋", "#0ea5e9", "Gym: work out (" + gymLevel() + ", " + ((S.gym && S.gym.sessions) || 0) + " sessions)",
+    workedToday ? "Done today. Come back tomorrow. Pumped gives +10% on your next gig, today or tomorrow, then expires." :
+      gymLines[S.day % gymLines.length] + " Pumped: +10% pay on your next gig, today or tomorrow, then it expires. No stacking.",
+    energyCost(), workedToday || S.energy === 0, function () {
+      if (!S.gym) S.gym = { sessions: 0, lastDay: 0, pumpedUntilDay: 0 };
+      S.gym.sessions++; S.gym.lastDay = S.day; S.gym.pumpedUntilDay = S.day + 1;
+      spendEnergy(1); sfx("good"); addMoodlet("Pumped", 6, 1);
+      toast(gymLines[S.gym.sessions % gymLines.length] + " Level: " + gymLevel() + ".", 3400);
       if (!afterAction()) reopen("hangout");
     }));
   body.appendChild(actionBtn("☕", "#b97d00", "Buy the crew a round",
@@ -1630,15 +1653,15 @@ function endDay() {
   if (S.wallet < living && S.savings > 0) {
     var cover = r2(Math.min(S.savings, living - S.wallet));
     S.savings = r2(S.savings - cover); S.wallet = r2(S.wallet + cover);
-    rows.push(["Savings covered the shortfall", "+" + fmt(cover) + " SUI", ""]);
+    rows.push(["Savings covered the shortfall", "+" + fmt(cover) + " Cash", ""]);
   }
   S.wallet = r2(S.wallet - living);
-  rows.push(["Rent + food", "−0.40 SUI", "bad"]);
+  rows.push(["Rent + food", "−0.40 Cash", "bad"]);
   // savings yield
   if (S.savings > 0) {
     var y = r2(S.savings * 0.02);
     S.savings = r2(S.savings + y);
-    rows.push(["Savings yield (2%)", "+" + fmt(y) + " SUI", "good"]);
+    rows.push(["Savings yield (2%)", "+" + fmt(y) + " Cash", "good"]);
   }
   // lending outcome
   if (S.lentOut) {
@@ -1646,21 +1669,21 @@ function endDay() {
     if (roll < 0.8) {
       var back = r2(S.lentOut.amount * 1.3);
       S.wallet = r2(S.wallet + back);
-      rows.push([S.lentOut.who + " repaid with interest", "+" + fmt(back) + " SUI", "good"]);
+      rows.push([S.lentOut.who + " repaid with interest", "+" + fmt(back) + " Cash", "good"]);
       grantBadge("lender");
     } else if (roll < 0.93) {
       var partial = r2(S.lentOut.amount * 0.6);
       S.wallet = r2(S.wallet + partial);
-      rows.push([S.lentOut.who + " repaid only part", "+" + fmt(partial) + " SUI", "gold"]);
+      rows.push([S.lentOut.who + " repaid only part", "+" + fmt(partial) + " Cash", "gold"]);
     } else {
-      rows.push([S.lentOut.who + " defaulted. Ouch.", "−" + fmt(S.lentOut.amount) + " SUI", "bad"]);
+      rows.push([S.lentOut.who + " defaulted. Ouch.", "−" + fmt(S.lentOut.amount) + " Cash", "bad"]);
     }
     S.lentOut = null;
   }
   // loan interest
   if (S.loan > 0) {
     S.loan = r2(S.loan + 0.1);
-    rows.push(["Loan interest", "owe " + fmt(S.loan) + " SUI", "bad"]);
+    rows.push(["Loan interest", "owe " + fmt(S.loan) + " Cash", "bad"]);
   }
   // market move overnight (alpha hint ~75% right)
   var change;
@@ -1670,10 +1693,10 @@ function endDay() {
   var oldPrice = S.tokenPrice;
   S.tokenPrice = Math.max(0.05, r2(S.tokenPrice * (1 + change)));
   S.priceHistory.push(S.tokenPrice);
-  rows.push(["$YETI overnight", fmt(oldPrice) + " → " + fmt(S.tokenPrice) + " SUI (" +
+  rows.push(["$YETI overnight", fmt(oldPrice) + " → " + fmt(S.tokenPrice) + " Cash (" +
     (change >= 0 ? "+" : "") + Math.round(change * 100) + "%)", change >= 0 ? "good" : "bad"]);
-  rows.push(["Wallet", fmt(Math.max(0, S.wallet)) + " SUI", ""]);
-  rows.push(["Net worth", fmt(netWorth()) + " SUI · rep " + Math.round(S.rep), ""]);
+  rows.push(["Wallet", fmt(Math.max(0, S.wallet)) + " Cash", ""]);
+  rows.push(["Net worth", fmt(netWorth()) + " Cash · rep " + Math.round(S.rep), ""]);
 
   var wasDay = S.day;
   if (S.day >= 30) {
@@ -1806,7 +1829,7 @@ function showHelp() {
     "<div class='row'><span><b>Shop + Hangout</b> - outfits &amp; crew, raise reputation</span><b>+rep</b></div>" +
     "<div class='row'><span><b>Home</b> - upgrades and your badges</span><b>flex</b></div>" +
     "</div>" +
-    "<p class='lede' style='color:#4a2a80'><b>One daily life event pops up after your first action each day</b> - a fake airdrop, an approval request, a friend in need. That's the game, not a glitch: choose well. Rent + food cost <b>0.40 SUI</b> a night. Score = net worth + reputation + badges + style. Go broke and it's back to the cave.</p>";
+    "<p class='lede' style='color:#4a2a80'><b>One daily life event pops up after your first action each day</b> - a fake airdrop, an approval request, a friend in need. That's the game, not a glitch: choose well. Rent + food cost <b>0.40 Cash</b> a night. Score = net worth + reputation + badges + style. Go broke and it's back to the cave.</p>";
   var btn = document.createElement("button");
   btn.className = "bigBtn"; btn.textContent = "Got it - let's live";
   btn.addEventListener("click", closeModal);
@@ -1831,7 +1854,7 @@ function startGame(fresh) {
   yeti.position.set(0, 0, 1.2); facing = Math.PI / 4; walkTarget = null;
   updateHUD();
   sfx("good");
-  toast(fresh ? "Day 1: 10 Cash, 3 energy, big dreams. Tap the Gig Board!" :
+  toast(fresh ? (S.startType === "airdrop" ? "Airdrop Baby! Start: 12.50 Cash, 3 energy. Tap the Gig Board!" : "Rekt Baby. Start: 7.50 Cash, 3 energy, but Pro in 2 gym sessions. Tap the Gig Board!") :
     "Welcome back - day " + S.day + ", " + S.energy + " energy left.", 3600);
   save();
   if (S.day === 1 && S.phoneBuzzedDay !== 1) {
