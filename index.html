@@ -340,6 +340,9 @@ var BADGES = [
   { id: "fashion", name: "Fashion Yeti", medal: "F", color: "#8a5fd0", desc: "Own 3 outfits" },
   { id: "lender", name: "Good Lender", medal: "L", color: "#b97d00", desc: "Get a loan repaid" },
   { id: "rich", name: "Town Rich", medal: "$", color: "#0c8a3e", desc: "Net worth over 25 Cash" },
+  { id: "iceCold", name: "Ice Cold Trader", medal: "IC", color: "#39c2d7", desc: "Stay liquid through the Mystery Egg Drop" },
+  { id: "afterDark", name: "After Dark Survivor", medal: "AD", color: "#44227A", desc: "Skip the late-night flipping ring" },
+  { id: "suiOg", name: "SUI OG", medal: "OG", color: "#E8C468", desc: "Finish Day 30 cool under pressure" },
   { id: "survivor", name: "Survivor", medal: "30", color: "#5b2ea6", desc: "Finish the season" }
 ];
 function freshState() {
@@ -1314,7 +1317,7 @@ function panelMarket(body) {
   var hist = S.priceHistory.slice(-14);
   var prev = hist.length > 1 ? hist[hist.length - 2] : S.tokenPrice;
   var chg = prev ? ((S.tokenPrice - prev) / prev) * 100 : 0;
-  body.innerHTML = "<h2>Market</h2><p class='lede'>Trade <b>$YETI</b>, the town token. Price swings every night - buy low, sell high, don't marry your bags.<br>" +
+  body.innerHTML = "<h2>Market</h2>" + (S.tradingFrozenDay === S.day ? "<p class='note'><b>Trading Desk frozen today</b> after the Heat audit. Prices still move tonight.</p>" : "") + "<p class='lede'>Trade <b>$YETI</b>, the town token. Price swings every night - buy low, sell high, don't marry your bags.<br>" +
     "Price: <b>" + fmt(S.tokenPrice) + " Cash</b> <b class='" + (chg >= 0 ? "good" : "bad") + "'>" + (chg >= 0 ? "▲" : "▼") + " " + Math.abs(chg).toFixed(0) + "%</b> · " +
     "You hold: <b>" + fmt(S.tokenUnits) + " $YETI</b> (" + fmt(S.tokenUnits * S.tokenPrice) + " Cash)" +
     (S.alphaHint ? "<br><b class='pink'>Crew alpha:</b> " + S.alphaHint : "") + "</p>";
@@ -1497,151 +1500,168 @@ function panelHome(body) {
    one teaching line. Amounts scale with the wallet so scams sting but
    rarely one-shot a careful player. */
 function lossCap(pct, max) { return r2(Math.min(S.wallet * pct, max || 99)); }
-var EVENTS = [
-  function () { return { id: "fakeAirdrop", tag: "DM Incoming", title: "Free airdrop?!",
-    body: "A DM from <b>@SuiAirdrop_OfficialReal</b>: “You qualified for 500 $FREE! Claim in the next 10 minutes at sui-airdrop-claim-free.xyz - just connect your wallet!”",
-    choices: [
-      { label: "Click and connect, free money!", run: function () { var l = lossCap(0.35, 2.5); return { sui: -l, rep: -4, scam: true, text: "The site drained " + fmt(l) + " SUI before you could blink. The countdown timer was the tell - pressure is the scammer's favourite tool.", teach: "Real airdrops never rush you. Check announcements on official channels, and never connect to a link from a DM." }; } },
-      { label: "Check the official Sui channels first", run: function () { return { rep: 4, scamBeat: true, text: "No such airdrop exists. You report the account and warn the crew. Mina buys you a cocoa.", teach: "Verify before you connect. Official links only - type them yourself." }; } },
-      { label: "Ignore and delete", run: function () { return { rep: 2, scamBeat: true, text: "Deleted. Somewhere, a scammer sighs.", teach: "Ignoring a suspicious DM is always a valid strategy." }; } }
-    ] }; },
-  function () { return { id: "approval", tag: "Wallet Prompt", title: "Unlimited approval?",
-    body: "A shiny new DEX you found on social media asks your wallet to approve spending <b>an unlimited amount</b> of your SUI. The site looks legit. Probably.",
-    choices: [
-      { label: "Approve unlimited - it's faster", run: function () { var l = lossCap(0.45, 3.5); return { sui: -l, rep: -5, scam: true, text: "Two days later (in game time: instantly) the contract pulls " + fmt(l) + " SUI. Unlimited means unlimited.", teach: "Approve only the exact amount you need, only on contracts you trust. Revoke old approvals regularly." }; } },
-      { label: "Set a small custom limit instead", run: function () { return { rep: 4, scamBeat: true, text: "You approve just enough for one trade. The DEX works fine. Your future self is safe.", teach: "Custom spending limits cap the damage if a contract turns bad." }; } },
-      { label: "Close the tab, research first", run: function () { return { rep: 3, scamBeat: true, text: "Turns out the DEX launched yesterday and the team is anonymous. You wait for audits and real users.", teach: "New + anonymous + asking for unlimited approval = walk away." }; } }
-    ] }; },
-  function () { return { id: "noGas", tag: "Wallet Woes", title: "USDC but no gas",
-    body: "A client paid you in USDC on another chain. Your wallet there has <b>zero gas token</b>, so the USDC is stuck. A stranger offers to “help move it” for a small fee - just send them the USDC first.",
-    choices: [
-      { label: "Send the stranger the USDC", run: function () { return { sui: -lossCap(0.2, 1.2), rep: -3, scam: true, text: "The stranger vanishes with your payment. Classic.", teach: "Never send funds to a stranger to 'unlock' other funds. Nobody needs your money to help you." }; } },
-      { label: "Bridge a little gas over yourself", run: function () { return { sui: 0.8, rep: 3, text: "You bridge a tiny amount of gas, move the USDC, and convert it: +0.80 SUI. Slightly annoying, totally safe.", teach: "Keep a little gas on every chain you use - and move your own funds yourself." }; } },
-      { label: "Leave it stuck for now", run: function () { return { rep: 0, text: "The USDC sits there, taunting you. It'll keep.", teach: "Stuck is better than stolen. Sort gas when you can do it safely." }; } }
-    ] }; },
-  function () {
-    var amt = r2(Math.min(1.5, Math.max(0.4, S.wallet * 0.25)));
-    return { id: "friendLoan", tag: "Crew", title: "A friend asks for a loan",
-    body: "Pawtato Pete needs <b>" + fmt(amt) + " SUI</b> until tomorrow - his rent is due and a client paid late. Pete is a good egg, mostly.",
-    choices: [
-      { label: "Lend it, no strings", can: S.wallet >= amt, run: function () {
-          if (Math.random() < 0.8) return { sui: r2(amt * 0.25), rep: 5, text: "Pete repays tomorrow with a bonus and a hug. Lending to good people pays.", teach: "Lend only what you can afford to lose - even to friends." };
-          return { sui: -amt, rep: 2, text: "Pete's client ghosted him too. He'll repay… eventually. The friendship survives; the SUI doesn't.", teach: "Every loan is a risk, even between friends. Size it so a default doesn't hurt." };
-        } },
-      { label: "Lend half, with a clear payback date", can: S.wallet >= amt / 2, run: function () { return { sui: r2(amt * 0.1), rep: 4, text: "Clear terms, no awkwardness. Pete repays on time with a little extra.", teach: "Terms protect friendships. Agree the amount and date up front." }; } },
-      { label: "Say no - your budget is tight", run: function () { return { rep: -2, text: "Pete understands. Mostly. The cocoa rounds feel slightly colder this week.", teach: "Saying no is allowed. A drained wallet helps nobody." }; } }
-    ] }; },
-  function () { return { id: "pump", tag: "Market", title: "$YETI pumps 40%!",
-    body: "A whale just bought a mountain of $YETI and the price rockets <b>+40%</b> in an hour. The timeline is screaming. Your paws hover over the buttons.",
-    choices: [
-      { label: "Sell into the pump", run: function () {
-          S.tokenPrice = r2(S.tokenPrice * 1.4); S.priceHistory.push(S.tokenPrice);
-          if (S.tokenUnits > 0) { var v = r2(S.tokenUnits * S.tokenPrice); S.tokenUnits = 0; return { sui: v, rep: 3, text: "You sell everything into strength for " + fmt(v) + " SUI. Textbook.", teach: "Pumps are for selling into, not chasing. Take profit while buyers are excited." }; }
-          return { rep: 2, text: "You hold none - but you also didn't FOMO-buy the top. Discipline counts.", teach: "Missing a pump costs nothing. Buying the top can cost plenty." };
-        } },
-      { label: "Hold - diamond paws", run: function () {
-          var up = Math.random() < 0.45;
-          S.tokenPrice = r2(S.tokenPrice * (up ? 1.65 : 0.95)); S.priceHistory.push(S.tokenPrice);
-          if (S.tokenUnits > 0) grantBadge("diamond");
-          return { rep: 1, text: up ? "It keeps ripping! Your bags look beautiful." : "It cools off and gives most of the pump back. Green candles don't last forever.", teach: "Holding through a pump is a bet, not a plan. Decide your exit before the excitement." };
-        } },
-      { label: "Buy more, it's going to the moon", can: S.wallet >= 1, run: function () {
-          S.tokenPrice = r2(S.tokenPrice * 1.4);
-          var units = 1 / S.tokenPrice; S.tokenUnits = r2(S.tokenUnits + units);
-          S.tokenPrice = r2(S.tokenPrice * 0.78); S.priceHistory.push(S.tokenPrice);
-          return { sui: -1, rep: -2, text: "You buy the exact top. The price retraces 22% within the hour. The moon is postponed.", teach: "FOMO buys the top. If you wouldn't buy it yesterday, don't chase it today." };
-        } }
-    ] }; },
-  function () { return { id: "gasSpike", tag: "Network", title: "Gas spike!",
-    body: "Everyone is minting something at once and network fees jump <b>10×</b>. You were about to make a trade. The fee alone would eat your profit.",
-    choices: [
-      { label: "Transact anyway, time is money", run: function () { return { sui: -0.45, rep: 0, text: "You pay 0.45 SUI in fees for a tiny trade. Ouch.", teach: "Fees are part of the trade. If the fee eats the edge, there is no edge." }; } },
-      { label: "Wait for the network to calm down", run: function () { return { rep: 3, text: "An hour later fees are back to normal. Patience: the cheapest gas strategy.", teach: "Most transactions aren't urgent. Waiting out a spike is free money." }; } }
-    ] }; },
-  function () { return { id: "snapshot", tag: "Rumour", title: "Airdrop snapshot rumoured",
-    body: "Word is a big Sui protocol might snapshot wallets this week. Farming it means lots of small transactions and fees - maybe 0.60 SUI all-in. No guarantees.",
-    choices: [
-      { label: "Farm it properly", can: S.wallet >= 0.6, run: function () {
-          if (Math.random() < 0.55) return { sui: 1.6, rep: 3, text: "Snapshot was real! Your genuine usage qualifies you: +2.20 SUI airdrop, minus farming costs.", teach: "Real usage gets rewarded. Farming works best when you'd use the product anyway." };
-          return { sui: -0.6, rep: 0, text: "No snapshot, or you didn't qualify. The fees are gone either way.", teach: "Airdrop farming is speculation. Budget it like a lottery ticket, not rent money." };
-        } },
-      { label: "Skip it, keep your SUI", run: function () { return { rep: 1, text: "You keep your 0.60 SUI and your peace of mind.", teach: "Not every opportunity is yours to chase. Cash is a position too." }; } }
-    ] }; },
-  function () { return { id: "doubleScam", tag: "DM Incoming", title: "“Double your SUI”",
-    body: "A verified-looking account posts: “Celebrating 1M followers! Send any amount of SUI and we'll send <b>double</b> back. Today only!” The replies are full of “it worked!!” screenshots.",
-    choices: [
-      { label: "Send 1 SUI, get 2 back. Maths!", can: S.wallet >= 1, run: function () { return { sui: -1, rep: -4, scam: true, text: "Nothing comes back. The screenshots were fake, the account was hacked, the maths was a lie.", teach: "Nobody doubles your money for free. Ever. This is the oldest scam in crypto." }; } },
-      { label: "Report it and warn the crew", run: function () { return { rep: 5, scamBeat: true, text: "Your warning stops two friends from sending. The crew owes you one.", teach: "Warning others is reputation gold - and it actually saves people money." }; } }
-    ] }; },
-  function () { return { id: "seedPhrase", tag: "Support?", title: "“Support” needs your seed phrase",
-    body: "A helpful “support agent” DMs you about a wallet issue you don't have. To fix it, they just need your <b>12-word seed phrase</b>. They even sent a badge emoji to prove they're official.",
-    choices: [
-      { label: "Send the phrase, they seem official", run: function () { var l = lossCap(0.6, 4.5); return { sui: -l, rep: -6, scam: true, text: "Your wallet is emptied of " + fmt(l) + " SUI in minutes. The badge emoji was not, in fact, official.", teach: "Your seed phrase IS your wallet. Real support never asks for it. Not ever, not for any reason." }; } },
-      { label: "Block and report", run: function () { return { rep: 4, scamBeat: true, text: "Blocked. Your seed phrase stays where it belongs: offline, written down, shown to no one.", teach: "Seed phrase = master key. Anyone asking for it is stealing, full stop." }; } }
-    ] }; },
-  function () { return { id: "outfitDrop", tag: "Shop", title: "Limited outfit drop",
-    body: "The shop drops a <b>one-day-only</b> accessory for 1.20 SUI. Half the town is queuing. It would look great on you, but it's pure flex - no utility.",
-    choices: [
-      { label: "Buy the flex", can: S.wallet >= 1.2, run: function () { return { sui: -1.2, rep: 6, text: "You look incredible. The crew is jealous. Your wallet is lighter but your aura is heavier.", teach: "Flex spending is fine when it's budgeted fun money - not savings." }; } },
-      { label: "Skip it, save the SUI", run: function () { return { rep: 1, text: "You watch the queue from the café. Future Yeti nods approvingly.", teach: "Scarcity marketing is designed to rush you. Walking away is a skill." }; } }
-    ] }; },
-  function () { return { id: "latePay", tag: "Gig Life", title: "Client pays late",
-    body: "Yesterday's gig client owes you <b>1.10 SUI</b> and has gone quiet. Their profile says “paying soon 🙏” which is not a payment method.",
-    choices: [
-      { label: "Chase politely but firmly", run: function () {
-          if (Math.random() < 0.75) return { sui: 1.1, rep: 3, text: "A firm, friendly message works. Paid in full, with an apology.", teach: "Chase invoices early and politely. Silence gets more expensive over time." };
-          return { rep: 1, text: "Still nothing. You note their name on the board so other Yetis know.", teach: "Some clients just don't pay. Deposits up front protect you next time." };
-        } },
-      { label: "Let it go, avoid drama", run: function () { return { rep: -1, text: "You write it off. The drama avoided is real; so is the 1.10 SUI.", teach: "Writing off debts is a choice - make it consciously, not by default." }; } }
-    ] }; },
-  function () { return { id: "crash", tag: "Market", title: "Market crash day",
-    body: "Everything is red. $YETI is down <b>30%</b> and the timeline is in meltdown. Someone is posting “it's over” with a chart that has no axis labels.",
-    choices: [
-      { label: "Panic-sell everything", run: function () {
-          S.tokenPrice = r2(S.tokenPrice * 0.7); S.priceHistory.push(S.tokenPrice);
-          if (S.tokenUnits > 0) { var v = r2(S.tokenUnits * S.tokenPrice); S.tokenUnits = 0; return { sui: v, rep: -2, text: "You sell the bottom for " + fmt(v) + " SUI. It bounces 15% the next hour, naturally.", teach: "Panic-selling locks in losses. If the plan was long-term, red days don't change it." }; }
-          return { rep: 0, text: "You hold nothing to panic-sell. A strange kind of peace.", teach: "Cash on the sidelines is a position. Crash days reward the patient." };
-        } },
-      { label: "Buy the dip, carefully", can: S.wallet >= 1.5, run: function () {
-          S.tokenPrice = r2(S.tokenPrice * 0.7);
-          S.tokenUnits = r2(S.tokenUnits + 1.5 / S.tokenPrice);
-          S.priceHistory.push(S.tokenPrice);
-          return { sui: -1.5, rep: 2, text: "You buy while others panic. No guarantees - but you bought fear, not euphoria.", teach: "Buying dips works when it's sized safely and the asset is sound. Never all-in." };
-        } },
-      { label: "Touch grass, check tomorrow", run: function () {
-          S.tokenPrice = r2(S.tokenPrice * 0.82); S.priceHistory.push(S.tokenPrice);
-          return { rep: 3, text: "You log off, hang out IRL, and the market does whatever it does without you. Healthy.", teach: "Not trading is a valid trade. Your mental health is part of the portfolio." };
-        } }
-    ] }; },
-  function () { return { id: "whaleTip", tag: "Crew", nice: true, title: "A whale tips you",
-    body: "Remember that good trade / good deed / good vibe? A local whale noticed. <b>+1.50 SUI</b> lands in your wallet with the note “keep being a real one”.",
-    choices: [
-      { label: "Thank them publicly", run: function () { return { sui: 1.5, rep: 5, text: "Your thank-you post goes mini-viral in town. Reputation compounds like interest.", teach: "Gratitude is free and it compounds. Thank people loudly." }; } },
-      { label: "Quietly save the tip", run: function () { S.savings = r2(S.savings + 1.5); return { rep: 2, text: "Straight into savings, where it starts earning yield tonight. Whale-approved behaviour.", teach: "Windfalls are for saving first, spending second." }; } }
-    ] }; },
-  function () { return { id: "foundWallet", tag: "Street Find", title: "A hardware wallet on the street",
-    body: "You find a hardware wallet near the plaza with a name engraved: <b>“M. Yeti - if found, café”</b>. It might hold a fortune. It might hold nothing. It's definitely not yours.",
-    choices: [
-      { label: "Return it to the café", run: function () { return { sui: 0.9, rep: 8, text: "Mina the Mystic nearly cries. There's a 0.90 SUI reward and the whole town hears about it.", teach: "Returning what's not yours is the best reputation trade in town." }; } },
-      { label: "Try to guess the PIN", run: function () { return { rep: -6, text: "Three wrong guesses and it wipes itself. You feel grubby and gain nothing.", teach: "Hardware wallets wipe after wrong PINs - and taking what's not yours is theft anyway." }; } },
-      { label: "Leave it where it is", run: function () { return { rep: 0, text: "You walk on. Someone else will deal with it. Probably.", teach: "Not your problem is an option - just rarely the best one." }; } }
-    ] }; }
+/* Don Bot's 14 Burner Phone scripts (Notion, Dec 21 2026), amounts /1000
+   to fit Cash economy: start 7.50-12.50, rent+food 0.40/night. */
+var MOOD_DELTAS = { "Diamond Hands": 8, "Burned Out": -12, "Focused": 4, "Paranoid": -6, "FOMO": -4, "Reckless": -2, "Hyped": 10 };
+var PHONE_SCRIPTS = [
+ { id:"lofiTrap", day:2, tab:"MESSAGES", title:"The 50,000 $LOFI Airdrop Trap",
+   body:"<b>LOFI_SUPP0RT</b> DMs: Mystic Yeti holders won <b>50,000 $LOFI</b>. Claim at <b>l0fi-claim.xyz</b>. Wallet prompt: <b>Approve Unlimited: ALL ASSETS</b>. Gas: 0. Sounds too good because it is.",
+   choices:[
+    { label:"REJECT and block", cash:0, energy:0, heat:0, mood:"Diamond Hands", rep:5, scamBeat:true, badge:"scamDodger",
+      text:"Rejected. No real claim needs unlimited access to all your assets. Scam Dodger earned.",
+      teach:"Unlimited approvals can drain a wallet. Always read what you sign." },
+    { label:"APPROVE unlimited", special:"trapApprove", energy:0, heat:1, mood:"Burned Out", rep:-5, scam:true,
+      text:"DRAINED / REKT. The approval emptied your wallet to 10%. A neighbour sends a care package of +0.50 Cash so the run continues.",
+      teach:"If a claim needs ALL ASSETS, it is not a claim. It is a robbery with a button." } ] },
+ { id:"noGasPanic", day:4, tab:"MESSAGES", title:"No-Gas Panic",
+   body:"You are stranded mid-mint with <b>0.001 SUI</b> for gas. A Yeti fren offers to spot you. A sketchy gas faucet also pops up, promising instant gas.",
+   choices:[
+    { label:"Borrow gas from Yeti fren", cash:0, energy:-1, heat:0, mood:"Focused", rep:2,
+      text:"Your fren spots the gas. Mint saved, dignity intact, one Energy spent sorting it.",
+      teach:"Keep a little gas spare, and borrow from people you trust, not random faucets." },
+    { label:"Use the sketchy gas faucet", cash:-0.40, energy:0, heat:1, mood:"Paranoid", rep:-2, scam:true,
+      text:"The faucet takes 0.40 Cash and sends nothing. Heat rises.",
+      teach:"Free gas from a stranger is never free. Official faucets only." } ] },
+ { id:"alphaLounge", day:6, tab:"MESSAGES", title:"Alpha Lounge Tip",
+   body:"Alpha Lounge is whispering about Popkins and Claynosaurz collector rumours. The tip could pay. Or it could be exit liquidity wearing a suit.",
+   choices:[
+    { label:"Verify on-chain first", cash:0.35, energy:-1, heat:0, mood:"Focused", rep:3,
+      text:"You check the chain before the chat. The rumour had legs: +0.35 Cash.",
+      teach:"Verify on-chain first. Chat alpha is a rumour until the chain agrees." },
+    { label:"Ape blind", cash:-0.50, energy:0, heat:0, mood:"FOMO", rep:-2,
+      text:"You ape straight into the top and lose 0.50 Cash. The lounge goes quiet.",
+      teach:"Blind aping makes you someone else's exit. Size and verify." } ] },
+ { id:"backroomOtc", day:8, tab:"SHADY GIGS (After Dark)", title:"Backroom OTC Flip",
+   body:"After Dark: <b>ANON_OTC</b> offers a backroom flip tied to a Pawtato Heroes plot rumour. Clean money is on the table. Leveraged money is under it.",
+   choices:[
+    { label:"Clean flip", cash:0.45, energy:-1, heat:0, mood:"Focused", rep:2,
+      text:"Clean flip, clean conscience: +0.45 Cash.",
+      teach:"A clean smaller win beats a leveraged story you cannot explain." },
+    { label:"Leveraged shady gig", cash:1.40, energy:-1, heat:2, mood:"Reckless", rep:-3,
+      text:"It pays +1.40 Cash, but Heat jumps +2. Town moderators notice patterns.",
+      teach:"Leverage plus shady counterparties is how Heat finds you." } ] },
+ { id:"fakeCollab", day:10, tab:"MESSAGES", title:"Fake Collab Whitelist DM",
+   body:"<b>SPLASH_WlNNER_BOT</b> says you won a collab whitelist for a hero mint. Link: <b>suuuiplash-clalm.xyz</b>. Look closely at that spelling.",
+   choices:[
+    { label:"Double-check official link", cash:0, energy:-1, heat:0, mood:"Focused", rep:4, scamBeat:true,
+      text:"Official channels say no such mint. You report the bot and keep your Cash.",
+      teach:"Type official links yourself. One swapped letter is a whole scam." },
+    { label:"Click fast, whitelist is rare", cash:-0.90, energy:0, heat:1, mood:"Paranoid", rep:-3, scam:true,
+      text:"The lookalike site drains 0.90 Cash before you can blink.",
+      teach:"Urgency plus a lookalike link equals drain. Slow down." } ] },
+ { id:"botTrader", day:12, tab:"SHADY GIGS", title:"Bot-Trader Arbitrage Offer",
+   body:"A Prime Machin-style robot trader offers you its arbitrage script. Run it, it says. Do not read it, it implies.",
+   choices:[
+    { label:"Audit the script first", cash:0.30, energy:-1, heat:0, mood:"Focused", rep:3,
+      text:"You audit first, strip the dodgy approval, and the clean version earns +0.30 Cash.",
+      teach:"Never run code that can sign for you until you have read it." },
+    { label:"Run unverified script", cash:-0.70, energy:0, heat:1, mood:"Reckless", rep:-3, scam:true,
+      text:"The script routes 0.70 Cash to its maker. Arbitrage, for him.",
+      teach:"Unverified scripts with wallet access are just drains with branding." } ] },
+ { id:"shadyShill", day:14, tab:"SHADY GIGS (After Dark)", title:"Shady Shill DM",
+   body:"After Dark: a Fuddies owl tipster offers <b>0.60 Cash</b> to shill a coin you have never researched to your crew.",
+   choices:[
+    { label:"Decline clean", cash:0, energy:0, heat:-1, mood:"Diamond Hands", rep:4,
+      text:"You decline. Heat cools and your word stays worth something.",
+      teach:"Your reputation is the asset. Do not rent it to anon coins." },
+    { label:"Take 0.60 and shill", cash:0.60, energy:0, heat:2, mood:"Reckless", rep:-5,
+      text:"+0.60 Cash, Heat +2, and two friends buy the top because of you.",
+      teach:"Paid shills without disclosure burn trust and invite Heat." } ] },
+ { id:"mysteryEgg", day:16, tab:"MESSAGES", title:"Mystery Egg Drop",
+   body:"Plaza collector hype: a Mystery Egg drop has the whole town refreshing. Floor is moving. Nobody knows what hatches.",
+   choices:[
+    { label:"Buy the floor", cash:0.25, energy:-1, heat:0, mood:"Hyped", rep:2,
+      text:"The floor pops and you flip for +0.25 Cash. Hype paid, this time.",
+      teach:"Hype flips work until they do not. Take profit while it is loud." },
+    { label:"Hold Cash, stay liquid", cash:0.10, energy:0, heat:0, mood:"Focused", rep:3, badge:"iceCold",
+      text:"You stay liquid, earn +0.10 Cash elsewhere, and skip the egg roulette. Ice Cold Trader earned.",
+      teach:"Liquidity is a position. Cash ready beats eggs pending." } ] },
+ { id:"rootletsRaid", day:18, tab:"MESSAGES", title:"Rootlets Community Raid",
+   body:"Rootlets and Mystic Yetis crews are raiding with community art. Join the timeline party or grind solo in the quiet.",
+   choices:[
+    { label:"Join the raid", cash:0.20, energy:-1, heat:-1, mood:"Hyped", rep:5,
+      text:"Art everywhere, vibes immaculate: +0.20 Cash and Heat cools.",
+      teach:"Community is distribution. Showing up compounds." },
+    { label:"Grind solo", cash:0.12, energy:-1, heat:0, mood:"Focused", rep:1,
+      text:"Quiet grind: +0.12 Cash, no drama.",
+      teach:"Solo grinding is fine. Just know what the room is worth." } ] },
+ { id:"rugPull", day:20, tab:"MESSAGES", title:"Rug Pull Alert",
+   body:"<b>RUG_LORD_99</b> is dumping <b>$SNOWDOG</b> and the chart is a cliff. Your bag is bleeding. Average down, says the chat. The chat is not your friend.",
+   choices:[
+    { label:"Cut the loss", cash:-0.60, energy:0, heat:0, mood:"Focused", rep:2,
+      text:"You cut at -0.60 Cash and walk away with the lesson.",
+      teach:"Cutting a rug early is the whole skill. Hope is not a strategy." },
+    { label:"Average down", cash:-1.60, energy:-1, heat:0, mood:"Burned Out", rep:-3,
+      text:"You average down into a rug: -1.60 Cash. The dev wallet thanks you.",
+      teach:"Never average down into anonymous rugs. Liquidity can vanish." } ] },
+ { id:"dooniesRing", day:22, tab:"SHADY GIGS (After Dark)", title:"Doonies Late-Night Flipping Ring",
+   body:"After Dark: a Doonies midnight floor sweep ring wants you in. Big flip money, bigger Heat, zero sleep.",
+   choices:[
+    { label:"Skip and cool Heat", cash:0, energy:0, heat:-2, mood:"Diamond Hands", rep:4, badge:"afterDark",
+      text:"You skip the ring, Heat cools by 2, and you sleep like a legend. After Dark Survivor earned.",
+      teach:"Knowing which rooms to skip is the real alpha." },
+    { label:"Join the sweep", cash:1.50, energy:-1, heat:2, mood:"Reckless", rep:-3,
+      text:"The sweep pays +1.50 Cash. Heat +2. Someone screenshots everything.",
+      teach:"Ring money leaves ring evidence. Heat always collects." } ] },
+ { id:"bullEuphoria", day:24, tab:"MESSAGES", title:"Bull Euphoria Spike",
+   body:"Green candles everywhere, Mystic Yetis on every timeline. Your bag is up big. Euphoria says leverage. History says otherwise.",
+   choices:[
+    { label:"Take profit into stables", cash:0.90, energy:0, heat:0, mood:"Diamond Hands", rep:4,
+      text:"You bank +0.90 Cash into stables while the timeline screams. Textbook.",
+      teach:"Euphoria is for selling into. Stables are how wins stay wins." },
+    { label:"10x leverage FOMO", cash:2.50, energy:-1, heat:1, mood:"FOMO", rep:-2, special:"bullWick",
+      text:"+2.50 Cash on paper. But leveraged positions can wick hard before Day 26. Watch the phone.",
+      teach:"Leverage in euphoria turns a win into a liquidation lottery." } ] },
+ { id:"heatAudit", day:27, tab:"Wallet & Badges", title:"Heat Check / Protocol Audit",
+   body:"Blocky Yeti town moderators are auditing wallets and Heat. Your record is about to speak for itself.",
+   choices:[] },
+ { id:"finaleWhale", day:29, tab:"SHADY GIGS", title:"Season Finale Whale Offer",
+   body:"An old whale Yeti makes a finale offer. Lock in a safe win, or chase leaderboard glory into Day 30 and the Survival Report.",
+   choices:[
+    { label:"Lock in safe win", cash:1.20, energy:0, heat:0, mood:"Diamond Hands", rep:4,
+      text:"Safe win locked: +1.20 Cash. The Mugshot Card will look calm and rich.",
+      teach:"At the finale, protecting the bag is the play." },
+    { label:"Leaderboard glory", cash:3.00, energy:-1, heat:1, mood:"Hyped", rep:2, special:"finaleGlory",
+      text:"Glory run pays +3.00 Cash. Finish Day 30 with Heat 2 or lower and SUI OG is yours.",
+      teach:"Glory is fine when the downside cannot erase the season." } ] }
 ];
-function trapEvent() {
-  return { id: "approvalTrap", tag: "Burner Phone", title: "Claim 10,000 SUI Mystery Airdrop",
-    body: "A message from <b>l0fi-claim.xyz</b> says your wallet won. It asks: <b>Approve Unlimited: ALL ASSETS</b>. Gas: 0 SUI. Sounds too good because it is.",
-    choices: [
-      { label: "Approve Unlimited", run: function () { S.trapDone = true; var l = lossCap(0.35, 3); return { sui: -l, rep: -5, scam: true, drained: true, text: "DRAINED. The approval let the site take " + fmt(l) + " Cash. Freeze this moment in your memory.", teach: "Unlimited approvals can drain a wallet. Always read what you sign." }; } },
-      { label: "Reject and block", run: function () { S.trapDone = true; grantBadge("scamDodger"); return { rep: 5, scamBeat: true, text: "Rejected. Heat drops and the crew hears you dodged the trap.", teach: "A real claim never needs unlimited access to all assets." }; } }
-    ] };
+function scriptChoices(ev) {
+  if (ev.id !== "heatAudit") return ev.choices;
+  if ((S.heat || 0) >= 3) return [
+    { label:"Pay 0.50 Cash fine", cash:-0.50, energy:0, heat:-2, mood:"Focused", rep:1,
+      text:"Fine paid, Heat drops by 2. Expensive lesson, clean slate.",
+      teach:"Heat is a bill that comes due. Pay it before it compounds." },
+    { label:"Lay low (Trading Desk frozen 1 day)", cash:0, energy:0, heat:-3, mood:"Paranoid", rep:-2, special:"layLow",
+      text:"You lay low. Heat drops by 3, but the Trading Desk is frozen tomorrow.",
+      teach:"Cooling off works, but frozen desks cost opportunities." } ];
+  return [
+    { label:"Collect clean reputation bonus", cash:0.70, energy:0, heat:0, mood:"Hyped", rep:5,
+      text:"Clean record, clean bonus: +0.70 Cash. The moderators nod approvingly.",
+      teach:"A clean record pays. Heat avoided is money kept." } ];
+}
+function runScriptChoice(c) {
+  return function () {
+    var cash = c.cash || 0;
+    if (c.special === "trapApprove") { S.trapDone = true; cash = r2(-(S.wallet * 0.9) + 0.50); }
+    if (c.special === "bullWick") S.wickPending = true;
+    if (c.special === "layLow") S.tradingFrozenDay = S.day + 1;
+    if (c.badge) grantBadge(c.badge);
+    if (c.special === "finaleGlory" && (S.heat || 0) + (c.heat || 0) <= 2) S.ogPending = true;
+    return { sui: cash, rep: c.rep || 0, energy: c.energy || 0, heat: c.heat || 0,
+      mood: c.mood, scam: !!c.scam, scamBeat: !!c.scamBeat, drained: c.special === "trapApprove",
+      text: c.text, teach: c.teach };
+  };
 }
 function showEvent() {
-  var available = EVENTS.map(function (f, i) { return i; })
-    .filter(function (i) { return S.usedEvents.indexOf(i) < 0; });
-  if (!available.length) { S.usedEvents = []; available = EVENTS.map(function (f, i) { return i; }); }
-  var idx = pick(available);
-  S.usedEvents.push(idx);
-  var ev = (!S.trapDone && S.day >= 2 && S.day <= 3) ? trapEvent() : EVENTS[idx]();
+  var due = PHONE_SCRIPTS.filter(function (ev) {
+    return S.day >= ev.day && S.usedEvents.indexOf(ev.id) < 0;
+  });
+  if (!due.length) { toast("Burner Phone: no new messages. Mood " + moodScore() + ", Heat " + (S.heat || 0) + "/5.", 2800); return; }
+  var ev0 = due[0];
+  S.usedEvents.push(ev0.id);
+  if (ev0.id === "lofiTrap") S.trapDone = true;
+  var ev = { id: ev0.id, tag: ev0.tab, title: ev0.title, body: ev0.body,
+    choices: scriptChoices(ev0).map(function (c) { return { label: c.label, run: runScriptChoice(c) }; }) };
   var card = $("modalCard");
   card.classList.add("phoneCard");
   card.innerHTML = '<div class="phoneHead">📱 BURNER PHONE</div><span class="eventTag' + (ev.nice ? " nice" : "") + '">Daily event · ' + ev.tag + ' · Day ' + S.day + '</span>' +
@@ -1652,20 +1672,21 @@ function showEvent() {
         var out = choice.run() || {};
         if (out.sui) {
           S.wallet = r2(S.wallet + out.sui);
-          if (out.sui > 0) { S.stats.earned = r2(S.stats.earned + out.sui); floater("+" + fmt(out.sui) + " SUI", "#7dff8a"); sfx("coin"); }
-          else { floater("−" + fmt(-out.sui) + " SUI", "#ff8a9a"); sfx("bad"); }
+          if (out.sui > 0) { S.stats.earned = r2(S.stats.earned + out.sui); floater("+" + fmt(out.sui) + " Cash", "#7dff8a"); sfx("coin"); }
+          else { floater("−" + fmt(-out.sui) + " Cash", "#ff8a9a"); sfx("bad"); }
         }
         if (out.scam && out.sui < 0) S.stats.lostToScams = r2(S.stats.lostToScams - out.sui);
-        if (out.scamBeat) { S.stats.scamsBeat++; sfx("good"); changeHeat(-1); addMoodlet("Scam dodged", 8, 2); }
-        if (out.scam) { changeHeat(1); addMoodlet(out.drained ? "Drained" : "Scammed", -12, 2); }
-        if (out.rep > 0) addMoodlet("Good day", 3, 1);
+        if (out.scamBeat) { S.stats.scamsBeat++; sfx("good"); }
+        if (out.energy) S.energy = clamp(S.energy + out.energy, 0, 3);
+        if (out.heat) changeHeat(out.heat);
+        if (out.mood) addMoodlet(out.mood, MOOD_DELTAS[out.mood] || 0, 2);
         if (out.rep) changeRep(out.rep);
         checkBadges(); updateHUD();
         card.innerHTML = '<span class="eventTag' + (out.scam ? "" : " nice") + '">' +
           (out.scam ? "Ouch" : "Outcome") + "</span><h2>" + ev.title + "</h2>" +
           "<p class='lede' style='color:#4a2a80;font-size:16px'>" + out.text + "</p>" +
           (out.sui ? "<p class='note' style='font-size:16px'>Wallet: <b class='" + (out.sui > 0 ? "good" : "bad") + "'>" +
-            (out.sui > 0 ? "+" : "−") + fmt(Math.abs(out.sui)) + " SUI</b>" +
+            (out.sui > 0 ? "+" : "−") + fmt(Math.abs(out.sui)) + " Cash</b>" +
             (out.rep ? " · Reputation: <b class='" + (out.rep > 0 ? "good" : "bad") + "'>" + (out.rep > 0 ? "+" : "−") + Math.abs(out.rep) + "</b>" : "") + "</p>" : "") +
           "<div class='teach'>💡 " + out.teach + "</div>";
         var cont = document.createElement("button");
@@ -1770,6 +1791,11 @@ function advanceToNextDay() {
   if (!S.pendingNextDay) return;
   S.pendingNextDay = false;
   S.day++; S.energy = 3; S.eventPending = true; rollGigs();
+  if (S.wickPending && S.day >= 26) { S.wickPending = false;
+    if (Math.random() < 0.4) { var wick = Math.min(3, Math.max(0, S.wallet)); S.wallet = r2(S.wallet - wick);
+      toast("Leverage wick! -" + fmt(wick) + " Cash before Day 26, as warned.", 4200); addMoodlet("Burned Out", -12, 2); }
+    else toast("The leverage wick missed you. Lucky Yeti.", 3200); }
+  if (S.ogPending && S.day >= 30 && (S.heat || 0) <= 2) { S.ogPending = false; grantBadge("suiOg"); }
   S.moodlets = (S.moodlets || []).filter(function (x) { return x.untilDay >= S.day; });
   if (S.heat > 0 && Math.random() < 0.5) S.heat--;
   updateHUD();

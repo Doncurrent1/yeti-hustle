@@ -1,0 +1,401 @@
+{
+  "source": "Don Bot Notion scripts Dec 21 2026, amounts divided by 1000 for Cash economy",
+  "events": [
+    {
+      "id": "lofiTrap",
+      "day": 2,
+      "tab": "MESSAGES",
+      "title": "The 50,000 $LOFI Airdrop Trap",
+      "body": "<b>LOFI_SUPP0RT</b> DMs: Mystic Yeti holders won <b>50,000 $LOFI</b>. Claim at <b>l0fi-claim.xyz</b>. Wallet prompt: <b>Approve Unlimited: ALL ASSETS</b>. Gas: 0. Sounds too good because it is.",
+      "choices": [
+        {
+          "label": "REJECT and block",
+          "cash": 0,
+          "energy": 0,
+          "heat": 0,
+          "mood": "Diamond Hands",
+          "rep": 5,
+          "scamBeat": true,
+          "badge": "scamDodger",
+          "text": "Rejected. No real claim needs unlimited access to all your assets. Scam Dodger earned.",
+          "teach": "Unlimited approvals can drain a wallet. Always read what you sign."
+        },
+        {
+          "label": "APPROVE unlimited",
+          "special": "trapApprove",
+          "energy": 0,
+          "heat": 1,
+          "mood": "Burned Out",
+          "rep": -5,
+          "scam": true,
+          "text": "DRAINED / REKT. The approval emptied your wallet to 10%. A neighbour sends a care package of +0.50 Cash so the run continues.",
+          "teach": "If a claim needs ALL ASSETS, it is not a claim. It is a robbery with a button."
+        }
+      ]
+    },
+    {
+      "id": "noGasPanic",
+      "day": 4,
+      "tab": "MESSAGES",
+      "title": "No-Gas Panic",
+      "body": "You are stranded mid-mint with <b>0.001 SUI</b> for gas. A Yeti fren offers to spot you. A sketchy gas faucet also pops up, promising instant gas.",
+      "choices": [
+        {
+          "label": "Borrow gas from Yeti fren",
+          "cash": 0,
+          "energy": -1,
+          "heat": 0,
+          "mood": "Focused",
+          "rep": 2,
+          "text": "Your fren spots the gas. Mint saved, dignity intact, one Energy spent sorting it.",
+          "teach": "Keep a little gas spare, and borrow from people you trust, not random faucets."
+        },
+        {
+          "label": "Use the sketchy gas faucet",
+          "cash": -0.4,
+          "energy": 0,
+          "heat": 1,
+          "mood": "Paranoid",
+          "rep": -2,
+          "scam": true,
+          "text": "The faucet takes 0.40 Cash and sends nothing. Heat rises.",
+          "teach": "Free gas from a stranger is never free. Official faucets only."
+        }
+      ]
+    },
+    {
+      "id": "alphaLounge",
+      "day": 6,
+      "tab": "MESSAGES",
+      "title": "Alpha Lounge Tip",
+      "body": "Alpha Lounge is whispering about Popkins and Claynosaurz collector rumours. The tip could pay. Or it could be exit liquidity wearing a suit.",
+      "choices": [
+        {
+          "label": "Verify on-chain first",
+          "cash": 0.35,
+          "energy": -1,
+          "heat": 0,
+          "mood": "Focused",
+          "rep": 3,
+          "text": "You check the chain before the chat. The rumour had legs: +0.35 Cash.",
+          "teach": "Verify on-chain first. Chat alpha is a rumour until the chain agrees."
+        },
+        {
+          "label": "Ape blind",
+          "cash": -0.5,
+          "energy": 0,
+          "heat": 0,
+          "mood": "FOMO",
+          "rep": -2,
+          "text": "You ape straight into the top and lose 0.50 Cash. The lounge goes quiet.",
+          "teach": "Blind aping makes you someone else's exit. Size and verify."
+        }
+      ]
+    },
+    {
+      "id": "backroomOtc",
+      "day": 8,
+      "tab": "SHADY GIGS (After Dark)",
+      "title": "Backroom OTC Flip",
+      "body": "After Dark: <b>ANON_OTC</b> offers a backroom flip tied to a Pawtato Heroes plot rumour. Clean money is on the table. Leveraged money is under it.",
+      "choices": [
+        {
+          "label": "Clean flip",
+          "cash": 0.45,
+          "energy": -1,
+          "heat": 0,
+          "mood": "Focused",
+          "rep": 2,
+          "text": "Clean flip, clean conscience: +0.45 Cash.",
+          "teach": "A clean smaller win beats a leveraged story you cannot explain."
+        },
+        {
+          "label": "Leveraged shady gig",
+          "cash": 1.4,
+          "energy": -1,
+          "heat": 2,
+          "mood": "Reckless",
+          "rep": -3,
+          "text": "It pays +1.40 Cash, but Heat jumps +2. Town moderators notice patterns.",
+          "teach": "Leverage plus shady counterparties is how Heat finds you."
+        }
+      ]
+    },
+    {
+      "id": "fakeCollab",
+      "day": 10,
+      "tab": "MESSAGES",
+      "title": "Fake Collab Whitelist DM",
+      "body": "<b>SPLASH_WlNNER_BOT</b> says you won a collab whitelist for a hero mint. Link: <b>suuuiplash-clalm.xyz</b>. Look closely at that spelling.",
+      "choices": [
+        {
+          "label": "Double-check official link",
+          "cash": 0,
+          "energy": -1,
+          "heat": 0,
+          "mood": "Focused",
+          "rep": 4,
+          "scamBeat": true,
+          "text": "Official channels say no such mint. You report the bot and keep your Cash.",
+          "teach": "Type official links yourself. One swapped letter is a whole scam."
+        },
+        {
+          "label": "Click fast, whitelist is rare",
+          "cash": -0.9,
+          "energy": 0,
+          "heat": 1,
+          "mood": "Paranoid",
+          "rep": -3,
+          "scam": true,
+          "text": "The lookalike site drains 0.90 Cash before you can blink.",
+          "teach": "Urgency plus a lookalike link equals drain. Slow down."
+        }
+      ]
+    },
+    {
+      "id": "botTrader",
+      "day": 12,
+      "tab": "SHADY GIGS",
+      "title": "Bot-Trader Arbitrage Offer",
+      "body": "A Prime Machin-style robot trader offers you its arbitrage script. Run it, it says. Do not read it, it implies.",
+      "choices": [
+        {
+          "label": "Audit the script first",
+          "cash": 0.3,
+          "energy": -1,
+          "heat": 0,
+          "mood": "Focused",
+          "rep": 3,
+          "text": "You audit first, strip the dodgy approval, and the clean version earns +0.30 Cash.",
+          "teach": "Never run code that can sign for you until you have read it."
+        },
+        {
+          "label": "Run unverified script",
+          "cash": -0.7,
+          "energy": 0,
+          "heat": 1,
+          "mood": "Reckless",
+          "rep": -3,
+          "scam": true,
+          "text": "The script routes 0.70 Cash to its maker. Arbitrage, for him.",
+          "teach": "Unverified scripts with wallet access are just drains with branding."
+        }
+      ]
+    },
+    {
+      "id": "shadyShill",
+      "day": 14,
+      "tab": "SHADY GIGS (After Dark)",
+      "title": "Shady Shill DM",
+      "body": "After Dark: a Fuddies owl tipster offers <b>0.60 Cash</b> to shill a coin you have never researched to your crew.",
+      "choices": [
+        {
+          "label": "Decline clean",
+          "cash": 0,
+          "energy": 0,
+          "heat": -1,
+          "mood": "Diamond Hands",
+          "rep": 4,
+          "text": "You decline. Heat cools and your word stays worth something.",
+          "teach": "Your reputation is the asset. Do not rent it to anon coins."
+        },
+        {
+          "label": "Take 0.60 and shill",
+          "cash": 0.6,
+          "energy": 0,
+          "heat": 2,
+          "mood": "Reckless",
+          "rep": -5,
+          "text": "+0.60 Cash, Heat +2, and two friends buy the top because of you.",
+          "teach": "Paid shills without disclosure burn trust and invite Heat."
+        }
+      ]
+    },
+    {
+      "id": "mysteryEgg",
+      "day": 16,
+      "tab": "MESSAGES",
+      "title": "Mystery Egg Drop",
+      "body": "Plaza collector hype: a Mystery Egg drop has the whole town refreshing. Floor is moving. Nobody knows what hatches.",
+      "choices": [
+        {
+          "label": "Buy the floor",
+          "cash": 0.25,
+          "energy": -1,
+          "heat": 0,
+          "mood": "Hyped",
+          "rep": 2,
+          "text": "The floor pops and you flip for +0.25 Cash. Hype paid, this time.",
+          "teach": "Hype flips work until they do not. Take profit while it is loud."
+        },
+        {
+          "label": "Hold Cash, stay liquid",
+          "cash": 0.1,
+          "energy": 0,
+          "heat": 0,
+          "mood": "Focused",
+          "rep": 3,
+          "badge": "iceCold",
+          "text": "You stay liquid, earn +0.10 Cash elsewhere, and skip the egg roulette. Ice Cold Trader earned.",
+          "teach": "Liquidity is a position. Cash ready beats eggs pending."
+        }
+      ]
+    },
+    {
+      "id": "rootletsRaid",
+      "day": 18,
+      "tab": "MESSAGES",
+      "title": "Rootlets Community Raid",
+      "body": "Rootlets and Mystic Yetis crews are raiding with community art. Join the timeline party or grind solo in the quiet.",
+      "choices": [
+        {
+          "label": "Join the raid",
+          "cash": 0.2,
+          "energy": -1,
+          "heat": -1,
+          "mood": "Hyped",
+          "rep": 5,
+          "text": "Art everywhere, vibes immaculate: +0.20 Cash and Heat cools.",
+          "teach": "Community is distribution. Showing up compounds."
+        },
+        {
+          "label": "Grind solo",
+          "cash": 0.12,
+          "energy": -1,
+          "heat": 0,
+          "mood": "Focused",
+          "rep": 1,
+          "text": "Quiet grind: +0.12 Cash, no drama.",
+          "teach": "Solo grinding is fine. Just know what the room is worth."
+        }
+      ]
+    },
+    {
+      "id": "rugPull",
+      "day": 20,
+      "tab": "MESSAGES",
+      "title": "Rug Pull Alert",
+      "body": "<b>RUG_LORD_99</b> is dumping <b>$SNOWDOG</b> and the chart is a cliff. Your bag is bleeding. Average down, says the chat. The chat is not your friend.",
+      "choices": [
+        {
+          "label": "Cut the loss",
+          "cash": -0.6,
+          "energy": 0,
+          "heat": 0,
+          "mood": "Focused",
+          "rep": 2,
+          "text": "You cut at -0.60 Cash and walk away with the lesson.",
+          "teach": "Cutting a rug early is the whole skill. Hope is not a strategy."
+        },
+        {
+          "label": "Average down",
+          "cash": -1.6,
+          "energy": -1,
+          "heat": 0,
+          "mood": "Burned Out",
+          "rep": -3,
+          "text": "You average down into a rug: -1.60 Cash. The dev wallet thanks you.",
+          "teach": "Never average down into anonymous rugs. Liquidity can vanish."
+        }
+      ]
+    },
+    {
+      "id": "dooniesRing",
+      "day": 22,
+      "tab": "SHADY GIGS (After Dark)",
+      "title": "Doonies Late-Night Flipping Ring",
+      "body": "After Dark: a Doonies midnight floor sweep ring wants you in. Big flip money, bigger Heat, zero sleep.",
+      "choices": [
+        {
+          "label": "Skip and cool Heat",
+          "cash": 0,
+          "energy": 0,
+          "heat": -2,
+          "mood": "Diamond Hands",
+          "rep": 4,
+          "badge": "afterDark",
+          "text": "You skip the ring, Heat cools by 2, and you sleep like a legend. After Dark Survivor earned.",
+          "teach": "Knowing which rooms to skip is the real alpha."
+        },
+        {
+          "label": "Join the sweep",
+          "cash": 1.5,
+          "energy": -1,
+          "heat": 2,
+          "mood": "Reckless",
+          "rep": -3,
+          "text": "The sweep pays +1.50 Cash. Heat +2. Someone screenshots everything.",
+          "teach": "Ring money leaves ring evidence. Heat always collects."
+        }
+      ]
+    },
+    {
+      "id": "bullEuphoria",
+      "day": 24,
+      "tab": "MESSAGES",
+      "title": "Bull Euphoria Spike",
+      "body": "Green candles everywhere, Mystic Yetis on every timeline. Your bag is up big. Euphoria says leverage. History says otherwise.",
+      "choices": [
+        {
+          "label": "Take profit into stables",
+          "cash": 0.9,
+          "energy": 0,
+          "heat": 0,
+          "mood": "Diamond Hands",
+          "rep": 4,
+          "text": "You bank +0.90 Cash into stables while the timeline screams. Textbook.",
+          "teach": "Euphoria is for selling into. Stables are how wins stay wins."
+        },
+        {
+          "label": "10x leverage FOMO",
+          "cash": 2.5,
+          "energy": -1,
+          "heat": 1,
+          "mood": "FOMO",
+          "rep": -2,
+          "special": "bullWick",
+          "text": "+2.50 Cash on paper. But leveraged positions can wick hard before Day 26. Watch the phone.",
+          "teach": "Leverage in euphoria turns a win into a liquidation lottery."
+        }
+      ]
+    },
+    {
+      "id": "heatAudit",
+      "day": 27,
+      "tab": "Wallet & Badges",
+      "title": "Heat Check / Protocol Audit",
+      "body": "Blocky Yeti town moderators are auditing wallets and Heat. Your record is about to speak for itself.",
+      "choices": []
+    },
+    {
+      "id": "finaleWhale",
+      "day": 29,
+      "tab": "SHADY GIGS",
+      "title": "Season Finale Whale Offer",
+      "body": "An old whale Yeti makes a finale offer. Lock in a safe win, or chase leaderboard glory into Day 30 and the Survival Report.",
+      "choices": [
+        {
+          "label": "Lock in safe win",
+          "cash": 1.2,
+          "energy": 0,
+          "heat": 0,
+          "mood": "Diamond Hands",
+          "rep": 4,
+          "text": "Safe win locked: +1.20 Cash. The Mugshot Card will look calm and rich.",
+          "teach": "At the finale, protecting the bag is the play."
+        },
+        {
+          "label": "Leaderboard glory",
+          "cash": 3,
+          "energy": -1,
+          "heat": 1,
+          "mood": "Hyped",
+          "rep": 2,
+          "special": "finaleGlory",
+          "text": "Glory run pays +3.00 Cash. Finish Day 30 with Heat 2 or lower and SUI OG is yours.",
+          "teach": "Glory is fine when the downside cannot erase the season."
+        }
+      ]
+    }
+  ]
+}
