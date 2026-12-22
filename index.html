@@ -422,7 +422,8 @@ var LOCATIONS = [
   { id: "gigs",    name: "Gig Board",     color: "#ffb02e", pos: [4.4, -3.8],  door: [3.2, -2.0], r: 1.8,  labelY: 4.7 },
   { id: "bank",    name: "Bank",          color: "#0c9a44", pos: [-4.6, 1.8],  door: [-2.7, 1.8], r: 1.85,  labelY: 5.5 },
   { id: "market",  name: "Market",        color: "#2ea6ff", pos: [5.0, 1.3],   door: [3.3, 1.4], r: 1.55,   labelY: 4.8 },
-  { id: "hangout", name: "Shop + Hangout", color: "#f25ba4", pos: [0.3, 5.2],  door: [0.3, 3.2], r: 1.9,   labelY: 5.1 }
+  { id: "hangout", name: "Shop + Hangout", color: "#f25ba4", pos: [0.3, 5.2],  door: [0.3, 3.2], r: 1.9,   labelY: 5.1 },
+  { id: "stadium", name: "Yeti Stadium", color: "#38bdf8", pos: [0, -7.6], door: [0, -5.0], r: 2.6, labelY: 5.4 }
 ];
 function mat(color, opts) {
   var o = { color: color, roughness: 0.75, metalness: 0.0 };
@@ -775,6 +776,43 @@ function buildTown() {
     npcs.push({ g: npc.group, parts: npc.parts, phase: idx * 2.1, baseY: 0 });
   });
 
+  /* YETI STADIUM exterior: ice bowl, glowing roof ring, giant screen */
+  var stadium = new THREE.Group(); stadium.position.set(0, 0, -7.6); town.add(stadium);
+  var bowl = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 2.5, 1.7, 24, 1, true),
+    mat(0xbfe9ff, { emissive: 0x1d4ed8, emissiveIntensity: 0.18 }));
+  bowl.position.y = 0.85; bowl.castShadow = true; stadium.add(bowl);
+  var pitch = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.45, 0.18, 24), mat(0xe0f2fe));
+  pitch.position.y = 0.55; stadium.add(pitch);
+  var roof = new THREE.Mesh(new THREE.TorusGeometry(3.35, 0.16, 10, 40),
+    mat(0x38bdf8, { emissive: 0x0284c7, emissiveIntensity: 0.9 }));
+  roof.rotation.x = Math.PI / 2; roof.position.y = 2.35; stadium.add(roof);
+  [-2.6, -0.9, 0.9, 2.6].forEach(function (x) {
+    stadium.add(box(0.18, 2.3, 0.18, 0x64748b, x, 1.15, x < 0 ? -1.7 : -1.7));
+  });
+  var screenTex = canvasTexture(function (c, w, h) {
+    c.fillStyle = "#082f49"; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#7dd3fc"; c.font = "900 44px sans-serif"; c.textAlign = "center";
+    c.fillText("YETI STADIUM", w / 2, 78);
+    c.fillStyle = "#ffffff"; c.font = "800 34px sans-serif";
+    c.fillText("SEASON 2", w / 2, 132);
+  }, 512, 192);
+  var screen = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.35),
+    new THREE.MeshBasicMaterial({ map: screenTex }));
+  screen.position.set(0, 3.15, -2.2); stadium.add(screen);
+  var stadiumSign = signPlane("YETI STADIUM: SEASON 2", "#082f49", "#7dd3fc", 3.8, 0.72);
+  stadiumSign.position.set(0, 1.35, 2.75); stadium.add(stadiumSign);
+  // light fireworks, night only, reduced on slow frames
+  var fwGeo = new THREE.BufferGeometry();
+  var fwPos = [];
+  for (var fi = 0; fi < 90; fi++) {
+    var ang = Math.random() * Math.PI * 2, rad = rand(0.4, 2.6);
+    fwPos.push(Math.cos(ang) * rad, rand(4.2, 6.4), -7.6 + Math.sin(ang) * rad * 0.4);
+  }
+  fwGeo.setAttribute("position", new THREE.Float32BufferAttribute(fwPos, 3));
+  window.__yetiFireworks = new THREE.Points(fwGeo,
+    new THREE.PointsMaterial({ color: 0xfbbf24, size: 0.16, transparent: true, opacity: 0 }));
+  town.add(window.__yetiFireworks);
+
   // trees, lamps, bushes, flowers, coins, clouds
   [[-9.2, -1.5, 1.15], [-3.2, -8.6, 1.3], [3.4, -8.8, 1.05], [9.3, -2.2, 1.25],
    [9.2, 6.4, 1.1], [-9.3, 7.2, 1.2], [-4.4, 8.8, 0.95], [7.8, 8.6, 0.9]].forEach(function (p) {
@@ -948,6 +986,13 @@ function animate() {
     renderer.render(scene, camera);
     positionLabels();
     updateNpcBubbles(t);
+    if (window.__yetiFireworks) {
+      var slow = dt > 0.05;
+      window.__yetiFireworks.material.opacity =
+        (!reducedMotion && !slow && document.body.classList.contains("night")) ?
+          0.55 + Math.abs(Math.sin(t * 2.4)) * 0.4 : 0;
+      window.__yetiFireworks.rotation.y = t * 0.08;
+    }
   } catch (err) {
     if (window.console) console.error(err);
   }
@@ -1141,7 +1186,7 @@ function openPanel(id) {
   close.addEventListener("click", closePanel);
   card.appendChild(close);
   var body = document.createElement("div"); card.appendChild(body);
-  ({ home: panelHome, gigs: panelGigs, bank: panelBank, market: panelMarket, hangout: panelHangout })[id](body);
+  ({ home: panelHome, gigs: panelGigs, bank: panelBank, market: panelMarket, hangout: panelHangout, stadium: panelStadium })[id](body);
   $("panelScrim").classList.add("open");
   updateHUD();
 }
@@ -1407,6 +1452,9 @@ function panelHangout(body) {
     }));
 }
 
+function panelStadium(body) {
+  body.innerHTML = "<h2>Yeti Stadium</h2><p class='lede'>The ice bowl is built. Watchable matches and player control arrive in <b>Season 2</b>. Betting and Match Day open only after the must-have build gate, so nothing here can delay the core game.</p><p class='note'>Teams: Frostbite FC (FB), Glacier Rovers (GR), Snowdrift United (SU), Icicle City (IC). In-game Cash only. No real value.</p>";
+}
 function panelHome(body) {
   var next = HOME_TIERS[S.homeTier + 1];
   body.innerHTML = "<h2>Home</h2><p class='lede'>Your place: <b>" + HOME_TIERS[S.homeTier].name + "</b>. Net worth: <b>" + fmt(netWorth()) + " Cash</b> · Score so far: <b>" + score() + "</b>. Badges live here until they live onchain.</p>";

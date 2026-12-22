@@ -62,3 +62,19 @@ and updates on every push.
 Stadium, betting, and training start only if every must-have works by the end
 of Dec 25. New features stop at the end of Dec 26. QA freeze starts Dec 27.
 Submit Tue Dec 29.
+
+## Don Bot guardrails, Tue 2026-12-22
+
+- Gym must help without stadium: workout gives Pumped moodlet, Mood lift, and
+  +10% on the next gig. Implemented in Shop + Hangout.
+- Betting must never leave the player below 0.40 Cash needed for that night.
+- Google login checks first: proving service accepts the Google client ID on
+  testnet, a new player address can pay badge mint gas or the mint is
+  sponsored, and any sponsor key stays out of public code.
+- Settle the Walrus address early because Google login return addresses must
+  be registered. Test login on the live address, not only locally.
+- Core loop before polish: Burner Phone and trap, then Mood and Heat, then
+  hop animation and NPC bubbles.
+- Random start last. Skip it if it is late on Dec 25. Implemented early:
+  Airdrop Baby 12.50 Cash, Rekt Baby 7.50 Cash with Pro in 2 gym sessions.
+- Dec 27 to 28: QA, final deploy, and demo only.
