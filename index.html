@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>Yeti Life</title>
+<title>Yeti Hustle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -304,7 +304,7 @@
 <script src="assets/three.min.js"></script>
 <script>
 "use strict";
-/* ============================== YETI LIFE ============================== */
+/* ============================== YETI HUSTLE ============================== */
 var $ = function (id) { return document.getElementById(id); };
 var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
 var r2 = function (v) { return Math.round(v * 100) / 100; };
@@ -314,7 +314,8 @@ var rand = function (a, b) { return a + Math.random() * (b - a); };
 var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------------- State ---------------- */
-var SAVE_KEY = "yeti-life-v1";
+var SAVE_KEY = "yeti-hustle-v1";
+var LEGACY_SAVE_KEY = "yeti-life-v1"; /* pre-rename key, migrated on load */
 /* zkLogin config: fill after Google OAuth client + Enoki/prover setup.
    Empty values keep guest play fully open and show honest badge previews. */
 var ZK_CONFIG = { googleClientId: "", enokiApiKey: "", badgePackageId: "", badgeRegistryId: "", network: "testnet" };
@@ -365,6 +366,13 @@ function save() {
 function loadSave() {
   try {
     var raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) {
+      var legacy = localStorage.getItem(LEGACY_SAVE_KEY);
+      if (legacy) {
+        try { localStorage.setItem(SAVE_KEY, legacy); localStorage.removeItem(LEGACY_SAVE_KEY); } catch (e) { /* keep legacy if copy fails */ }
+        raw = legacy;
+      }
+    }
     if (!raw) return null;
     var s = JSON.parse(raw);
     if (!s || typeof s.day !== "number" || s.over) return null;
