@@ -1,47 +1,57 @@
 # Yeti Hustle
 
-A blocky Lofi lifestyle sim: survive 30 days in a little crypto town on Sui, where every money choice — and every scam — has consequences.
+A blocky Lofi lifestyle sim: survive 30 days in a little crypto town on Sui, where every money choice, and every scam, has consequences.
 
-Built for the **CLAY Hackathon (Code Like a Yeti, Lofi × Sui)**, track: *Build a mini-game featuring Lofi*.
+Built for the **CLAY Hackathon (Code Like a Yeti, Lofi x Sui)**, track: *Build a mini-game featuring Lofi*.
 
 ## Play
 
-Guest mode first, no wallet needed. Optional Continue with Google (zkLogin) on Sui testnet for on-chain milestone badges. Phone-playable in the browser with tap-to-move.
+Guest mode first, no wallet needed. Optional Continue with Google (zkLogin) on Sui testnet for milestone badges is planned and never blocks guest play. Phone-playable in the browser with tap-to-move.
 
-<!-- Add the playable link here once Walrus hosting is live. -->
+Current public build (main): https://doncurrent1.github.io/yeti-hustle/
+Combined 1.2 build is on the `staging` branch for testing and is not deployed yet.
 
 ## How it works
 
-You play a 30-day season with 3 energy per day. Walk the isometric town and choose how to spend each day across five places:
+You play a 30-day season with 100% energy per day: morning 100-66, afternoon 65-31, night 30-0. Walk the isometric town and choose how to spend each day across five places:
 
-- **Gig Board** — take gigs for pay, at an energy cost
-- **Bank** — save for overnight yield, lend, or borrow
-- **Market** — trade $YETI as its price swings overnight, with a chart
-- **Shop + Hangout** — buy outfits that visibly equip, hang out with the crew for reputation
-- **Home** — upgrades and 9 milestone badges
+- **Gig Board** - take gigs for pay, at an energy cost
+- **Bank** - save for overnight yield, lend, or borrow
+- **Market** - trade as prices swing overnight, with a chart
+- **Shop + Hangout** - buy outfits, hang out for reputation, gym training
+- **Home** - upgrades and milestone badges
 
-Rent and food come out every night. Your wallet, reputation and energy carry through the season to a graded final score and town leaderboard.
+Rent and food come out every night. Cash, reputation and energy carry through the season to a graded final score and Survival Card.
 
-Woven through the loop are **14 crypto life events** drawn from real life: a fake airdrop link in your DMs, an unlimited approval request from a "new DEX", USDC that arrived with no gas to move it, a friend asking for a loan, a seed-phrase request from "support". Each event gives you choices, immediate consequences, and a short teaching line — crypto literacy disguised as life.
+Woven through the loop are **14 Burner Phone crypto life events** from Day 2: a fake airdrop, an unlimited approval request, USDC with no gas, a friend asking for a loan, a seed-phrase request from "support". Each event gives choices, consequences, and a short teaching line.
 
-## Features in v1
+## Current 1.2 staging build
 
-- Blocky, toy-like Lofi Yeti (blue fur, yin-yang headband, green dollar-sign eyes, ice-flame breath) in a low-poly isometric town
-- 30-day season, 3 energy/day, five places, full day loop
-- 14 life events with choices and consequences
-- Save/continue, sound with mute
-- Guest mode first — judges can play with zero friction
+- Guest-first alpine HUD, foreground Yeti visible in town, responsive desktop/mobile panels (`ui/alpine.js`, `ui/alpine.css`)
+- Save v2 guest save with v1 backup and energy migration, duplicate-payment protection, job receipts, day settlement guard
+- 100% energy with phase bands and action costs, daily weather, Moodlets + Mood, Heat meter
+- Day 1 guaranteed Create a meme job, first phone event Day 2
+- Art reference / character sheet: `docs/art-reference.html`
+
+## Branches
+
+- `main` - protected production branch
+- `staging` - combined gameplay + design integration and testing
+- `muse/gameplay` - gameplay, saves, economy, Sui/Walrus integration
+- `codex/design` - visual design, UI/UX, environment, character presentation
 
 ## Roadmap
 
-- Burner Phone overlay routing the 14 crypto life events, moodlets + Mood indicator, Heat Meter (five blue flames)
 - zkLogin (Continue with Google) on Sui testnet for on-chain milestone badges; guest play always open
 - Optional Mystic Yetis character unlock (read-only mainnet check)
 - Hosting on Walrus mainnet
+- Stadium/betting is Season 2 scope; exterior only for now
 
 ## Tech
 
-Browser game, Three.js low-poly isometric town, procedural assets (boxes + colours) for fast loading, save state in localStorage. Onchain layer is badges/character select only — the game itself never needs a wallet to play.
+Browser game, Three.js low-poly isometric town, procedural assets for fast loading, save state in localStorage. Onchain layer is badges/character select only; the game itself never needs a wallet to play.
+
+Tests: `node tests/gameplay.test.cjs`, `node --check ui/alpine.js`, `python tests/ui-alpine.py` (see `ui/README.md`).
 
 ## Note on IP
 
