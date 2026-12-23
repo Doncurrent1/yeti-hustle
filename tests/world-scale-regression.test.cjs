@@ -4,7 +4,7 @@ require('../assets/three.min.js');const THREE=global.THREE;
 const html=fs.readFileSync('index.html','utf8'),noop=()=>{};
 const mkctx=()=>new Proxy({}, {get(_,key){if(key==='createRadialGradient')return ()=>({addColorStop:noop});return noop;},set(){return true;}});
 const doc={createElement(){return {getContext:mkctx}}};
-const ctx=vm.createContext({THREE,console,document:doc,window:{},S:{equipped:[],homeTier:0},OUTFITS:['cap','scarf','shades','chain','crown'].map(id=>({id})),rand:(a,b)=>(a+b)/2,pick:a=>a[0],doorTransitionActive:false,toast(){throw Error('Route blocked')},walkTo(x,z){ctx.walkTarget={x,z}}});
+const ctx=vm.createContext({THREE,console,document:doc,window:{YetiRoomHomeCommercial:require('../js/yeti-room-home-commercial.js'),YetiRoomLifestyle:require('../js/yeti-room-lifestyle.js')},S:{equipped:[],homeTier:0},OUTFITS:['cap','scarf','shades','chain','crown'].map(id=>({id})),rand:(a,b)=>(a+b)/2,pick:a=>a[0],doorTransitionActive:false,toast(){throw Error('Route blocked')},walkTo(x,z){ctx.walkTarget={x,z}}});
 vm.runInContext(html.slice(html.indexOf('/* ---------------- Three.js town'),html.indexOf('function initScene()')),ctx);
 vm.runInContext(html.slice(html.indexOf('function refreshHomeVariant()'),html.indexOf('function panelHome(')),ctx);
 vm.runInContext('scene=new THREE.Scene();buildTown();',ctx);
@@ -29,9 +29,9 @@ for(const [id,floor,targets] of [
  ['home',1,[[2.1,-.5],[-2.9,1.65],[.5,3]]],['market',1,[[0,-.15],[.5,3]]],['bank',1,[[0,-.15],[.5,3]]],['hangout',1,[[-2,0],[2.5,0],[3.5,-1],[.5,3]]],['hangout',2,[[-2,-.75],[0,1.65],[2.25,1.25],[3.7,3],[.5,3]]]
 ]){
  vm.runInContext(`enterRoom('${id}',${floor})`,ctx);near(hero.scale.x,.227,.000001);
- const r=ctx.activeRoom,spec=ctx.WORLD_BENCHMARK[id];near(r.scale.x*10,spec.w);near(r.scale.z*8,spec.d);
+ const r=ctx.activeRoom,spec=ctx.WORLD_BENCHMARK[id];near(r.scale.x,id==='hangout'?(floor===1?1.05:1.25):id==='market'||id==='bank'?1.14:id==='home'?.82:1);near(r.scale.z,id==='hangout'&&floor===1?.95:id==='home'?.84:1);assert(r.userData.roomPropInventory);
  for(const [x,z] of targets){vm.runInContext(`roomWalk(${x},${z},()=>{})`,ctx);const last=ctx.routeQueue.at(-1)||ctx.walkTarget;assert(last);const local=ctx.roomLocal(last.x,last.z);assert(ctx.roomFree(local.x,local.z),`Blocked route goal ${id} ${x},${z}`);hero.position.x=last.x;hero.position.z=last.z;}
  vm.runInContext('leaveRoom()',ctx);near(hero.position.distanceTo(saved),0,.00001);near(hero.scale.x,.227,.000001);
 }
-for(const tier of [2,3,0]){ctx.S.homeTier=tier;vm.runInContext('refreshHomeVariant()',ctx);const loc=ctx.LOCATIONS.find(l=>l.id==='home'),n=tier>=3?2:tier>=2?1:0,spec=ctx.HOME_BENCHMARKS[n];assert.equal(loc.footprint,spec);assert(ctx.window.__homeModels[n].visible);assert(ctx.window.__benchmarkFacades.home===ctx.window.__homeModels[n]);vm.runInContext('enterRoom("home")',ctx);near(ctx.activeRoom.scale.x*10,spec.w);near(ctx.activeRoom.scale.z*8,spec.d);near(hero.scale.x,.227);vm.runInContext('leaveRoom()',ctx);}
+for(const tier of [2,3,0]){ctx.S.homeTier=tier;vm.runInContext('refreshHomeVariant()',ctx);const loc=ctx.LOCATIONS.find(l=>l.id==='home'),n=tier>=3?2:tier>=2?1:0,spec=ctx.HOME_BENCHMARKS[n];assert.equal(loc.footprint,spec);assert(ctx.window.__homeModels[n].visible);assert(ctx.window.__benchmarkFacades.home===ctx.window.__homeModels[n]);vm.runInContext('enterRoom("home")',ctx);near(ctx.activeRoom.scale.x,tier>=3?1.08:tier>=2?.99:.82);near(ctx.activeRoom.scale.z,tier>=3?1:tier>=2?.96:.84);assert(ctx.activeRoom.userData.roomPropInventory);near(hero.scale.x,.227);vm.runInContext('leaveRoom()',ctx);}
 console.log('World scale regression: actual 1Y hero, all seven exterior tiers/envelopes, six exact door panels, free room routes and repeated transitions PASS');

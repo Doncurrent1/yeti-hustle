@@ -257,7 +257,7 @@
   function contextualZoomTarget(opts) {
     var portrait=!!opts.portrait,mode=opts.mode||1,room=opts.room||null;
     var px=portrait?(mode<.9?53:mode>1.1?33:47):(mode<.9?74:mode>1.1?32:50);
-    if(room){px=portrait?(mode<.9?57:mode>1.1?42:53):(mode<.9?85:mode>1.1?46:70);
+    if(room){px=portrait?(mode<.9?58:mode>1.1?42:54):(mode<.9?95:mode>1.1?48:82);
       // The wider public rooms need slightly more context than the compact cabin.
       if(room==='market')px*=.98;else if(room==='bank')px*=.97;else if(room==='hangout')px*=.94;
     }

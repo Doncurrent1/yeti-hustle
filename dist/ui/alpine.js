@@ -104,7 +104,7 @@
     meter.setAttribute('aria-label','Energy');
     function refresh() {
       const phase = phaseForEnergy(S.energy);
-      lighting(phase);
+      if(!document.body.classList.contains("living-weather"))lighting(phase);
       document.body.dataset.weather = S.weather;
       phaseLabel.textContent = phase+' · '+S.weather;
       meter.setAttribute('aria-valuenow',S.energy);

@@ -1,0 +1,71 @@
+/* Scoped navigation controls: no changes to approved HUD, room panels or game canvas. */
+.ynav-tools[hidden],.ynav-stick[hidden],.ynav-overlay[hidden],.ynav-pane[hidden],.ynav-tutorial[hidden]{display:none!important}
+.ynav-tools,.ynav-stick,.ynav-overlay{font-family:Nunito,system-ui,sans-serif;color:#eafff7;box-sizing:border-box}
+.ynav-tools{position:fixed;z-index:21;right:max(9px,env(safe-area-inset-right));top:var(--nav-top,100px);width:148px;display:grid;gap:4px;pointer-events:none}
+.ynav-tools button{pointer-events:auto;color:inherit;touch-action:manipulation}
+.ynav-mini{display:flex;flex-direction:column;gap:3px;border:1px solid #a6e3df75;border-radius:15px;background:linear-gradient(145deg,#123f4de8,#0a2e3ceb);padding:6px;box-shadow:0 4px 12px #0b26384f;backdrop-filter:blur(6px);width:100%;text-align:left;overflow:hidden}
+.ynav-minihead{font-size:10px;font-weight:900;letter-spacing:.12em;display:flex;align-items:center;justify-content:space-between;color:#b4f2e0;padding:0 2px}
+.ynav-minihead span{margin-right:auto;margin-left:4px}
+.ynav-mapcanvas,.ynav-largecanvas{display:block;width:100%;aspect-ratio:1;overflow:hidden;border-radius:9px;background:#b7d3d5}
+.ynav-svg{width:100%;height:100%;display:block;overflow:hidden}
+.ynav-ministatus{min-height:13px;font-size:10px;line-height:1.1;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;color:#fff4c9}
+.ynav-guide{display:flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:4px 7px;border-radius:9px;border:1px solid #c6e5d953;background:#123e46ed;font-size:10px;font-weight:800}
+.ynav-guide.ynav-new{background:#ffce59;color:#123441;border-color:#fff3bc}
+.ynav-route-shadow{stroke:#214957;stroke-width:.75;opacity:.83}
+.ynav-route-line{stroke:#ffc94b;stroke-width:.42;stroke-dasharray:1 .65}
+.ynav-map-location.is-selected>circle:first-child{stroke:#ffcf59;stroke-width:.6}
+.ynav-svg.full .ynav-map-location{cursor:pointer}
+.ynav-stick{position:fixed;z-index:22;left:max(14px,env(safe-area-inset-left));bottom:var(--nav-bottom,128px);width:112px;height:112px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;display:grid;place-items:center;pointer-events:auto}
+.ynav-stickbase{position:relative;width:100%;height:100%;border-radius:50%;border:2px solid #b6efe783;background:#0f3f4dbc;box-shadow:0 4px 12px #102f4950,inset 0 0 0 8px #8cdad414;pointer-events:none;backdrop-filter:blur(4px)}
+.ynav-stick.held{cursor:grabbing}
+.ynav-stick.held .ynav-stickbase{border-color:#ffd164;background:#0d3f4ddf}
+.ynav-knob{--sx:0px;--sy:0px;position:absolute;width:43%;height:43%;top:28.5%;left:28.5%;border-radius:50%;background:radial-gradient(circle at 39% 32%,#f0fff7,#9cdac8 53%,#4d848a);border:2px solid #e8fff4;box-shadow:0 3px 7px #052b41a1;transform:translate(var(--sx),var(--sy));pointer-events:none}
+.ynav-sticktick{position:absolute;color:#d5fff2a8;font-size:8px;line-height:1}
+.ynav-sticktick.up{top:7px;left:50%;transform:translateX(-50%)}
+.ynav-sticktick.down{bottom:7px;left:50%;transform:translateX(-50%)}
+.ynav-sticktick.left{left:7px;top:50%;transform:translateY(-50%)}
+.ynav-sticktick.right{right:7px;top:50%;transform:translateY(-50%)}
+.ynav-stick.ynav-tight{width:84px;height:84px}
+.ynav-overlay{position:fixed;inset:0;z-index:75;display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:#052b3bbd;backdrop-filter:blur(5px);touch-action:manipulation;overscroll-behavior:contain}
+.ynav-dialog{width:min(520px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;background:linear-gradient(150deg,#153f4b,#10333e);color:#eafff7;border:1px solid #9ce5d880;border-radius:22px;box-shadow:0 20px 70px #0019279e;padding:14px;display:flex;flex-direction:column;gap:10px}
+.ynav-dialogheader{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ynav-kicker{display:block;color:#a8efdc;font-size:10px;letter-spacing:.15em;font-weight:900}
+.ynav-dialog h2{font:900 clamp(20px,5vw,26px)/1.2 system-ui;margin:2px 0 0;letter-spacing:-.035em}
+.ynav-close{width:44px;height:44px;border:1px solid #b0efde5c;border-radius:12px;background:#ffffff19;color:#eafff7;display:grid;place-items:center;flex:none}
+.ynav-pane{display:flex;flex-direction:column;gap:8px}
+.ynav-largecanvas{width:min(100%,min(47vh,390px));align-self:center;box-shadow:inset 0 0 0 2px #81abac;border-radius:12px;flex:none}
+.ynav-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;color:#e6fff7;font-size:11px;font-weight:700}
+.ynav-key{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.ynav-swatch{display:inline-block;width:10px;height:10px;border-radius:3px}
+.ynav-swatch.player{background:#eafff7;border-radius:50%;border:2px solid #31707d}
+.ynav-swatch.route{height:3px;background:#ffce59}
+.ynav-swatch.job{background:#ffce59;clip-path:polygon(50% 0,65% 30%,100% 38%,75% 60%,80% 100%,50% 80%,20% 100%,25% 60%,0 38%,35% 30%)}
+.ynav-swatch.water{background:#77c7e1}
+.ynav-swatch.bridge{background:#a17b4a}
+.ynav-status{background:#ffffff13;color:#ffdb90;border-radius:10px;margin:0;padding:7px 9px;font-size:12px;font-weight:800;line-height:1.3}
+.ynav-destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.ynav-destbutton{min-height:44px;display:flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #8fd6c74f;border-radius:10px;background:#26545f;color:#eafff7;font:800 12px/1.15 Nunito,system-ui,sans-serif;text-align:left}
+.ynav-destbutton svg{color:#aef4de}
+.ynav-destbutton.selected,.ynav-destbutton.active-job{border-color:#ffce59;box-shadow:inset 0 0 0 1px #ffce59}
+.ynav-note{font-size:11px;font-weight:650;line-height:1.4;color:#c4dfdc;margin:0}
+.ynav-secondary,.ynav-primary,.ynav-modechoice{min-height:44px;border-radius:10px;border:1px solid #83cabc62;background:#25525a;color:#eafff7;font:850 13px/1.2 Nunito,system-ui,sans-serif;padding:8px 12px}
+.ynav-primary,.ynav-modechoice[aria-pressed=true]{background:#ffce59;color:#13333d;border-color:#fff0be}
+.ynav-maphelp{min-height:34px;padding:5px 9px;align-self:flex-start;font-size:11px}
+.ynav-tutorial{display:grid;gap:12px;min-height:220px;padding:8px 2px 0}
+.ynav-stepcount{color:#91e4d3;font-size:11px;font-weight:900;letter-spacing:.1em}
+.ynav-tutorial h3{font:900 25px/1.18 system-ui;letter-spacing:-.035em;margin:0;color:#fff3d7}
+.ynav-tutorial p:not(.ynav-note){font-size:15px;line-height:1.5;margin:0;color:#d9f2ec;font-weight:650}
+.ynav-tutorialchoices{display:flex;flex-wrap:wrap;gap:6px}
+.ynav-tutorialchoices .ynav-note{flex-basis:100%}
+.ynav-modechoice{flex:1}
+.ynav-dots{display:flex;gap:5px;justify-content:center}
+.ynav-dots i{width:7px;height:7px;background:#86c8c17c;border-radius:50%}
+.ynav-dots i.on{width:18px;background:#ffce59;border-radius:7px}
+.ynav-tutorialnav{display:flex;gap:5px;align-items:center}
+.ynav-tutorialnav .ynav-primary{margin-left:auto;flex:1}
+.ynav-tutorialnav button:disabled{opacity:.38}
+.ynav-tools button:focus-visible,.ynav-overlay button:focus-visible{outline:2px solid #ffce59;outline-offset:2px}
+@media (max-width:600px){.ynav-tools{width:106px;right:max(6px,env(safe-area-inset-right));gap:3px}.ynav-mini{padding:4px;border-radius:12px;gap:2px}.ynav-guide{min-height:40px;padding:3px;font-size:10px}.ynav-stick{width:99px;height:99px;left:max(9px,env(safe-area-inset-left))}.ynav-stick.ynav-tight{width:78px;height:78px}.ynav-dialog{padding:12px;gap:8px}.ynav-largecanvas{width:min(100%,min(45vh,330px))}}
+@media(max-height:690px){.ynav-largecanvas{width:min(100%,min(37vh,300px))}.ynav-dialog{padding:9px;gap:6px}.ynav-pane{gap:6px}.ynav-maphelp{min-height:30px}.ynav-guide{min-height:36px}}
+@media(max-height:520px) and (orientation:landscape){.ynav-tools{width:104px}.ynav-stick{width:82px;height:82px}.ynav-dialog:not(.ynav-guidepanel){width:min(750px,100%)}.ynav-dialog:not(.ynav-guidepanel) .ynav-pane{display:grid;grid-template-columns:minmax(120px,42%) 1fr;gap:6px;align-items:start}.ynav-dialog:not(.ynav-guidepanel) .ynav-largecanvas{width:min(100%,47vh);grid-row:1/5}.ynav-dialog:not(.ynav-guidepanel) .ynav-legend{grid-column:2}.ynav-dialog:not(.ynav-guidepanel) .ynav-destinations{grid-column:2}.ynav-dialog:not(.ynav-guidepanel) .ynav-note{grid-column:2}.ynav-dialog:not(.ynav-guidepanel) .ynav-maphelp{grid-column:2}.ynav-dialog .ynav-destbutton{min-height:38px}}
+@media(prefers-reduced-motion:reduce){.ynav-tools,.ynav-overlay,.ynav-stick{scroll-behavior:auto}}
