@@ -1,0 +1,160 @@
+:root { --ink:#103441; --pine:#114a50; --mint:#88efd1; --gold:#ffce59; --snow:#fff9e9; --glass:#103441f5 }
+body { background:linear-gradient(#7ac8db,#daeefa 55%,#83b6d2);font-family:Nunito,system-ui,sans-serif }
+body.dusk { background:linear-gradient(#e88d76,#f8d498,#87adbc)!important }
+body.night { background:linear-gradient(#10253e,#264766 65%,#156271)!important }
+button:focus-visible { outline:3px solid #f58031;outline-offset:2px }
+svg { vertical-align:middle;flex:none }
+#title { background:#092c3ce0;justify-content:safe center }
+#title .yetiArt { width:min(22vh,190px);border:4px solid var(--mint);border-radius:36%;box-shadow:none;transform:none }
+#title .titleCard { background:none;border:none;box-shadow:none;padding:12px 0;margin:0 }
+#title .titleCard h1,#title h1 .life { color:white;font:1000 clamp(32px,8vw,70px)/1 system-ui;letter-spacing:-.055em;text-shadow:none;transform:none;margin:0 0 12px }
+#title h1 .life { color:var(--gold) }
+#title .tag,#title .how,#title .foot { color:#e6fff9;text-shadow:none }
+#title .how { max-width:380px;font-weight:500 }
+#title .btnCol button,#endDayBtn,.card .bigBtn {
+  color:var(--ink);background:var(--gold);border:0;border-radius:15px;box-shadow:0 3px #c88730;
+  text-shadow:none;font-weight:850;line-height:1.25;font-family:inherit;font-size:16px;min-height:46px;padding:10px 16px
+}
+#title #googleBtn,#title #connectBtn,.card .ghostBtn { background:#e4f6ed;box-shadow:none;color:var(--ink);font-size:14px }
+#title #connectBtn { background:none;color:var(--mint);min-height:38px }
+#modalScrim { z-index:70 }
+#hud,#navRow { background:var(--glass);border:1px solid #ffffff45;border-radius:20px;box-shadow:0 5px 16px #072e451f }
+#hud {
+  top:max(8px,env(safe-area-inset-top));margin:auto;width:min(940px,96vw);
+  display:grid;grid-template-columns:1.15fr 1.65fr .62fr .8fr 1.6fr repeat(3,44px);
+  align-items:center;padding:8px;gap:4px
+}
+#hud .stat,#hud button,#navRow button { min-width:0;background:none;border:0;box-shadow:none;padding:3px;backdrop-filter:none }
+#hud button { background:#ffffff17;color:white }
+#hud .k,#hud .sub,.phase { font-size:11px;color:#bde4e2;letter-spacing:.03em;line-height:1.25 }
+#hud .v { font:800 16px/1.25 system-ui;overflow-wrap:anywhere }
+#hud .sub { overflow-wrap:anywhere }
+.phase { display:block;text-transform:capitalize;font-weight:700;color:var(--mint) }
+#hudHeat { color:#ff9372 }
+#statEnergy { grid-area:1 / 5 }
+#energyBar { width:68%;background:#061e31;border:none;height:10px }
+#energyBar #energyFill { height:100%;border:none;background:var(--mint) }
+.low #energyBar #energyFill { background:#ff936b }
+#energyPct { font-size:14px }
+#bottomBar { flex-direction:row;justify-content:center;padding-bottom:max(12px,env(safe-area-inset-bottom));gap:10px }
+#navRow { padding:5px;gap:2px }
+#navRow button { display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 10px;color:white;border-radius:13px;font-size:13px }
+#navRow svg { color:var(--mint) }
+#navRow button:hover,#hud button:hover { background:#ffffff26 }
+#labels .placeLabel,#toast { background:var(--snow);color:var(--ink);font:800 13px/1.3 system-ui;min-height:32px;border:1px solid #153e4a33;box-shadow:0 2px 4px #102c3926 }
+#labels .here { background:var(--gold) }
+#toast { width:max-content;top:calc(max(8px,env(safe-area-inset-top)) + 82px) }
+.npcBubble { display:none!important }
+.scrim.open { align-items:center;padding:12px;background:#0726369e;backdrop-filter:blur(4px) }
+.scrim .card,.scrim.center .card {
+  max-height:90dvh;position:relative;color:var(--ink);background:var(--snow);
+  border:0;border-radius:24px;padding:22px;box-shadow:0 15px 54px #07263636;overflow-wrap:anywhere
+}
+.card h2 { font:900 25px/1.15 system-ui;letter-spacing:-.04em;color:var(--ink);margin-bottom:9px }
+.card .lede,.card .note,.card .tx span,.card .badge small,.card .cost small { color:#46606a!important;font-weight:600 }
+.card .closeX,.jump,.card .phoneHead { background:var(--pine);color:white;border:0;box-shadow:none;border-radius:13px }
+.jump,.card .phoneHead { padding:10px 15px;font-weight:800;margin:0 0 12px }
+.card .actionBtn,.card .badge,.card .summaryRows {
+  background:white;border:1px solid #d6e6dd;box-shadow:0 2px #d6e6dd;
+  border-radius:15px;color:var(--ink);padding:12px;gap:10px;white-space:normal
+}
+.card .actionBtn:hover:enabled,.card .workout { background:#def7ee;border-color:#77baa9 }
+.card .actionBtn:disabled { opacity:1;background:#e9eae6;color:#52616a }
+.card .actionBtn .ic,.card .medal { display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:11px;color:var(--ink);box-shadow:none;text-shadow:none;background:#c7f1e2!important }
+.card .actionBtn .cost { font:800 13px/1.4 system-ui;max-width:32%;color:var(--pine) }
+.card .cost small { margin-top:3px }
+.card .good { color:#087151 }
+.card .badge { padding:9px;font-family:inherit }
+.card .badge.locked { opacity:1;background:#edf0ee }
+.card .badge:after { content:attr(data-status);display:block;font-size:11px;margin-top:6px;color:var(--pine) }
+.card .medal { margin:0 auto 6px;background:var(--gold)!important;border-radius:50% }
+.card .scoreHero { background:var(--pine);padding:20px;border-radius:18px;color:white }
+.card .scoreHero strong { color:var(--gold);letter-spacing:.12em;font-size:12px }
+.card .scoreHero h2 { margin:10px 0;color:white }
+.card .scoreHero .lede { color:white!important }
+.card .scoreHero .grade { color:var(--gold);text-shadow:none }
+.card .eventTag { background:#c7f1e2;color:var(--pine) }
+@media(max-width:920px) {
+  #hud { grid-template-columns:1.2fr 1.4fr .8fr 1fr;gap:2px;padding:5px }
+  #hud .stat { padding:2px }
+  #hud .v { font-size:14px }
+  #statEnergy { grid-area:2 / 1 / 3 / 5;margin-right:144px }
+  #hud button { grid-area:2 / 1 / 3 / 5;justify-self:end }
+  #hud #phoneBtn { margin-right:96px }
+  #soundBtn { margin-right:48px }
+  #bottomBar { flex-direction:column;gap:6px }
+  #navRow { display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,490px) }
+  #navRow button { padding:3px;font-size:12px;line-height:1.15 }
+  #navRow svg { width:15px }
+  #endDayBtn { font-size:14px;min-height:42px }
+  #toast { top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 152px);padding:6px 10px }
+  #labels button.placeLabel { font-size:11px;padding:4px 7px }
+}
+@media(max-width:520px) {
+  .scrim.open { padding:7px }
+  .scrim .card,.scrim.center .card { padding:15px }
+  .card .actionBtn { display:grid;grid-template-columns:25px 1fr;gap:6px;padding:10px }
+  .card .actionBtn .ic { width:24px;height:26px }
+  .card .actionBtn .cost { grid-column:2;max-width:none;text-align:left }
+  .card .cost small { display:inline;margin:0 5px }
+  .card .actionBtn .tx b { font-size:15px }
+  #hud .phase,#hud .sub { font-size:10px }
+}
+@media(max-height:520px) and (orientation:landscape) {
+  #hud { grid-template-columns:1fr 1.35fr .6fr .85fr 1.15fr repeat(3,40px);padding:3px }
+  #hud #statEnergy,#hud button,#hud #phoneBtn { grid-area:auto;margin:0 }
+  #hud #statEnergy { grid-area:1/5 }
+  #hud button { width:39px }
+  #bottomBar { flex-direction:row }
+  #navRow { display:flex;flex-wrap:nowrap;width:auto }
+  #navRow button { flex-direction:column;font-size:11px }
+  #endDayBtn { padding:6px;font-size:12px }
+  #toast { top:auto;bottom:76px }
+  #labels { display:none }
+}
+#alpineWeather { position:absolute;inset:0;pointer-events:none }
+[data-weather="Snow"] #alpineWeather {
+  background-image:radial-gradient(circle,#fff 1.4px,transparent 2px),radial-gradient(circle,#fff9 1px,transparent 1.5px);
+  background-size:89px 103px,57px 71px;animation:flurries 6s linear infinite
+}
+[data-weather="Rain"] #alpineWeather {
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='78'%3E%3Cpath stroke='white' opacity='.4' d='M15 3l-3 12M46 46l-2 8'/%3E%3C/svg%3E");
+  animation:drizzle .55s linear infinite
+}
+[data-weather="Freezing"] #alpineWeather { box-shadow:inset 0 0 8vw #dcfaff; background:linear-gradient(115deg,#8bdfff38,transparent,#bcedff38) }
+@keyframes flurries { to { background-position:89px 206px,57px 213px } }
+@keyframes drizzle { to { background-position:-72px 312px } }
+@media(prefers-reduced-motion:reduce) { body #scene #alpineWeather,#endDayBtn.pulse { animation:none } }
+@media(min-width:921px) { #toast { top:calc(var(--hud-bottom,82px) + 6px) } }
+@media(max-width:365px) {
+  #hud .v { font-size:12px }
+  #hud .k { font-size:10px }
+  #navRow button { gap:2px;font-size:11px }
+}
+/* Reserve a header row so a sticky close button never covers scrolled actions. */
+#panelCard { display:flex;flex-direction:column;overflow:clip;padding-top:10px }
+#panelCard .closeX { position:static;align-self:flex-end;flex:none }
+#panelCard>div { min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 2px }
+#panelCard h2:first-child { margin-right:0 }
+#panelCard::before { content:attr(aria-label);position:absolute;top:18px;left:22px;font:900 20px/1.1 system-ui;letter-spacing:-.03em }
+#panelCard>div>h2:first-child { display:none }
+#panelCard .jump { margin-top:5px }
+#panelCard .badgeGrid { grid-template-columns:repeat(auto-fit,minmax(96px,1fr)) }
+#panelCard .badge { font-size:14px }
+#panelCard .badge small { font-size:12px }
+#modalCard .summaryRows .row { flex-wrap:wrap;gap:4px }
+#modalCard .leaderRow.me { border:1px solid #be912e }
+
+/* Compact 1.2 room UI: actual scene remains visible alongside action list. */
+body[data-room]:not([data-room=""]) #panelScrim.open { background:transparent;backdrop-filter:none;align-items:flex-end;justify-content:flex-end;padding-bottom:100px; }
+body[data-room]:not([data-room=""]) #panelScrim .card{width:min(390px,42vw);max-height:72dvh;background:#fff9e9f5}
+body[data-room]:not([data-room=""]) #labels{visibility:hidden!important}
+@media(max-width:767px){body[data-room]:not([data-room=""]) #panelScrim.open{padding:0 8px 74px;align-items:flex-end;justify-content:center}body[data-room]:not([data-room=""]) #panelScrim .card{width:100%;max-height:42dvh;padding:12px}#hud{padding:5px;gap:2px}#hud .v{font-size:14px}#navRow button{font-size:10px;padding:4px 3px}#navRow svg{width:14px;height:14px}}
+
+.memePreview{display:grid;gap:3px;place-items:center;background:linear-gradient(145deg,#153b4e,#32777f);color:#fff4d7;min-height:100px;border-radius:12px;padding:12px;margin:8px 0;text-align:center}.memeScene{font-size:40px;line-height:1}
+
+body[data-room]:not([data-room=""]){background:radial-gradient(ellipse at 42% 40%,#b57a50 0%,#533a36 50%,#142d36 100%)!important}body[data-room]:not([data-room=""]) #alpineWeather{display:none!important}
+
+body[data-room]:not([data-room=""]) #bottomBar{visibility:hidden!important}body[data-room]:not([data-room=""]) #panelScrim.open{padding-bottom:12px}@media(max-width:767px){body[data-room]:not([data-room=""]) #panelScrim.open{padding-bottom:8px}#bottomBar{gap:5px}#navRow{padding:4px}#endDayBtn{min-height:38px;padding:6px 9px;font-size:12px}}
+
+#homeDock:not([hidden]){position:fixed;z-index:12;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:min(94%,560px);padding:7px;background:#153a3be8;border:1px solid #89a49c55;border-radius:18px}#homeDock button{border:0;background:#285b5c;color:#fff6e5;border-radius:12px;padding:10px 13px;font-weight:750;min-height:44px}#homeDock .primary{background:#ffb84c;color:#30271b;flex:1 0 52%}body[data-room]:not([data-room=""]) #homeDock:has(~#modalScrim.open){visibility:hidden}@media(max-width:767px){#homeDock:not([hidden]){bottom:9px;gap:4px;padding:6px}#homeDock button{font-size:12px;min-height:40px;padding:7px 10px}#homeDock .primary{flex-basis:100%}}

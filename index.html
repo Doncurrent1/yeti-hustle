@@ -331,6 +331,7 @@ function jobReceiptId(day, name) { return "job:d" + day + ":" + String(name).toL
 function applyJobPayment(state, gig, pay) {
   var id = gig.id || jobReceiptId(state.day, gig.name), cost = gig.cost || 15;
   state.receipts = state.receipts || [];
+  if (settlementPending(state)) return null;
   if (gig.done || state.receipts.some(function (r) { return r.id === id; })) return null;
   if (state.energy < cost) return null;
   state.energy -= cost; state.wallet = Math.round((state.wallet + pay) * 100) / 100;
@@ -340,6 +341,10 @@ function applyJobPayment(state, gig, pay) {
   state.receipts.push(receipt); return receipt;
 }
 function settlementAlreadyApplied(state, day) { return !!(state.settlements && state.settlements[day]); }
+function settlementPending(state) { return !!(state.pendingNextDay || state.finalPending); }
+function tradingFrozen(state) { return state.tradingFrozenDay === state.day; }
+function solvent(state) { var nw = state.wallet + (state.savings||0) + (state.tokenUnits||0)*(state.tokenPrice||0) - (state.loan||0); return nw > 0.02 && state.wallet >= -0.001; }
+function memeMilestone(count) { return count >= 10 ? "Meme Lord" : count >= 5 ? "Moon Rider" : count >= 3 ? "Rare frame" : count >= 1 ? "First frame" : ""; }
 /*CORE-END*/
 /* zkLogin config: fill after Google OAuth client + Enoki/prover setup.
    Empty values keep guest play fully open and show honest badge previews. */
@@ -380,7 +385,7 @@ function freshState() {
     loan: 0, lentOut: null, alphaHint: null,
     gigs: [], activeJob: null, memeGallery: [], shadyLockUntilDay: 0, sleepingDay: 0, eventPending: false, usedEvents: [], pendingNextDay: false,
     badges: [], moodBase: 60, moodlets: [], heat: 0, trapDone: false, phoneBuzzedDay: 0, badgeClaims: {}, stadium: { sessions: 0, lastBetDay: 0, lastResult: null }, gym: { sessions: 0, lastDay: 0, pumpedUntilDay: 0 }, stats: { gigs: 0, scamsBeat: 0, hangouts: 0, trades: 0, earned: 0, lostToScams: 0 },
-    over: false, muted: false
+    over: false, muted: false, finalPending: false, ogPending: false, memeTitle: "", parcel: null
   };
 }
 var S = freshState();
@@ -432,6 +437,7 @@ function grantBadge(id) {
   if (S.badges.indexOf(id) >= 0) return;
   S.badges.push(id);
   var b = BADGES.filter(function (x) { return x.id === id; })[0];
+  if (!b) return;
   toast("Badge earned: " + b.name + "!");
   sfx("badge");
 }
@@ -821,6 +827,7 @@ function homeContext(){
   add('Exit','',()=>roomWalk(.5,3.0,()=>closePanel()));
 }
 function enterRoom(id,floor){
+  if (window.__noWebGL) { activeRoom = null; return; }
   floor=id==='hangout'?(floor||activeRoom?.userData.floor||1):1;
   if(id==='gigs'||id==='stadium'){leaveRoom();return;}
   if(activeRoom&&activeRoom.userData.id===id&&activeRoom.userData.floor===floor)return;
@@ -879,6 +886,7 @@ function enterRoom(id,floor){
   yeti.position.set(room.position.x+.5,0,room.position.z+2.6);facing=.38;
 }
 function leaveRoom(){
+  if (window.__noWebGL) { activeRoom = null; return; }
   if(!activeRoom)return;
   if(typeof document.getElementById==='function')hideHomeDock();walkTarget=null;onArrive=null;routeQueue=[];
   scene.remove(activeRoom);
@@ -913,6 +921,7 @@ function initScene() {
   animate();
 }
 function resize() {
+  if (window.__noWebGL) return;
   var w = window.innerWidth, h = window.innerHeight, aspect = w / h;
   renderer.setSize(w, h);
   var viewH = aspect >= 1.35 ? 23 : aspect >= 1 ? 25 : 25; viewH*=window.__cameraZoom||1;
@@ -1053,7 +1062,7 @@ function toast(msg, ms) {
   toastTimer = setTimeout(function () { el.classList.remove("show"); }, ms || 2600);
 }
 function floater(text, color) {
-  if (!yeti) return;
+  if (!yeti || window.__noWebGL) return;
   var v = new THREE.Vector3(yeti.position.x, 4.6, yeti.position.z).project(camera);
   var el = document.createElement("div");
   el.className = "floater"; el.textContent = text; el.style.color = color || "#ffd23c";
@@ -1137,6 +1146,7 @@ function positionLabels() {
 }
 function goToLocation(id) {
   if (!playing || modalOpen()) return;
+  if (window.__noWebGL) { openPanel(id, true); return; }
   ensureAudio(); sfx("pop");
   var loc = LOCATIONS.filter(function (l) { return l.id === id; })[0];
   var dist = Math.hypot(yeti.position.x - loc.door[0], yeti.position.z - loc.door[1]);
@@ -1187,6 +1197,7 @@ function gymLevel() {
 }
 function pumpedBonus() { return S.gym && S.gym.pumpedUntilDay >= S.day ? 1.10 : 1; }
 function spendEnergy(n) {
+  if (settlementPending(S)) { toast("Nightly settlement is pending. Finish the summary first.", 3000); return false; }
   n = n || 5;
   if (S.energy < n) { toast("Need " + n + "% energy. You have " + S.energy + "%.", 2600); return false; }
   S.energy -= n; updateHUD(); return true;
@@ -1229,6 +1240,7 @@ function actionBtn(icon, color, title, desc, costHtml, disabled, fn) {
 }
 function energyCost(n) { return "<small>COST</small>⚡ " + (n || 5) + "% energy"; }
 function openPanel(id,details,section) {
+  if (window.__noWebGL) details = true;
   enterRoom(id);
   document.body.dataset.room=activeRoom?id:"";
   if(activeRoom&&!details){$('panelScrim').classList.remove('open');roomContext();updateHUD();return;}
@@ -1280,18 +1292,40 @@ function rollGigs() {
   }
 }
 function completeGig(gig, captionBonus, galleryEntry) {
+  if (settlementPending(S)) { toast("Nightly settlement is pending. No paid actions until the summary is finished.", 3200); return false; }
+  if (gig.name === "Deliver ice parcels" && !(gig.parcelStops >= 3)) { parcelRoute(gig); return false; }
   var pay = r2(gig.pay * pumpedBonus() * (captionBonus || 1));
   var receipt = applyJobPayment(S, gig, pay);
   if (!receipt) { toast("Already paid or not enough energy. No second payout.", 3000); reopen("gigs"); return false; }
   if (pumpedBonus() > 1) { S.gym.pumpedUntilDay = 0; toast("Pumped bonus used: +10% gig pay.", 2200); }
   S.activeJob = null;
-  if(galleryEntry){S.memeGallery=S.memeGallery||[];S.memeGallery.push(galleryEntry);}
+  if(galleryEntry){S.memeGallery=S.memeGallery||[];var mc=S.memeGallery.length+1;galleryEntry.frame=mc>=10?"gold":mc>=5?"moon":mc>=3?"rare":"standard";galleryEntry.milestone=memeMilestone(mc);S.memeGallery.push(galleryEntry);S.memeTitle=memeMilestone(mc);if(mc===3||mc===5||mc===10)setTimeout(function(){toast("Meme gallery milestone: "+memeMilestone(mc)+" ("+mc+" memes)",3600);sfx("badge");},600);}
   floater("+" + fmt(pay) + " Cash", "#7dff8a"); sfx("coin");
   toast("Receipt " + receipt.id + ": +" + fmt(pay) + " Cash, -" + receipt.energyCost + "% energy.");
   if (Math.random() < 0.35) changeRep(1);
   updateHUD();
   if (!afterAction()){if(activeRoom?.userData.id==='home')homeContext();else reopen(activeRoom?.userData.id||"gigs");}
   return true;
+}
+function parcelRoute(gig) {
+  gig.parcelStops = gig.parcelStops || 0;
+  var stops = [["home","Home porch"],["bank","Bank steps"],["hangout","Lifestyle Hub door"]];
+  var card = $("modalCard");
+  card.innerHTML = "<h2>Deliver ice parcels</h2><p class='lede' style='color:#4a2a80'>Three stops, one very cold backpack. Stop " + (gig.parcelStops+1) + " of 3: <b>" + stops[gig.parcelStops][1] + "</b>. No pay until all three are delivered.</p>";
+  var go = document.createElement("button"); go.className = "bigBtn";
+  go.textContent = "Deliver to " + stops[gig.parcelStops][1];
+  go.onclick = function () {
+    closeModal(); goToLocation(stops[gig.parcelStops][0]);
+    setTimeout(function () {
+      gig.parcelStops++; save();
+      if (gig.parcelStops >= 3) { toast("All three parcels delivered. Collecting pay.", 2600); completeGig(gig, 1); }
+      else { toast("Parcel " + gig.parcelStops + " of 3 delivered.", 2400); parcelRoute(gig); }
+    }, 900);
+  };
+  card.appendChild(go);
+  var back = document.createElement("button"); back.className = "ghostBtn"; back.textContent = "Back";
+  back.onclick = closeModal; card.appendChild(back);
+  $("modalScrim").classList.add("open");
 }
 function memeCaptionChoice(gig) {
  var choices=[["Moon pose","Wen moon?","🌙"],["Red chart","I bought the dip. It dipped again.","📉"],["Cash pose","Payday at last!","💰"]];
@@ -1320,7 +1354,7 @@ function panelGigs(body) {
     var ag = S.gigs.filter(function(g){return g.id===S.activeJob;})[0];
     if (ag && !ag.done) {
       body.appendChild(actionBtn("▶", "#0c9a44", (ag.name==="Create a meme"?"Go to home computer: ":"Complete active job: ") + ag.name, ag.desc, '<span class="good">+' + fmt(ag.pay) + ' Cash</span>' + energyCost(ag.cost||15), S.energy < (ag.cost||15), function(){
-        if (ag.name === "Create a meme") {closePanel();goToLocation("home");} else completeGig(ag, 1);
+        if (ag.name === "Create a meme") {closePanel();goToLocation("home");} else if (ag.name === "Deliver ice parcels") {closePanel();parcelRoute(ag);} else completeGig(ag, 1);
       }));
       body.appendChild(actionBtn("✕", "#d63a4e", "Cancel active job", "No pay, no energy spent. Board stays open today.", "Free", false, function(){ S.activeJob=null; toast("Active job cancelled."); save(); reopen("gigs"); }));
     } else S.activeJob = null;
@@ -1338,7 +1372,8 @@ function panelGigs(body) {
   });
   if ((S.memeGallery||[]).length) {
     var gh=document.createElement("h2"); gh.style.fontSize="20px"; gh.textContent="Meme gallery"; body.appendChild(gh);
-    S.memeGallery.slice(-6).reverse().forEach(function(m){ var d=document.createElement("p"); d.className="note"; d.textContent="Day "+m.day+" · "+m.template+" · “"+m.caption+"”"+(m.matched?" · matched":""); body.appendChild(d); });
+    var mt=document.createElement("p"); mt.className="note"; mt.textContent="Gallery: "+S.memeGallery.length+" memes"+(S.memeTitle?" · Title: "+S.memeTitle:"")+" · Rare frame at 3, Moon Rider at 5, Meme Lord at 10 (title, not a scored badge)."; body.appendChild(mt);
+    S.memeGallery.slice(-6).reverse().forEach(function(m){ var d=document.createElement("p"); d.className="note"; d.textContent="Day "+m.day+" · "+m.template+" · “"+m.caption+"”"+(m.matched?" · matched":"")+(m.frame?" · "+m.frame+" frame":""); body.appendChild(d); });
   }
   var rh=document.createElement("h2"); rh.style.fontSize="20px"; rh.textContent="Desk routes"; body.appendChild(rh);
   [["bank","Bank desk"],["market","Trading desk"],["hangout","Shop + Hangout desk"],["home","Home desk"]].forEach(function(r){
@@ -1465,7 +1500,8 @@ function panelMarket(body) {
   [1, 2.5].forEach(function (amt) {
     body.appendChild(actionBtn("▲", "#0c9a44", "Buy " + fmt(amt) + " Cash of $YETI",
       "≈ " + fmt(amt / S.tokenPrice) + " tokens at today's price.",
-      energyCost(10), S.wallet < amt || S.energy < 10, function () {
+      energyCost(10), tradingFrozen(S) || S.wallet < amt || S.energy < 10, function () {
+        if (tradingFrozen(S)) { toast("Trading Desk frozen today. No buys or sells.", 3000); return; }
         S.wallet = r2(S.wallet - amt);
         S.tokenUnits = r2(S.tokenUnits + amt / S.tokenPrice);
         S.stats.trades++; spendEnergy(10); sfx("coin");
@@ -1478,7 +1514,8 @@ function panelMarket(body) {
   var sellVal = r2(S.tokenUnits * S.tokenPrice);
   body.appendChild(actionBtn("▼", "#d63a4e", "Sell all $YETI",
     "Cash out " + fmt(S.tokenUnits) + " tokens for " + fmt(sellVal) + " Cash.",
-    energyCost(10), S.tokenUnits <= 0 || S.energy < 10, function () {
+    energyCost(10), tradingFrozen(S) || S.tokenUnits <= 0 || S.energy < 10, function () {
+      if (tradingFrozen(S)) { toast("Trading Desk frozen today. No buys or sells.", 3000); return; }
       S.tokenUnits = 0; S.stats.trades++; spendEnergy(10);
       changeWallet(sellVal, "Sold all $YETI for " + fmt(sellVal) + " Cash.");
       if (!afterAction()) reopen("market");
@@ -1760,7 +1797,7 @@ function runScriptChoice(c) {
     if (c.special === "bullWick") S.wickPending = true;
     if (c.special === "layLow") S.tradingFrozenDay = S.day + 1;
     if (c.badge) grantBadge(c.badge);
-    if (c.special === "finaleGlory") { if ((S.heat||0)+(c.heat||0) <= 2) grantBadge("suiOg"); else addMoodlet("Reckless", MOOD_DELTAS.Reckless, 2); }
+    if (c.special === "finaleGlory") { S.ogPending = true; if ((S.heat||0)+(c.heat||0) > 2) addMoodlet("Reckless", MOOD_DELTAS.Reckless, 2); }
     return { sui: cash, rep: c.rep || 0, energy: c.energy || 0, heat: c.heat || 0,
       mood: c.mood, scam: !!c.scam, scamBeat: !!c.scamBeat, drained: c.special === "trapApprove",
       text: c.text, teach: c.teach };
@@ -1773,8 +1810,6 @@ function showEvent() {
   });
   if (!due.length) { toast("Burner Phone: no new messages. Mood " + moodScore() + ", Heat " + (S.heat || 0) + "/5.", 2800); return; }
   var ev0 = due[0];
-  S.usedEvents.push(ev0.id);
-  if (ev0.id === "lofiTrap") S.trapDone = true;
   var ev = { id: ev0.id, tag: ev0.tab, title: ev0.title, body: ev0.body,
     choices: scriptChoices(ev0).map(function (c) { return { label: c.label + (c.energy ? " (" + c.energy + "% energy)" : ""), can: !(c.energy < 0 && S.energy < -c.energy), run: runScriptChoice(c) }; }) };
   var card = $("modalCard");
@@ -1784,6 +1819,10 @@ function showEvent() {
   ev.choices.forEach(function (choice) {
     var btn = actionBtn("›", ev.nice ? "#0c9a44" : "#d63a4e", choice.label, "",
       "", choice.can === false, function () {
+        if (S.usedEvents.indexOf(ev.id) < 0) S.usedEvents.push(ev.id);
+        if (ev.id === "lofiTrap") S.trapDone = true;
+        S.eventPending = false;
+        delete $("modalCard").dataset.locked;
         var out = choice.run() || {};
         if (out.sui) {
           S.wallet = r2(S.wallet + out.sui);
@@ -1815,10 +1854,13 @@ function showEvent() {
     btn.querySelector(".tx span").remove();
     card.appendChild(btn);
   });
+  card.dataset.locked = "phone";
+  var hint = document.createElement("p"); hint.className = "note"; hint.textContent = "Choose an outcome to continue. This story cannot be skipped.";
+  card.appendChild(hint);
   $("modalScrim").classList.add("open");
   sfx("pop");
 }
-function closeModal() { $("modalCard").classList.remove("phoneCard"); $("modalScrim").classList.remove("open"); updateHUD(); }
+function closeModal() { if ($("modalCard").dataset.locked) { toast("Finish this first: make a choice.", 2400); return; } $("modalCard").classList.remove("phoneCard"); $("modalScrim").classList.remove("open"); updateHUD(); }
 
 /* ---------------- End of day / season ---------------- */
 function endDay() {
@@ -1834,8 +1876,10 @@ function endDay() {
   if (settlementAlreadyApplied(S, S.day)) {
     var prior = S.settlements[S.day];
     S.pendingNextDay = S.day < 30;
+    if (S.day >= 30) S.finalPending = true;
+    save();
     showSummary(prior.title, prior.rows, S.day >= 30 ? "See final results" : "Start day " + (S.day + 1), function () {
-      if (S.day >= 30) { gameOver(true); } else { advanceToNextDay(); closeModal(); }
+      if (S.day >= 30) { S.finalPending = false; gameOver(solvent(S)); } else { advanceToNextDay(); closeModal(); }
     });
     return;
   }
@@ -1896,8 +1940,11 @@ function endDay() {
   S.settlements[wasDay] = { title: wasDay >= 30 ? "Season complete!" : "Day " + wasDay + " done - sleep tight", rows: rows, walletAfter: S.wallet, savingsAfter: S.savings };
   save();
   if (S.day >= 30) {
-    grantBadge("survivor");
-    showSummary("Season complete!", rows, "See final results", function () { gameOver(true); });
+    S.finalPending = true;
+    if (solvent(S)) grantBadge("survivor");
+    else rows.push(["Bankrupt at season end", "No Survivor badge", "bad"]);
+    S.settlements[wasDay].rows = rows; save();
+    showSummary(solvent(S) ? "Season complete!" : "Bankrupt on Day 30", rows, "See final results", function () { S.finalPending = false; gameOver(solvent(S)); });
     updateHUD();
     return;
   }
@@ -1905,7 +1952,7 @@ function endDay() {
   // summary: the day only ticks over once the player dismisses it.
   S.pendingNextDay = true;
   checkBadges(); updateHUD();
-  if (checkBroke()) { S.pendingNextDay = false; return; }
+  if (netWorth() <= 0.02 && S.wallet <= 0.02) { showSummary("Day " + wasDay + " done", rows, "See final results", function () { S.pendingNextDay = false; gameOver(false); }); return; }
   showSummary("Day " + wasDay + " done - sleep tight", rows,
     "Start day " + (wasDay + 1), function () {
       advanceToNextDay();
@@ -1922,7 +1969,7 @@ function advanceToNextDay() {
     if (Math.random() < 0.4) { var wick = Math.min(3, Math.max(0, S.wallet)); S.wallet = r2(S.wallet - wick);
       toast("Leverage wick! -" + fmt(wick) + " Cash before Day 26, as warned.", 4200); addMoodlet("Burned Out", -12, 2); }
     else toast("The leverage wick missed you. Lucky Yeti.", 3200); }
-  if (S.ogPending && S.day >= 30 && (S.heat || 0) <= 2) { S.ogPending = false; grantBadge("suiOg"); }
+  if (S.ogPending && S.day >= 30) { var ogHeat = S.heat || 0; S.ogPending = false; if (ogHeat <= 2) grantBadge("suiOg"); else toast("SUI OG missed: Heat " + ogHeat + "/5 entering Day 30.", 3600); }
   S.moodlets = (S.moodlets || []).filter(function (x) { return x.untilDay >= S.day; });
   if (S.heat > 0 && Math.random() < 0.5) S.heat--;
   updateHUD();
@@ -1935,8 +1982,9 @@ function showSummary(title, rows, btnText, fn) {
     }).join("") + "</div>";
   var btn = document.createElement("button");
   btn.className = "bigBtn pinkBtn"; btn.textContent = btnText;
-  btn.addEventListener("click", function () { ensureAudio(); sfx("pop"); fn(); });
+  btn.addEventListener("click", function () { ensureAudio(); sfx("pop"); delete card.dataset.locked; fn(); });
   card.appendChild(btn);
+  card.dataset.locked = "settlement";
   $("modalScrim").classList.add("open");
 }
 function gradeFor(pts) {
@@ -1947,7 +1995,7 @@ function gradeFor(pts) {
   return ["D", "A rough season - but every Yeti learns. Run it back."];
 }
 function gameOver(finishedSeason) {
-  S.over = true; save();
+  S.over = true; S.finalPending = false; S.pendingNextDay = false; delete $("modalCard").dataset.locked; save();
   closePanel();
   var pts = score(), grade = gradeFor(pts);
   var rivals = [
@@ -2058,11 +2106,11 @@ function startGame(fresh) {
     rollGigs();
   }
   if (!S.gigs.length) rollGigs();
-  if (S.pendingNextDay) advanceToNextDay();
   playing = true;
   $("title").classList.add("hidden");
   $("hud").hidden = false;
   $("bottomBar").hidden = false;
+  if (window.__noWebGL) { $("navRow").style.display = "flex"; $("labels").style.display = "none"; }
   closeModal(); closePanel();
   refreshOutfitVisuals();
   yeti.position.set(-8, 0, 0); facing = Math.PI / 4; walkTarget = null;
@@ -2071,6 +2119,8 @@ function startGame(fresh) {
   toast(fresh ? (S.startType === "airdrop" ? "Airdrop Baby! Start: 12.50 Cash, 100% energy. Tap the Gig Board!" : "Rekt Baby. Start: 7.50 Cash, 100% energy, but Pro in 2 gym sessions. Tap the Gig Board!") :
     "Welcome back - day " + S.day + ", " + S.energy + "% energy left.", 3600);
   refreshHomeVariant(); save();
+  if (S.day >= 30 && settlementAlreadyApplied(S, 30) && !S.over) { S.finalPending = true; var prior30 = S.settlements[30]; showSummary(prior30.title, prior30.rows, "See final results", function () { S.finalPending = false; gameOver(solvent(S)); }); return; }
+  if (S.pendingNextDay && settlementAlreadyApplied(S, S.day)) { var priorD = S.settlements[S.day]; showSummary(priorD.title, priorD.rows, "Start day " + (S.day + 1), function () { advanceToNextDay(); closeModal(); }); return; }
   S.eventPending = phoneEventDue();
   if (S.eventPending && S.phoneBuzzedDay !== S.day) {
     setTimeout(function () {
@@ -2086,10 +2136,12 @@ function boot() {
   try {
     initScene();
   } catch (err) {
+    window.__noWebGL = true;
+    yeti = { position: { x: 0, y: 0, z: 0, set: function (x, y, z) { this.x = x; this.y = y; this.z = z; }, copy: function (v) { this.x = v.x; this.y = v.y; this.z = v.z; } }, rotation: { y: 0 } };
+    camera = { updateProjectionMatrix: function () {} };
+    renderer = { shadowMap: { enabled: false }, setSize: function () {}, domElement: document.createElement("div") };
     document.body.insertAdjacentHTML("beforeend",
-      "<div style='position:fixed;inset:auto 12px 12px 12px;z-index:99;background:#fff;color:#900;padding:14px;border-radius:14px;font-weight:800'>The 3D town could not start on this device (" +
-      String(err && err.message || err) + "). Try a newer browser.</div>");
-    return;
+      "<div id='webglFallback' role='status' style='position:fixed;inset:118px 12px auto 12px;z-index:40;background:#fff;color:#123;padding:14px;border-radius:14px;font-weight:800'>3D is unavailable on this device, so guest play uses the location list below. Your save, energy, gigs and badges still work.</div>");
   }
   buildLabelsAndNav();
   var saved = loadSave();
@@ -2153,7 +2205,7 @@ function boot() {
   });
   document.addEventListener("keydown", function (ev) {
     if (!playing) return;
-    if(ev.key==="Escape"){if($("modalScrim").classList.contains("open")){closeModal();return;}if(activeRoom&&$("panelScrim").classList.contains("open")){$("panelScrim").classList.remove("open");roomContext();return;}closePanel();return;}
+    if(ev.key==="Escape"){if($("modalCard").dataset.locked){toast("Finish this first: make a choice.",2400);return;}if($("modalScrim").classList.contains("open")){closeModal();return;}if(activeRoom&&$("panelScrim").classList.contains("open")){$("panelScrim").classList.remove("open");roomContext();return;}closePanel();return;}
     if(modalOpen())return;
     var delta={w:[0,-2],a:[-2,0],s:[0,2],d:[2,0]}[ev.key.toLowerCase()];if(delta){if(activeRoom)roomWalk(clamp(yeti.position.x-activeRoom.position.x+delta[0],-4,4),clamp(yeti.position.z-activeRoom.position.z+delta[1],-2.5,3.1),null);else walkTo(clamp(yeti.position.x+delta[0],-18,18),clamp(yeti.position.z+delta[1],-18,18),null);return;}
     if(ev.key.toLowerCase()==="e"){if(activeRoom){$('homeDock').querySelector('.primary')?.click();return;}var nearest=LOCATIONS.find(l=>Math.hypot(yeti.position.x-l.door[0],yeti.position.z-l.door[1])<2.5);if(nearest)goToLocation(nearest.id);return;}
@@ -2162,6 +2214,34 @@ function boot() {
     if (keys[ev.key]) goToLocation(keys[ev.key]);
     if (ev.key === "Enter" && !modalOpen()) endDay();
   });
+  // Controller: left stick/dpad move, A interact, B close, X phone, Y end day
+  var padPrev = [], padMoveAt = 0;
+  setInterval(function () {
+    if (!playing || !navigator.getGamepads) return;
+    var gp = Array.from(navigator.getGamepads()).filter(Boolean)[0]; if (!gp) return;
+    var now = Date.now();
+    if (!modalOpen() && now - padMoveAt > 220) {
+      var ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+      if (gp.buttons[14] && gp.buttons[14].pressed) ax = -1;
+      if (gp.buttons[15] && gp.buttons[15].pressed) ax = 1;
+      if (gp.buttons[12] && gp.buttons[12].pressed) ay = -1;
+      if (gp.buttons[13] && gp.buttons[13].pressed) ay = 1;
+      if (Math.abs(ax) > 0.5 || Math.abs(ay) > 0.5) {
+        padMoveAt = now;
+        if (activeRoom) roomWalk(clamp(yeti.position.x-activeRoom.position.x+Math.sign(ax)*1.4,-4,4),clamp(yeti.position.z-activeRoom.position.z+Math.sign(ay)*1.4,-2.5,3.1),null);
+        else walkTo(clamp(yeti.position.x+Math.sign(ax)*2,-18,18),clamp(yeti.position.z+Math.sign(ay)*2,-18,18),null);
+      }
+    }
+    gp.buttons.forEach(function (b, i) {
+      if (b.pressed && !padPrev[i]) {
+        if (i === 0) { var f = document.activeElement; if (modalOpen() && f && f.tagName === "BUTTON") f.click(); else document.dispatchEvent(new KeyboardEvent("keydown", { key: "e" })); }
+        if (i === 1) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        if (i === 2) $("phoneBtn").click();
+        if (i === 3 && !modalOpen()) endDay();
+      }
+      padPrev[i] = b.pressed;
+    });
+  }, 90);
   // idle title stroll: Yeti wanders the plaza behind the title card
   setInterval(function () {
     if (!playing && !walkTarget) {
