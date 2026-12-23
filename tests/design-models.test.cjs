@@ -33,6 +33,7 @@ for(const room of ['home','bank','market','hangout']){
  assert(town.visible);
  assert.equal(hero.position.distanceTo(before),0);
 }
+vm.runInContext('enterRoom("hangout",1)',ctx);assert.equal(ctx.activeRoom.userData.floor,1);assert(ctx.activeRoom.userData.obstacles.length>0);vm.runInContext('enterRoom("hangout",2)',ctx);assert.equal(ctx.activeRoom.userData.floor,2);assert(ctx.activeRoom.userData.obstacles.length>0);vm.runInContext('leaveRoom()',ctx);assert.equal(hero.position.distanceTo(before),0);
 vm.runInContext('enterRoom("home");enterRoom("gigs")',ctx);assert.equal(ctx.activeRoom,null);assert(town.visible);
 vm.runInContext('S.equipped=["scarf"];refreshOutfitVisuals()',ctx);
 assert(ctx.yetiParts.outfits.scarf.visible);assert(!ctx.yetiParts.conceptScarf.visible);
