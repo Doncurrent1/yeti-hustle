@@ -6,10 +6,10 @@ Built for the **CLAY Hackathon (Code Like a Yeti, Lofi x Sui)**, track: *Build a
 
 ## Play
 
-Guest mode first, no wallet needed. Optional Continue with Google (zkLogin) on Sui testnet for milestone badges is planned and never blocks guest play. Phone-playable in the browser with tap-to-move.
+Guest mode first, no wallet needed. Optional Continue with Google (zkLogin) on Sui testnet for milestone badges is planned and never blocks guest play. Phone-playable in the browser with tap-to-move, virtual joystick and an interactive mini-map; desktop keyboard/mouse and standard controller support.
 
 Public guest-mode preview: https://doncurrent1.github.io/yeti-hustle/
-`staging` is the integration and release-testing branch. Guest 1.2 is a playable preview; wallet authentication, on-chain badge claims and Walrus hosting are not live.
+`staging` is the integration and release-testing branch. Guest 1.2 Living World is a playable feedback preview; wallet authentication, on-chain badge claims and Walrus hosting are not live.
 
 ## How it works
 
@@ -63,8 +63,8 @@ Blocky, toy-like styling is inspired by the genre; the character and world are o
 
 Active-job accept/complete/cancel, meme caption matching + gallery, desk routes, Burner Phone quiet no-message days, double-Sleep guard, SUI OG decided at finale choice (Reckless moodlet if Heat too high), Heat 5 locks Shady Gigs 1 day and cools to 3, Heat as 5 blue flames, Survival Card 1600x900, badge previews labelled earned/locked. See `PLAYTEST.md` for the 2-minute test.
 
-## Living World development candidate (local review)
-- Public release remains the guest-mode 1.2 main build. This candidate adds a local, single-player populated world: NPC routes, role-specific clothing/props, shop/market/bank attendants, café guests, gym and lounge activity. NPCs are simulated, not other players.
+## Living World playtest preview
+- This build adds a local, single-player populated world: NPC routes, role-specific clothing/props, shop/market/bank attendants, café guests, gym and lounge activity. NPCs are simulated, not other players.
 - Tap a visible attendant/terminal or use the existing contextual action buttons. Close enough to a nearby pedestrian, tap to greet for free. Free travel and existing economy remain unchanged.
 - Gym offers strength and treadmill choices; both award the existing once-daily 15% energy workout/Pumped benefit only after the activity finishes. Cancel or reload before completion without charging. Weather effects are visual only, with the same persisted daily weather and energy-driven phases.
 - Adaptive NPC quality reduces population/render work on slower devices; reduced motion suppresses large weather effects/decorative animation. Physical device FPS and subjective audio remain unverified.
@@ -74,6 +74,10 @@ Active-job accept/complete/cancel, meme caption matching + gallery, desk routes,
 - Physical seats/benches can be occupied or temporarily reserved. Players can sit and stand for free; the computer and bed now have actual seated/lie-down poses. Bed cancellation does not settle a day. Existing job and sleep settlement logic remains authoritative.
 - Tap physical furniture for the corresponding existing action; visual football display contains no betting or playable match. Indoor routing prefers clear NPC paths but never blocks essential free navigation on account of an NPC.
 
+- Each new season reveals the actual saved starting roll: Airdrop Baby (12.50 Cash) or Rekt Baby (7.50 Cash, Pro after two workouts instead of three). Both start at 100% energy. Resuming never rerolls the start.
+- Contextual mirror close-ups offer free outfit try-on; only explicit purchases change the wallet/wardrobe. Activity cameras keep the actual model scale fixed.
+- Terrain-aware movement uses approved bridge crossings, water and large-obstacle blocking, destination routes, manual override and a dismissible beginner guide. The final report distinguishes failure and survival after settlement; confirmed replay starts a fresh season.
+
 ### Master prop implementation
 The private approved 1.2 archive (Master pp24–41 / art/04–21) was inspected as reference data; no source PDFs or reference plates are distributed. The outdoor prop module adds all 29 of its tracked decorative categories using seven instanced batches with deterministic spacing around existing roads, doors, seats, water, and buildings. Room prop module adds tier-specific/interior furniture, accessories and approved action surfaces in all seven room/home-tier variants. The existing functional doors, computer, bed, benches, seats, trading/bank desks, gym, lounge and games use real geometry and unchanged gameplay. Arched bridge walking follows deck height.
-Decorative objects are not new mechanics: campfire, fishing gear, crate, chest, logs, signs and like objects do not introduce rewards, wagering or real financial activity. Full new floorplan/Retreat loft, second gym machine where it would obstruct the existing reserved routes, freestanding kiosks in narrow halls, complete vegetation age/cover atlas, dynamic lake freezing and unsupported stadium/real multiplayer are not claimed complete.
+Decorative objects are not new mechanics: campfire, fishing gear, crate, chest, logs, signs and like objects do not introduce rewards, wagering or real financial activity. The seven furnished cutaway scenes include the traversable Retreat sleeping loft, boutique/café, gym and viewing/games areas. Visual geometry remains a stylised approximation of the illustrated references. Exact artistic likeness, complete vegetation atlas, dynamic lake freezing and unsupported stadium/real multiplayer are not claimed complete.
