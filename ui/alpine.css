@@ -144,3 +144,17 @@ svg { vertical-align:middle;flex:none }
 #panelCard .badge small { font-size:12px }
 #modalCard .summaryRows .row { flex-wrap:wrap;gap:4px }
 #modalCard .leaderRow.me { border:1px solid #be912e }
+
+/* Compact 1.2 room UI: actual scene remains visible alongside action list. */
+body[data-room]:not([data-room=""]) #panelScrim.open { background:transparent;backdrop-filter:none;align-items:flex-end;justify-content:flex-end;padding-bottom:100px; }
+body[data-room]:not([data-room=""]) #panelScrim .card{width:min(390px,42vw);max-height:72dvh;background:#fff9e9f5}
+body[data-room]:not([data-room=""]) #labels{visibility:hidden!important}
+@media(max-width:767px){body[data-room]:not([data-room=""]) #panelScrim.open{padding:0 8px 74px;align-items:flex-end;justify-content:center}body[data-room]:not([data-room=""]) #panelScrim .card{width:100%;max-height:42dvh;padding:12px}#hud{padding:5px;gap:2px}#hud .v{font-size:14px}#navRow button{font-size:10px;padding:4px 3px}#navRow svg{width:14px;height:14px}}
+
+.memePreview{display:grid;gap:3px;place-items:center;background:linear-gradient(145deg,#153b4e,#32777f);color:#fff4d7;min-height:100px;border-radius:12px;padding:12px;margin:8px 0;text-align:center}.memeScene{font-size:40px;line-height:1}
+
+body[data-room]:not([data-room=""]){background:radial-gradient(ellipse at 42% 40%,#b57a50 0%,#533a36 50%,#142d36 100%)!important}body[data-room]:not([data-room=""]) #alpineWeather{display:none!important}
+
+body[data-room]:not([data-room=""]) #bottomBar{visibility:hidden!important}body[data-room]:not([data-room=""]) #panelScrim.open{padding-bottom:12px}@media(max-width:767px){body[data-room]:not([data-room=""]) #panelScrim.open{padding-bottom:8px}#bottomBar{gap:5px}#navRow{padding:4px}#endDayBtn{min-height:38px;padding:6px 9px;font-size:12px}}
+
+#homeDock:not([hidden]){position:fixed;z-index:12;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:min(94%,560px);padding:7px;background:#153a3be8;border:1px solid #89a49c55;border-radius:18px}#homeDock button{border:0;background:#285b5c;color:#fff6e5;border-radius:12px;padding:10px 13px;font-weight:750;min-height:44px}#homeDock .primary{background:#ffb84c;color:#30271b;flex:1 0 52%}body[data-room]:not([data-room=""]) #homeDock:has(~#modalScrim.open){visibility:hidden}@media(max-width:767px){#homeDock:not([hidden]){bottom:9px;gap:4px;padding:6px}#homeDock button{font-size:12px;min-height:40px;padding:7px 10px}#homeDock .primary{flex-basis:100%}}

@@ -1,0 +1,2257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Yeti Hustle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; color: #fff7e8;
+    font-family: "Nunito", ui-rounded, system-ui, sans-serif;
+    background:
+      radial-gradient(ellipse 90% 60% at 72% 22%, rgba(255,150,190,.38), transparent 60%),
+      repeating-radial-gradient(circle at 72% 30%, #5b2ea6 0 54px, #47207f 54px 108px, #6d3bb8 108px 162px, #3d1a70 162px 216px);
+    user-select: none; -webkit-user-select: none;
+  }
+  #scene { position: fixed; inset: 0; touch-action: none; }
+  #scene canvas { display: block; }
+  button { font-family: inherit; cursor: pointer; }
+  button:disabled { cursor: default; opacity: .45; }
+
+  /* ---------- HUD ---------- */
+  #hud[hidden], #bottomBar[hidden] { display: none !important; }
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    display: flex; gap: 6px; align-items: stretch; justify-content: center;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 8px 0;
+    pointer-events: none; flex-wrap: wrap;
+  }
+  .stat {
+    pointer-events: auto; background: rgba(26,10,54,.82); border: 2px solid rgba(255,255,255,.22);
+    border-radius: 14px; padding: 4px 12px 5px; text-align: center; min-width: 74px;
+    box-shadow: 0 4px 0 rgba(0,0,0,.35); backdrop-filter: blur(4px);
+  }
+  .stat .k { display: block; font-size: 10px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: #cdbcf5; }
+  .stat .v { display: block; font-family: "Baloo 2", ui-rounded, sans-serif; font-size: 19px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .stat .sub { display: block; font-size: 10px; font-weight: 800; color: #9fd8ff; line-height: 1.1; }
+  #statWallet .v { color: #ffd23c; }
+  #statRep .v { color: #ff9ecb; }
+  #energyPips { display:flex; align-items:center; gap:6px; justify-content:center; padding-top:3px; } #energyBar{width:74px;height:10px;border-radius:99px;background:#2c1a55;border:1px solid rgba(255,255,255,.35);overflow:hidden;display:block} #energyFill{display:block;height:100%;background:linear-gradient(90deg,#64e6bf,#ffd16a);width:100%} #energyPct{font-size:12px}
+  #energyPips i { width: 16px; height: 16px; border-radius: 5px; background: #2c1a55; border: 2px solid rgba(255,255,255,.25); display: block; }
+  #energyPips i.on { background: linear-gradient(180deg,#ffe45c,#ffb02e); border-color: #fff3b0; box-shadow: 0 0 8px rgba(255,200,60,.8); }
+  .iconBtn {
+    pointer-events: auto; width: 44px; min-height: 44px; border-radius: 14px; font-size: 19px; font-weight: 900;
+    background: rgba(26,10,54,.82); color: #fff7e8; border: 2px solid rgba(255,255,255,.22);
+    box-shadow: 0 4px 0 rgba(0,0,0,.35);
+  }
+  .iconBtn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+
+  /* ---------- Place labels on the town ---------- */
+  .placeLabel {
+    position: fixed; z-index: 15; transform: translate(-50%,-100%);
+    display: flex; align-items: center; gap: 6px; min-height: 38px; padding: 6px 12px;
+    background: rgba(26,10,54,.88); color: #fff7e8; border: 2.5px solid #fff;
+    border-radius: 999px; font-family: "Baloo 2", ui-rounded, sans-serif; font-size: 15px; font-weight: 800;
+    box-shadow: 0 4px 0 rgba(0,0,0,.4); white-space: nowrap;
+  }
+  .placeLabel .dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid rgba(0,0,0,.35); flex: none; }
+  .placeLabel:active { transform: translate(-50%,-96%); }
+  .placeLabel.here { background: #ffd23c; color: #3a1c00; }
+
+  /* ---------- Bottom bar ---------- */
+  #bottomBar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    display: flex; flex-direction: column; gap: 7px; align-items: center;
+    padding: 0 8px calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    pointer-events: none;
+  }
+  #navRow { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; pointer-events: auto; }
+  .navBtn {
+    min-height: 40px; padding: 7px 13px; border-radius: 999px; font-weight: 900; font-size: 14px;
+    background: rgba(26,10,54,.85); color: #fff7e8; border: 2px solid rgba(255,255,255,.3);
+    box-shadow: 0 3px 0 rgba(0,0,0,.4);
+  }
+  .navBtn:active { transform: translateY(2px); }
+  #endDayBtn {
+    pointer-events: auto; min-height: 54px; padding: 10px 34px; border-radius: 999px;
+    font-family: "Baloo 2", ui-rounded, sans-serif; font-size: 20px; font-weight: 800; letter-spacing: .02em;
+    background: linear-gradient(180deg,#ff9ecb,#f25ba4); color: #fff; border: 3px solid #fff;
+    box-shadow: 0 6px 0 #a12c66, 0 10px 22px rgba(0,0,0,.4); text-shadow: 0 2px 0 rgba(0,0,0,.25);
+  }
+  #endDayBtn:active { transform: translateY(4px); box-shadow: 0 2px 0 #a12c66; }
+  #endDayBtn.pulse { animation: pulse 1.1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+  /* ---------- Toast + floaters ---------- */
+  #toast {
+    position: fixed; left: 50%; top: 92px; transform: translate(-50%,-8px); z-index: 40;
+    background: rgba(26,10,54,.94); border: 2.5px solid #ffd23c; color: #fff7e8;
+    padding: 9px 18px; border-radius: 16px; font-weight: 900; font-size: 15px; text-align: center;
+    max-width: min(92vw, 460px); opacity: 0; pointer-events: none; transition: opacity .22s, transform .22s;
+    box-shadow: 0 8px 24px rgba(0,0,0,.45);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%,0); }
+  .floater {
+    position: fixed; z-index: 35; transform: translate(-50%,-50%); pointer-events: none;
+    font-family: "Baloo 2", ui-rounded, sans-serif; font-weight: 800; font-size: 22px;
+    text-shadow: 0 2px 0 rgba(0,0,0,.55), 0 0 12px rgba(0,0,0,.3); animation: floatUp 1.5s ease-out forwards;
+    white-space: nowrap;
+  }
+  @keyframes floatUp { 0% { opacity: 0; margin-top: 10px; } 15% { opacity: 1; } 100% { opacity: 0; margin-top: -64px; } }
+
+  /* ---------- Panels / modals ---------- */
+  .scrim {
+    position: fixed; inset: 0; z-index: 50; display: none; align-items: flex-end; justify-content: center;
+    background: rgba(16,4,38,.45);
+  }
+  .scrim.open { display: flex; }
+  .scrim.center { align-items: center; padding: 14px; }
+  .card {
+    width: min(560px, 100%); max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain;
+    background: linear-gradient(180deg,#fff8ea,#ffeecb); color: #33165e;
+    border: 3.5px solid #33165e; border-bottom: none; border-radius: 26px 26px 0 0;
+    padding: 18px 18px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    box-shadow: 0 -10px 40px rgba(0,0,0,.5); animation: slideUp .26s cubic-bezier(.2,1.4,.4,1);
+  }
+  .scrim.center .card { border-bottom: 3.5px solid #33165e; border-radius: 26px; animation: popIn .28s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes slideUp { from { transform: translateY(60px); opacity: .4; } }
+  @keyframes popIn { from { transform: scale(.85) translateY(24px); opacity: .4; } }
+  .card h2 { font-family: "Baloo 2", ui-rounded, sans-serif; font-size: 27px; margin: 0 40px 2px 0; line-height: 1.1; }
+  .card .lede { margin: 0 0 12px; font-weight: 700; color: #6b4d99; font-size: 15px; line-height: 1.35; }
+  .closeX {
+    position: sticky; float: right; top: 0; width: 40px; height: 40px; border-radius: 50%;
+    background: #33165e; color: #fff; border: none; font-size: 18px; font-weight: 900; z-index: 2;
+  }
+  .actionBtn {
+    display: flex; width: 100%; align-items: center; gap: 12px; text-align: left;
+    min-height: 62px; margin: 0 0 10px; padding: 10px 14px; border-radius: 18px;
+    background: #fff; border: 3px solid #33165e; color: #33165e;
+    box-shadow: 0 4px 0 #33165e; font-size: 15px;
+  }
+  .actionBtn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #33165e; }
+  .actionBtn .ic {
+    flex: none; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center;
+    font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 19px; color: #fff; border: 2.5px solid rgba(0,0,0,.28);
+  }
+  .actionBtn .tx { flex: 1; min-width: 0; }
+  .actionBtn .tx b { display: block; font-size: 16.5px; line-height: 1.15; }
+  .actionBtn .tx span { display: block; font-weight: 700; color: #7a5fa8; font-size: 13.5px; line-height: 1.3; margin-top: 1px; }
+  .actionBtn .cost { flex: none; text-align: right; font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 15px; line-height: 1.2; }
+  .actionBtn .cost small { display: block; font-size: 11px; color: #a07fc9; font-family: "Nunito", sans-serif; font-weight: 900; letter-spacing: .06em; }
+  .good { color: #0c8a3e; } .bad { color: #d63a4e; } .gold { color: #b97d00; } .pink { color: #d63a8a; }
+  .note { font-size: 13.5px; font-weight: 800; color: #7a5fa8; margin: 2px 2px 10px; line-height: 1.4; }
+  .bigBtn {
+    display: block; width: 100%; min-height: 56px; border-radius: 999px; margin-top: 6px;
+    font-family: "Baloo 2", ui-rounded, sans-serif; font-size: 20px; font-weight: 800;
+    background: linear-gradient(180deg,#2ea6ff,#1477d4); color: #fff; border: 3px solid #33165e;
+    box-shadow: 0 5px 0 #33165e; text-shadow: 0 2px 0 rgba(0,0,0,.25);
+  }
+  .bigBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #33165e; }
+  .bigBtn.pinkBtn { background: linear-gradient(180deg,#ff9ecb,#f25ba4); }
+  .bigBtn.ghostBtn { background: #fff; color: #33165e; text-shadow: none; font-size: 16px; min-height: 48px; }
+  .summaryRows { margin: 8px 0 14px; }
+  .summaryRows .row {
+    display: flex; justify-content: space-between; gap: 14px; padding: 7px 4px;
+    border-bottom: 2px dashed rgba(51,22,94,.18); font-weight: 800; font-size: 15.5px;
+  }
+  .summaryRows .row b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .teach {
+    background: #efe6ff; border: 2.5px dashed #8a5fd0; border-radius: 16px;
+    padding: 11px 14px; font-weight: 800; font-size: 14.5px; line-height: 1.45; margin: 10px 0;
+  }
+  .eventTag {
+    display: inline-block; background: #d63a4e; color: #fff; font-weight: 900; font-size: 12px;
+    letter-spacing: .1em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px;
+    border: 2.5px solid #33165e; margin-bottom: 8px; transform: rotate(-2deg);
+  }
+  .eventTag.nice { background: #0c8a3e; }
+  .badgeGrid { display: grid; grid-template-columns: repeat(auto-fill,minmax(104px,1fr)); gap: 9px; margin: 10px 0; }
+  .badge {
+    border: 2.5px solid #33165e; border-radius: 16px; padding: 10px 8px; text-align: center;
+    background: #fff; font-weight: 900; font-size: 13px; line-height: 1.25;
+  }
+  .badge .medal {
+    width: 40px; height: 40px; margin: 0 auto 5px; border-radius: 50%; display: grid; place-items: center;
+    font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 18px; color: #fff; border: 2.5px solid rgba(0,0,0,.3);
+  }
+  .badge.locked { opacity: .42; filter: grayscale(.8); }
+  .badge small { display: block; font-weight: 700; color: #7a5fa8; font-size: 11.5px; margin-top: 2px; line-height: 1.3; }
+  .priceChart { width: 100%; height: 74px; display: block; background: #241047; border: 3px solid #33165e; border-radius: 16px; margin-bottom: 12px; }
+  .leaderRow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; font-weight: 900; }
+  .leaderRow.me { background: #ffe08a; border: 2.5px solid #33165e; }
+  .leaderRow .rank { font-family: "Baloo 2", sans-serif; width: 30px; text-align: center; font-size: 18px; }
+  .leaderRow .who { flex: 1; }
+  .leaderRow .pts { font-variant-numeric: tabular-nums; }
+
+  /* ---------- Title screen ---------- */
+  #title {
+    position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; padding: 18px 16px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background: radial-gradient(ellipse 80% 55% at 50% 38%, rgba(70,25,140,.25), rgba(24,6,52,.72) 78%);
+    overflow-y: auto;
+  }
+  #title.hidden { display: none; }
+  #title .yetiArt {
+    width: min(300px, 58vw); aspect-ratio: 1; object-fit: cover; border-radius: 30px;
+    border: 4px solid #fff; box-shadow: 0 16px 44px rgba(0,0,0,.55); transform: rotate(-2deg);
+  }
+  #title h1 {
+    font-family: "Baloo 2", ui-rounded, sans-serif; font-size: clamp(52px, 13vw, 92px); line-height: .95;
+    margin: 14px 0 2px; font-weight: 800; letter-spacing: .01em; color: #fff;
+    text-shadow: 0 4px 0 #1477d4, 0 8px 0 rgba(20,10,60,.85), 0 14px 30px rgba(0,0,0,.5);
+  }
+  #title h1 .life { color: #ffd23c; text-shadow: 0 4px 0 #d63a8a, 0 8px 0 rgba(20,10,60,.85), 0 14px 30px rgba(0,0,0,.5); }
+  #title .titleCard {
+    margin-top: 14px; padding: 6px 22px 14px; max-width: min(580px, 94vw);
+    background: rgba(24,6,52,.62); border: 2px solid rgba(255,255,255,.18);
+    border-radius: 26px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    box-shadow: 0 14px 36px rgba(0,0,0,.38);
+  }
+  #title .titleCard h1 { margin-top: 6px; }
+  #title .tag { font-weight: 900; font-size: clamp(15px, 4vw, 19px); color: #f3eaff; margin: 4px auto 2px; max-width: 520px; line-height: 1.4; }
+  #title .how { font-weight: 800; font-size: 14px; color: #d9c9ff; margin: 2px auto 2px; max-width: 520px; line-height: 1.45; }
+  #title .btnCol { width: min(380px, 92vw); display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  #playBtn, #continueBtn {
+    min-height: 62px; border-radius: 999px; font-family: "Baloo 2", ui-rounded, sans-serif;
+    font-size: 25px; font-weight: 800; border: 3.5px solid #fff; color: #fff;
+    background: linear-gradient(180deg,#3ddc68,#0c9a44); box-shadow: 0 7px 0 #075c29, 0 14px 30px rgba(0,0,0,.45);
+    text-shadow: 0 2px 0 rgba(0,0,0,.3);
+  }
+  #continueBtn { background: linear-gradient(180deg,#2ea6ff,#1477d4); box-shadow: 0 7px 0 #0a4a86, 0 14px 30px rgba(0,0,0,.45); font-size: 21px; min-height: 56px; }
+  #playBtn:active, #continueBtn:active { transform: translateY(4px); }
+  #connectBtn {
+    min-height: 50px; border-radius: 999px; font-weight: 900; font-size: 15px;
+    background: rgba(26,10,54,.75); color: #bda8ec; border: 2.5px dashed rgba(255,255,255,.45);
+  }
+  #title .foot { margin-top: 14px; font-size: 12.5px; font-weight: 800; color: rgba(233,220,255,.75); }
+  .scoreHero { text-align: center; }
+  .scoreHero .grade {
+    font-family: "Baloo 2", sans-serif; font-size: 84px; font-weight: 800; line-height: 1; color: #ffd23c;
+    text-shadow: 0 4px 0 #d63a8a, 0 8px 0 rgba(51,22,94,.9);
+  }
+  .scoreHero .pts { font-family: "Baloo 2", sans-serif; font-size: 30px; font-weight: 800; }
+  @media (max-width: 560px) {
+    .stat { min-width: 64px; padding: 3px 8px 4px; }
+    .stat .v { font-size: 16.5px; }
+    #toast { top: 138px; }
+    .placeLabel { font-size: 13.5px; min-height: 36px; padding: 5px 10px; }
+    #title .yetiArt { width: min(230px, 52vw); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #endDayBtn.pulse { animation: none; }
+    .card, .scrim.center .card { animation: none; }
+  }
+
+  #googleBtn { background: linear-gradient(180deg,#ffffff,#dbeafe); color:#1e3a8a; box-shadow: 0 7px 0 #93c5fd, 0 14px 30px rgba(0,0,0,.45); font-size: 20px; min-height: 56px; border-radius: 18px; font-weight: 900; padding: 12px 22px; border: 0; cursor: pointer; }
+  #phoneBtn { position: relative; }
+  #phoneDot { position:absolute; top:2px; right:4px; color:#ff4757; font-size:12px; }
+  #hudHeat { color:#38bdf8; letter-spacing:1px; font-size:14px; }
+  .npcBubble { position:fixed; z-index:5; transform:translate(-50%,-100%); background:rgba(255,255,255,.94); color:#312e81; font-weight:800; font-size:12px; padding:5px 9px; border-radius:14px; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); white-space:nowrap; }
+  .phoneCard { border:6px solid #111827 !important; border-radius:34px !important; }
+  .phoneHead { text-align:center; font-weight:900; letter-spacing:.12em; color:#6d28d9; margin-bottom:8px; }
+  body.night { background: linear-gradient(180deg,#07031f 0%,#1b0f4a 55%,#312e81 100%) !important; }
+  body.dusk { background: linear-gradient(180deg,#312e81 0%,#7c3aed 55%,#f59e0b 130%) !important; }
+</style>
+</head>
+<body>
+<div id="scene" aria-label="Yeti Hustle town. Tap a place label or tap the ground to walk there."></div>
+
+<div id="hud" hidden>
+  <div class="stat" id="statDay"><span class="k">Day</span><span class="v" id="hudDay">1/30</span></div>
+  <div class="stat" id="statWallet"><span class="k">Cash</span><span class="v" id="hudWallet">10.00</span><span class="sub" id="hudSavings">Cash · saved 0</span></div>
+  <div class="stat" id="statMood"><span class="k">Mood</span><span class="v" id="hudMood">◉ 60</span></div>
+  <div class="stat" id="statHeat"><span class="k">Heat</span><span class="v" id="hudHeat">○○○○○</span></div>
+  <button class="iconBtn" id="phoneBtn" aria-label="Burner Phone">📱<span id="phoneDot" hidden>●</span></button>
+  <div class="stat" id="statEnergy"><span class="k">Energy</span><span id="energyPips"><span id="energyBar"><i id="energyFill"></i></span><b id="energyPct">100%</b></span></div>
+  <button class="iconBtn" id="soundBtn" aria-label="Toggle sound">♪</button>
+  <button class="iconBtn" id="helpBtn" aria-label="How to play">?</button>
+</div>
+
+<div id="labels"></div><div id="homeDock" hidden aria-label="Home interactions"></div>
+<div id="toast" role="status"></div>
+<div id="floaters"></div>
+
+<div id="bottomBar" hidden>
+  <div id="navRow"></div>
+  <button id="endDayBtn">End Day → Sleep</button>
+</div>
+
+<div class="scrim" id="panelScrim"><div class="card" id="panelCard" role="dialog" aria-modal="true"></div></div>
+<div class="scrim center" id="modalScrim"><div class="card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+
+<div id="title">
+  <img class="yetiArt" src="assets/design/concept-c-approved-entry.webp" alt="Concept C Yeti: white faceted fur, blue face, orange scarf">
+  <div class="titleCard">
+    <h1>YETI <span class="life">HUSTLE</span></h1>
+    <p class="tag">One blocky Yeti. One crypto town on Sui. Thirty days to make it.</p>
+    <p class="how">Each day you get 100% energy: take gigs, save, lend, trade, shop and hang out. One life event pops up every day - dodge the scams, choose well. Grow your wallet and reputation before the season ends. Go broke and it's back to the cave.</p>
+  </div>
+  <div class="btnCol">
+    <button id="continueBtn" hidden>Continue Season</button>
+    <button id="googleBtn">Continue with Google</button>
+    <button id="playBtn">▶ Play as Guest</button>
+    <button id="connectBtn">Sui Testnet badges: preview</button>
+  </div>
+  <p class="foot">Guest play is always open · Google login is for Sui Testnet badges · built for the CLAY Hackathon (Lofi × Sui)</p>
+</div>
+
+<script src="assets/three.min.js"></script>
+<script>
+"use strict";
+/* ============================== YETI HUSTLE ============================== */
+var $ = function (id) { return document.getElementById(id); };
+var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+var r2 = function (v) { return Math.round(v * 100) / 100; };
+var fmt = function (v) { return (Math.round(v * 100) / 100).toFixed(2); };
+var pick = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
+var rand = function (a, b) { return a + Math.random() * (b - a); };
+var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------------- State ---------------- */
+var SAVE_KEY = "yeti-hustle-v2";
+var V1_SAVE_KEY = "yeti-hustle-v1";
+var LEGACY_SAVE_KEY = "yeti-life-v1"; /* pre-rename key, migrated on load */
+var SAVE_BACKUP_KEY = "yeti-hustle-v1-backup";
+var ENERGY_COSTS = { bank: 5, shop: 5, trade: 10, hangout: 10, upgrade: 10, gym: 15, afterDark: 20, phone: 10 };
+/*CORE-START*/
+function phaseForEnergy(e) { return e <= 30 ? "night" : (e <= 65 ? "afternoon" : "morning"); }
+function migrateEnergyV1(e) { return [0, 33, 67, 100][Math.max(0, Math.min(3, Math.round(e || 0)))]; }
+function migrateSaveV2(s) {
+  if (!s || typeof s !== "object") return s;
+  if (s.version === 2) { s.energy = Math.max(0, Math.min(100, Math.round(s.energy == null ? 100 : s.energy))); return s; }
+  s.energy = migrateEnergyV1(s.energy); s.version = 2; return s;
+}
+function jobReceiptId(day, name) { return "job:d" + day + ":" + String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
+function applyJobPayment(state, gig, pay) {
+  var id = gig.id || jobReceiptId(state.day, gig.name), cost = gig.cost || 15;
+  state.receipts = state.receipts || [];
+  if (settlementPending(state)) return null;
+  if (gig.done || state.receipts.some(function (r) { return r.id === id; })) return null;
+  if (state.energy < cost) return null;
+  state.energy -= cost; state.wallet = Math.round((state.wallet + pay) * 100) / 100;
+  state.stats.gigs++; state.stats.earned = Math.round((state.stats.earned + pay) * 100) / 100;
+  gig.done = true;
+  var receipt = { id: id, day: state.day, name: gig.name, pay: pay, energyCost: cost, energyAfter: state.energy, walletAfter: state.wallet };
+  state.receipts.push(receipt); return receipt;
+}
+function settlementAlreadyApplied(state, day) { return !!(state.settlements && state.settlements[day]); }
+function settlementPending(state) { return !!(state.pendingNextDay || state.finalPending); }
+function tradingFrozen(state) { return state.tradingFrozenDay === state.day; }
+function solvent(state) { var nw = state.wallet + (state.savings||0) + (state.tokenUnits||0)*(state.tokenPrice||0) - (state.loan||0); return nw > 0.02 && state.wallet >= -0.001; }
+function memeMilestone(count) { return count >= 10 ? "Meme Lord" : count >= 5 ? "Moon Rider" : count >= 3 ? "Rare frame" : count >= 1 ? "First frame" : ""; }
+/*CORE-END*/
+/* zkLogin config: fill after Google OAuth client + Enoki/prover setup.
+   Empty values keep guest play fully open and show honest badge previews. */
+var ZK_CONFIG = { googleClientId: "", enokiApiKey: "", badgePackageId: "", badgeRegistryId: "", network: "testnet" };
+var OUTFITS = [
+  { id: "cap",    name: "Flurry Cap",     price: 1.5, rep: 3, color: "#e63b4e", desc: "Red cap, worn backwards. Obviously." },
+  { id: "scarf",  name: "Ice Scarf",      price: 2.0, rep: 4, color: "#39c2d7", desc: "For a Yeti who breathes ice. Fashion is pain." },
+  { id: "shades", name: "Dollar Shades",  price: 3.0, rep: 6, color: "#241047", desc: "The $ eyes, but make it eyewear." },
+  { id: "chain",  name: "Gold Chain",     price: 4.5, rep: 8, color: "#ffc93c", desc: "Heavy. In every sense." },
+  { id: "crown",  name: "Ice Crown",      price: 7.0, rep: 12, color: "#bfe9ff", desc: "King of the town. Self-appointed." }
+];
+var HOME_TIERS = [
+  { name: "Starter Cabin", cost: 0 },
+  { name: "Starter Cabin furnishings", cost: 2, rep: 3 },
+  { name: "Hustler’s Lodge", cost: 4, rep: 5 },
+  { name: "Alpine Retreat", cost: 7, rep: 8 }
+];
+var BADGES = [
+  { id: "firstSave", name: "First Save", medal: "S", color: "#0c9a44", desc: "Put Cash in the bank" },
+  { id: "scamDodger", name: "Scam Dodger", medal: "!", color: "#d63a4e", desc: "Beat 3 scams" },
+  { id: "gigWorker", name: "Gig Worker", medal: "G", color: "#1477d4", desc: "Finish 10 gigs" },
+  { id: "diamond", name: "Diamond Paws", medal: "D", color: "#39c2d7", desc: "Hold $YETI through a pump" },
+  { id: "social", name: "Social Yeti", medal: "♥", color: "#f25ba4", desc: "Hang out 5 times" },
+  { id: "fashion", name: "Fashion Yeti", medal: "F", color: "#8a5fd0", desc: "Own 3 outfits" },
+  { id: "lender", name: "Good Lender", medal: "L", color: "#b97d00", desc: "Get a loan repaid" },
+  { id: "rich", name: "Town Rich", medal: "$", color: "#0c8a3e", desc: "Net worth over 25 Cash" },
+  { id: "iceCold", name: "Ice Cold Trader", medal: "IC", color: "#39c2d7", desc: "Stay liquid through the Mystery Egg Drop" },
+  { id: "afterDark", name: "After Dark Survivor", medal: "AD", color: "#44227A", desc: "Skip the late-night flipping ring" },
+  { id: "suiOg", name: "SUI OG", medal: "OG", color: "#E8C468", desc: "Finish Day 30 cool under pressure" },
+  { id: "survivor", name: "Survivor", medal: "30", color: "#5b2ea6", desc: "Finish the season" }
+];
+function freshState() {
+  var startType = Math.random() < 0.5 ? "airdrop" : "rekt";
+  return {
+    version: 2, runId: "run-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1e6).toString(36), weather: pick(["Rain", "Snow", "Freezing"]), receipts: [], settlements: {}, day: 1, wallet: startType === "airdrop" ? 12.5 : 7.5, startType: startType, savings: 0, rep: 50, energy: 100,
+    tokenPrice: 0.5, tokenUnits: 0, priceHistory: [0.34, 0.41, 0.37, 0.45, 0.42, 0.5, 0.46, 0.53, 0.48, 0.5],
+    outfits: [], equipped: [], homeTier: 0,
+    loan: 0, lentOut: null, alphaHint: null,
+    gigs: [], activeJob: null, memeGallery: [], shadyLockUntilDay: 0, sleepingDay: 0, eventPending: false, usedEvents: [], pendingNextDay: false,
+    badges: [], moodBase: 60, moodlets: [], heat: 0, trapDone: false, phoneBuzzedDay: 0, badgeClaims: {}, stadium: { sessions: 0, lastBetDay: 0, lastResult: null }, gym: { sessions: 0, lastDay: 0, pumpedUntilDay: 0 }, stats: { gigs: 0, scamsBeat: 0, hangouts: 0, trades: 0, earned: 0, lostToScams: 0 },
+    over: false, muted: false, finalPending: false, ogPending: false, memeTitle: "", parcel: null
+  };
+}
+var S = freshState();
+var saveFailedOnce = false;
+function save() {
+  if (!playing && !S.over) return true;
+  try {
+    var raw = JSON.stringify(S);
+    localStorage.setItem(SAVE_KEY + ".tmp", raw);
+    JSON.parse(localStorage.getItem(SAVE_KEY + ".tmp"));
+    localStorage.setItem(SAVE_KEY, raw);
+    localStorage.removeItem(SAVE_KEY + ".tmp");
+    return true;
+  } catch (e) {
+    if (!saveFailedOnce) { saveFailedOnce = true; try { toast("Progress not saved. Free browser storage, then keep playing to retry.", 4200); } catch (_) {} }
+    return false;
+  }
+}
+function loadSave() {
+  try {
+    var raw = localStorage.getItem(SAVE_KEY), migrated = false;
+    if (!raw) {
+      raw = localStorage.getItem(V1_SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY);
+      if (raw) {
+        migrated = true;
+        try { if (!localStorage.getItem(SAVE_BACKUP_KEY)) localStorage.setItem(SAVE_BACKUP_KEY, raw); } catch (e) {}
+      }
+    }
+    if (!raw) return null;
+    var s = JSON.parse(raw);
+    if (!s || typeof s.day !== "number" || s.over) return null;
+    if (migrated || s.version !== 2) s = migrateSaveV2(s);
+    var base = freshState();
+    for (var k in base) if (s[k] === undefined) s[k] = base[k];
+    s.energy = Math.max(0, Math.min(100, Math.round(s.energy)));
+    if (migrated) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
+    return s;
+  } catch (e) { return null; }
+}
+function netWorth() {
+  return r2(S.wallet + S.savings + S.tokenUnits * S.tokenPrice - S.loan +
+    S.outfits.reduce(function (a, id) { var o = OUTFITS.filter(function (x) { return x.id === id; })[0]; return a + (o ? o.price * 0.6 : 0); }, 0) +
+    HOME_TIERS.slice(0, S.homeTier + 1).reduce(function (a, t) { return a + t.cost * 0.6; }, 0));
+}
+function score() {
+  return Math.max(0, Math.round(netWorth() * 20 + S.rep * 5 + S.badges.length * 50 + S.outfits.length * 30 + S.homeTier * 40));
+}
+function grantBadge(id) {
+  if (S.badges.indexOf(id) >= 0) return;
+  S.badges.push(id);
+  var b = BADGES.filter(function (x) { return x.id === id; })[0];
+  if (!b) return;
+  toast("Badge earned: " + b.name + "!");
+  sfx("badge");
+}
+
+/* ---------------- Sound (Web Audio, tiny synth) ---------------- */
+var audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+function tone(freq, t0, dur, type, vol) {
+  if (!audioCtx || S.muted) return;
+  var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type || "triangle"; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol || 0.12, audioCtx.currentTime + t0);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + t0 + dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(audioCtx.currentTime + t0); o.stop(audioCtx.currentTime + t0 + dur + 0.02);
+}
+function sfx(name) {
+  ensureAudio(); if (!audioCtx || S.muted) return;
+  if (name === "coin") { tone(988, 0, .12, "square", .06); tone(1319, .07, .18, "square", .06); }
+  else if (name === "good") { tone(659, 0, .14); tone(880, .1, .2); }
+  else if (name === "bad") { tone(220, 0, .22, "sawtooth", .05); tone(165, .14, .3, "sawtooth", .05); }
+  else if (name === "pop") { tone(520, 0, .08, "sine", .1); }
+  else if (name === "badge") { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * .09, .22, "triangle", .11); }); }
+  else if (name === "sleep") { tone(392, 0, .3, "sine", .09); tone(330, .25, .45, "sine", .09); }
+  else if (name === "step") { tone(180 + Math.random() * 40, 0, .05, "sine", .025); }
+}
+
+/* ---------------- Three.js town ---------------- */
+var scene, camera, renderer, clock;
+var yeti, yetiParts = {}, flame, flameSparkles, coins = [], clouds = [], npcs = [], lampGlows = [];
+var walkTarget = null, onArrive = null, walkTimer = 0, facing = Math.PI / 4, walkPhase = 0, stepTimer = 0;
+var camTarget = null, groundMesh=null, routeQueue=[], bridgeSurfaces=[], waterFlow=[];
+// Raised snowy terraces taper continuously into the valley so walking never floats.
+function terrainHeight(x,z){
+  function terrace(cx,cz,h,flat,edge){var r=Math.hypot(x-cx,z-cz),t=Math.max(0,Math.min(1,(edge-r)/(edge-flat)));return h*t*t*(3-2*t);}
+  return Math.max(terrace(-12,-3,1.85,3.6,6.8),terrace(-2,-15,2.5,3.7,7.2),terrace(-16,-20,4.3,1.8,5.9),terrace(-9,-8,1.65,1.3,3.3));
+}
+var LOCATIONS = [
+ {id:"home",name:"Home",color:"#f6b649",pos:[-12,-3],door:[-9.5,-1.1],r:3.0,labelY:5.6},
+ {id:"gigs",name:"Gig Board",color:"#ffb02e",pos:[-1,12],door:[-.2,9.6],r:2.1,labelY:3.9},
+ {id:"bank",name:"Bank",color:"#64e6bf",pos:[-2,-15],door:[.1,-12.3],r:3.0,labelY:5.7},
+ {id:"market",name:"Market",color:"#64e6bf",pos:[0,-2],door:[2.1,.1],r:3.0,labelY:5.5},
+ {id:"hangout",name:"Lifestyle Hub",color:"#64e6bf",pos:[12,1],door:[9.5,3],r:3.2,labelY:6.4}
+];
+function surfaceHeight(x,z){var y=terrainHeight(x,z);bridgeSurfaces.forEach(b=>{var dx=x-b.x,dz=z-b.z,a=Math.cos(b.angle)*dx-Math.sin(b.angle)*dz,c=Math.sin(b.angle)*dx+Math.cos(b.angle)*dz;if(Math.abs(a)<2.05&&Math.abs(c)<.92)y=Math.max(y,b.y+.38*Math.min(1,(2.05-Math.abs(a))/.55));});return y;}
+function locationPath(loc){var hub=[3,4];if(loc.id==='bank')return [hub,[4.6,-5.8],[2.2,-10.0],loc.door];if(loc.id==='home')return [hub,[-3.5,2.1],loc.door];if(loc.id==='market')return [hub,loc.door];if(loc.id==='gigs')return [hub,[2.1,7],loc.door];return [hub,[6.5,3.7],loc.door];}
+function mat(color, opts) {
+  var o = { color: color, roughness: 0.75, metalness: 0.0 };
+  if (opts) for (var k in opts) if(!["noOutline","noShadow","material","rx","ry","rz"].includes(k)) o[k] = opts[k];
+  return new THREE.MeshStandardMaterial(o);
+}
+var OUTLINE = new THREE.LineBasicMaterial({ color: 0x14082e, transparent: true, opacity: 0.55 });
+function box(w, h, d, color, x, y, z, opts) {
+  var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), (opts && opts.material) || mat(color, opts));
+  m.position.set(x || 0, y || 0, z || 0);
+  m.castShadow = !(opts && opts.noShadow); m.receiveShadow = true;
+  if (!(opts && opts.noOutline)) {
+    var e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), OUTLINE);
+    m.add(e);
+  }
+  if (opts && opts.ry) m.rotation.y = opts.ry;
+  if (opts && opts.rz) m.rotation.z = opts.rz;
+  if (opts && opts.rx) m.rotation.x = opts.rx;
+  return m;
+}
+function cone(r, h, color, x, y, z, seg) {
+  var m = new THREE.Mesh(new THREE.ConeGeometry(r, h, seg || 7), mat(color, { flatShading: true }));
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function ball(r, color, x, y, z, opts) {
+  var m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 11), (opts && opts.material) || mat(color, opts));
+  m.position.set(x, y, z); m.castShadow = !(opts && opts.noShadow);
+  return m;
+}
+function canvasTexture(draw, w, h) {
+  var c = document.createElement("canvas"); c.width = w || 128; c.height = h || 128;
+  draw(c.getContext("2d"), c.width, c.height);
+  var t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+  return t;
+}
+function signTexture(text, bg, fg) {
+  return canvasTexture(function (g, w, h) {
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8);
+    g.fillStyle = fg; g.font = "800 44px 'Baloo 2', sans-serif";
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(text, w / 2, h / 2 + 2);
+  }, 256, 96);
+}
+function signPlane(text, bg, fg, w, h) {
+  var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({ map: signTexture(text, bg, fg) }));
+  return m;
+}
+
+/* The Yeti - built from boxes to match the reference renders:
+   blue blocky body, lavender face/paws/feet, grey headband + yin-yang disc,
+   spiky hair, thick brows, green $ eyes, snout, fangs, ice flame breath. */
+function facet(parent, color, x,y,z, sx,sy,sz, detail) {
+  var m = new THREE.Mesh(new THREE.IcosahedronGeometry(1,detail||0), mat(color,{flatShading:true}));
+  m.position.set(x,y,z); m.scale.set(sx,sy,sz); m.castShadow=true; m.receiveShadow=true; parent.add(m); return m;
+}
+function furLayer(parent, y, rx, rz, count, length, seed) {
+  for(var i=0;i<count;i++){
+    var angle=(i/count)*Math.PI*2+.19*seed;
+    var x=Math.sin(angle)*rx,z=Math.cos(angle)*rz;
+    // A tapered four-sided folded lock, pointing down and away from the body.
+    var a=new THREE.Vector3(x*.82,y+.22,z*.82);
+    var tx=Math.cos(angle),tz=-Math.sin(angle);
+    var c=rx*.45;
+    var left=[a.x+tx*c,a.y-.13,a.z+tz*c];
+    var right=[a.x-tx*c,a.y-.13,a.z-tz*c];
+    var ridge=[x*1.25,y-.03,z*1.25];
+    var point=[x*1.49,y-length,z*1.49];
+    var base=[a.x,a.y,a.z];
+    var g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute([...base,...left,...ridge,...base,...ridge,...right,...left,...point,...ridge,...ridge,...point,...right],3));
+    g.computeVertexNormals();
+    var lock=new THREE.Mesh(g,mat(i%3===0?0xe5e0ef:0xf6f3fc,{flatShading:true,side:THREE.DoubleSide}));lock.castShadow=true;parent.add(lock);
+  }
+}
+function buildYeti(scale,palette) {
+  var P=palette||{}, fur=P.blue||0xf5f1fa, blue=P.dark||0x6475aa, face=P.lav||0x7588bb;
+  var g=new THREE.Group(),parts={};
+  [-1,1].forEach(function(side){
+    var leg=new THREE.Group();leg.position.set(side*.42,.90,0);g.add(leg);parts[side<0?'legL':'legR']=leg;
+    facet(leg,fur,0,-.34,0,.38,.56,.40,1);
+    furLayer(leg,-.10,.30,.31,6,.44,1);furLayer(leg,-.48,.30,.30,6,.32,2);
+    facet(leg,blue,0,-.76,.18,.45,.18,.57,0);
+    for(var q=-1;q<=1;q++)facet(leg,blue,q*.23,-.76,.49,.19,.15,.22,0);
+  });
+  var torso=new THREE.Group();torso.position.y=.96;g.add(torso);parts.torso=torso;
+  facet(torso,fur,0,.68,0,.78,.99,.55,1);facet(torso,fur,0,1.04,0,.94,.57,.55,0);
+  furLayer(torso,1.07,.67,.46,8,.46,1);furLayer(torso,.64,.61,.45,8,.43,2);furLayer(torso,.20,.47,.42,7,.38,3);
+  [-1,1].forEach(function(side){
+    var arm=new THREE.Group();arm.position.set(side*.91,1.17,0);arm.rotation.z=side*.27;torso.add(arm);parts[side<0?'armL':'armR']=arm;
+    facet(arm,fur,0,-.35,0,.43,.80,.43,1);
+    furLayer(arm,-.07,.35,.33,6,.48,0);furLayer(arm,-.51,.35,.33,6,.44,1);
+    facet(arm,blue,0,-1.02,.03,.40,.41,.38,0);
+    facet(arm,blue,-side*.22,-.94,.27,.16,.19,.19,1);
+  });
+  var head=new THREE.Group(); head.position.y=2.33;g.add(head);parts.head=head;
+  facet(head,fur,0,.65,0,.89,.78,.70,1);
+  // Hair crown and cheek tufts follow the reference's wrap-around mane.
+  furLayer(head,1.01,.70,.52,8,.45,0);furLayer(head,.62,.71,.49,8,.43,1);furLayer(head,.22,.60,.43,7,.30,2);
+  // Blue inset facial mask and layered swept fringe, rather than a box face.
+  // Sculpt the flat, wide cutaway facial mask rather than a spherical muzzle.
+  var maskPoints=[[-.54,.99],[-.34,1.13],[.35,1.13],[.56,.98],[.60,.60],[.49,.37],[.24,.25],[-.25,.25],[-.51,.38],[-.60,.61]];
+  var ms=new THREE.Shape();maskPoints.forEach((p,i)=>i?ms.lineTo(...p):ms.moveTo(...p));ms.closePath();var mask=new THREE.Mesh(new THREE.ExtrudeGeometry(ms,{depth:.16,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.055,bevelThickness:.035}),mat(face,{flatShading:true}));mask.position.z=.58;head.add(mask);parts.mask=mask;parts.eyes=[];
+  [-1,1].forEach(function(side){
+    var horn=new THREE.Mesh(new THREE.ConeGeometry(.19,.55,7),mat(0xffe7bb,{flatShading:true}));
+    horn.position.set(side*.73,1.25,.13);horn.rotation.z=-side*.32;head.add(horn);
+    var eyes=new THREE.Group();eyes.position.set(side*.29,.72,.77);head.add(eyes);parts.eyes.push(eyes);
+    facet(eyes,0xfdfcff,0,0,0,.176,.23,.075,1);facet(eyes,0x202944,-side*.035,0,.064,.095,.175,.035,1);facet(eyes,0xffffff,-side*.035+.027,.05,.093,.026,.032,.014,0);
+    var brow=facet(head,0x253653,side*.30,.98,.78,.25,.09,.085,0);brow.rotation.z=side*.30;
+    facet(head,face,side*.56,.30,.75,.10,.12,.08,0);
+  });
+  var fringe=facet(head,fur,-.26,1.30,.52,.88,.31,.43,0);fringe.rotation.z=.48;
+  fringe=facet(head,0xece8f7,.29,1.25,.58,.72,.32,.43,0);fringe.rotation.z=-.47;
+  var crest=facet(head,fur,.23,1.45,.09,.34,.64,.34,0);crest.rotation.z=-.35;
+  facet(head,fur,-.53,1.11,.22,.57,.27,.42,0).rotation.z=.3;
+  var grin=new THREE.Mesh(new THREE.TorusGeometry(.25,.018,5,20,Math.PI*.93),mat(0x29324e));
+  grin.rotation.z=Math.PI;grin.position.set(.04,.45,.81);grin.scale.y=.44;head.add(grin);
+  var tooth=cone(.067,.16,0xffe9c4,.25,.38,.81,5);head.add(tooth);
+  var flameG=new THREE.Group(),sparks=new THREE.Group();flameG.add(sparks);head.add(flameG);parts.flame=flameG;parts.sparks=sparks;flameG.visible=false;
+  // Soft orange scarf, gold clasp and hanging fabric.
+  var cs=new THREE.Group();g.add(cs);parts.conceptScarf=cs;
+  var scarfRing=new THREE.Mesh(new THREE.TorusGeometry(.62,.13,7,18),mat(0xe95c21,{flatShading:true}));scarfRing.rotation.x=Math.PI/2;scarfRing.scale.set(1.22,.96,1.23);scarfRing.position.y=2.23;scarfRing.position.z=.10;cs.add(scarfRing);
+  var flap=facet(cs,0xe76729,-.16,1.76,.73,.40,.60,.19,0);flap.rotation.z=-.53;
+  blockScarf();function blockScarf(){cs.add(box(.25,.26,.16,0xf6b649,0,2.21,.82,{noOutline:true}));}
+  var outfits={},cap=new THREE.Group();head.add(cap);cap.add(cone(.68,.36,0xdd4141,0,1.82,-.05,9));cap.add(box(.83,.09,.45,0xbc3235,0,1.64,.52,{noOutline:true}));outfits.cap=cap;
+  var scarf=new THREE.Group();g.add(scarf);var sr=scarfRing.clone();sr.material=mat(0x39c2d7);scarf.add(sr);facet(scarf,0x279fbc,-.16,1.76,.73,.37,.58,.19,0);outfits.scarf=scarf;
+  var shades=new THREE.Group();head.add(shades);[-1,1].forEach(function(side){facet(shades,0x151c2b,side*.29,.72,.89,.24,.16,.05,0)});outfits.shades=shades;
+  var chain=new THREE.Group();g.add(chain);var ring=new THREE.Mesh(new THREE.TorusGeometry(.49,.055,6,24),mat(0xffc93c,{metalness:.5}));ring.position.set(0,1.65,.61);chain.add(ring);outfits.chain=chain;
+  var crown=new THREE.Group();head.add(crown);for(var i=-1;i<=1;i++)crown.add(cone(.15,.36,0xc5f2ff,i*.25,1.92,.05,5));outfits.crown=crown;
+  Object.values(outfits).forEach(function(o){o.visible=false});parts.outfits=outfits;g.scale.setScalar(scale||1);return {group:g,parts:parts};
+}
+function refreshOutfitVisuals() {
+  if (!yetiParts.outfits) return;
+  OUTFITS.forEach(function (o) {
+    yetiParts.outfits[o.id].visible = S.equipped.indexOf(o.id) >= 0;
+    if(o.id==="scarf" && yetiParts.conceptScarf)yetiParts.conceptScarf.visible=!yetiParts.outfits.scarf.visible;
+  });
+}
+
+function pine(x, z, s) {
+  var g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s || 1);
+  g.add(box(0.34, 0.7, 0.34, 0x6b4423, 0, 0.35, 0));
+  [[1.25, 1.5, 1.25], [0.95, 1.3, 2.15], [0.62, 1.1, 2.95]].forEach(function (t) {
+    g.add(cone(t[0], t[1], 0x14665e, 0, t[2], 0, 8));
+  });
+  return g;
+}
+function lamp(x, z) {
+  var g = new THREE.Group(); g.position.set(x, 0, z);
+  g.add(box(0.16, 2.3, 0.16, 0x241047, 0, 1.15, 0));
+  var bulb = ball(0.3, 0xffe9a8, 0, 2.5, 0, { material: new THREE.MeshBasicMaterial({ color: 0xffe9a8 }), noShadow: true });
+  g.add(bulb);
+  var glowTex = canvasTexture(function (c) {
+    var grad = c.createRadialGradient(64, 64, 4, 64, 64, 62);
+    grad.addColorStop(0, "rgba(255,233,168,.9)"); grad.addColorStop(1, "rgba(255,233,168,0)");
+    c.fillStyle = grad; c.fillRect(0, 0, 128, 128);
+  });
+  var glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false }));
+  glow.position.y = 2.5; glow.scale.set(2.4, 2.4, 1); g.add(glow); lampGlows.push(glow);
+  var pool=new THREE.Mesh(new THREE.PlaneGeometry(3.5,3.5),new THREE.MeshBasicMaterial({map:glowTex,transparent:true,opacity:.42,depthWrite:false}));pool.rotation.x=-Math.PI/2;pool.position.y=.115;g.add(pool);
+  g.add(box(.64,.12,.64,0x764b2c,0,2.25,0,{noOutline:true}));g.add(box(.58,.14,.58,0x3f3027,0,2.8,0,{noOutline:true}));[-1,1].forEach(a=>[-1,1].forEach(b=>g.add(box(.055,.5,.055,0x543624,a*.23,2.5,b*.23,{noOutline:true}))));
+  return g;
+}
+function goldCoin(x, y, z) {
+  var m = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.11, 18),
+    mat(0xffc93c, { roughness: 0.28, metalness: 0.6, emissive: 0x8a5a00, emissiveIntensity: 0.35 }));
+  m.position.set(x, y, z); m.rotation.x = Math.PI / 2; m.castShadow = true;
+  coins.push(m); return m;
+}
+
+function buildTown() {
+  var town=new THREE.Group();scene.add(town);window.__alpineTown=town;
+  OUTLINE.opacity=0;
+  var snow=0xe4e8f9, wood=0x83502f, dark=0x4c2b23, stone=0xa6a4c1, roofColor=0x59649f;
+  function block(g,w,h,d,c,x,y,z,em){var o=box(w,h,d,c,x,y,z,{noOutline:true,emissive:em?c:0,emissiveIntensity:em||0});g.add(o);return o}
+  function tr(x,z){return x*Math.sin(0.61)+z*.05}
+  // Large continuous snowy terrain, with faceted variation and a flowing blue valley.
+  block(town,48,.50,48,0x929cb2,0,-.29,0);
+  var geo=new THREE.PlaneGeometry(48,48,96,96);geo.rotateX(-Math.PI/2);
+  var pos=geo.attributes.position, colors=[];
+  for(var gidx=0;gidx<pos.count;gidx++){var x=pos.getX(gidx),z=pos.getZ(gidx),height=terrainHeight(x,z);pos.setY(gidx,height);var c=new THREE.Color(height>.55?0xd8e3ef:0xe7edf7);c.multiplyScalar(.96+.04*Math.sin(x*2.1+z*3.6));colors.push(c.r,c.g,c.b);}
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();groundMesh=new THREE.Mesh(geo,mat(0xffffff,{vertexColors:true,flatShading:true}));groundMesh.receiveShadow=true;town.add(groundMesh);
+  // Stone retaining terraces and snowy rock outcrops with traversable graded approaches.
+  [[-12,-3,1.85,3.6],[-2,-15,2.5,3.7]].forEach(function(t){for(var k=0;k<30;k++){var a=k/30*Math.PI*2;var x=t[0]+Math.cos(a)*t[3],z=t[1]+Math.sin(a)*t[3];if(Math.sin(a)>.25&&Math.cos(a)>-.15)continue;facet(town,0x9da7b9,x,terrainHeight(x,z)-.2,z,.46,.44,.46,0);}});
+  var hillSeed=1234;
+  function seeded(){hillSeed=(Math.imul(hillSeed,1664525)+1013904223)>>>0;return hillSeed/4294967296}
+  for(var i=0;i<42;i++){
+    var xx=(seeded()-.5)*52,zz=(seeded()-.5)*52;
+    if(Math.abs(xx)<21&&Math.abs(zz)<21)continue;
+    var h=1.7+seeded()*3.2,r=1.5+seeded()*2.8;
+    facet(town,0x9996bd,xx,h*.33-.2,zz,r,h,r*.9,0);
+    facet(town,0xeeefff,xx,h*.79,zz,r*.64,h*.49,r*.63,0);
+  }
+  // The five destinations arranged like approved master map: home upper left,
+  // bank upper right, market center, board lower left, hub lower right.
+  function ribbon(points,width,c,y) {
+    var curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],y,p[1])));
+    var verts=[],idx=[];
+    for(var i=0;i<=96;i++){var v=curve.getPoint(i/96),d=curve.getTangent(i/96);var ax=v.x-d.z*width/2,az=v.z+d.x*width/2,bx=v.x+d.z*width/2,bz=v.z-d.x*width/2;verts.push(ax,terrainHeight(ax,az)+y,az,bx,terrainHeight(bx,bz)+y,bz);if(i){var k=i*2;idx.push(k-2,k-1,k,k-1,k+1,k)}}
+    var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals();
+    var mesh=new THREE.Mesh(geo,mat(c,{side:THREE.DoubleSide,roughness:.82}));mesh.receiveShadow=true;town.add(mesh);return mesh;
+  }
+  var riverPoints=[[-18,-24],[-16,-20],[-15,-15],[-9,-9],[-6,1],[-10,10],[-6,24]];ribbon(riverPoints,1.9,0x51b9db,.075);
+  ribbon(riverPoints,.22,0xb4ecf4,.10);
+  // Rear source cascade: real sculpted rock banks, a water sheet and animated foam.
+  var stream=new THREE.CatmullRomCurve3(riverPoints.map(p=>new THREE.Vector3(p[0],terrainHeight(...p)+.11,p[1])));
+  for(var k=0;k<10;k++){var z=-21+k*.62,x=-16+(z+20)*.19;[-1,1].forEach(side=>{var rx=x+side*1.22;facet(town,0x8589a6,rx,terrainHeight(rx,z)+.38,z,.76,.75,.71,0);facet(town,0xf1f3ff,rx,terrainHeight(rx,z)+.88,z,.53,.36,.50,0);});}
+  var falls=new THREE.Group();town.add(falls);var fallPts=[[-16,-20.2,4.38],[-15.9,-19.1,4.18],[-15.6,-18.1,3.65],[-15.4,-17.3,2.48],[-15.15,-16.65,1.02],[-14.95,-15.9,.28]];
+  var fv=[],fi=[];fallPts.forEach((p,i)=>{fv.push(p[0]-.73,p[2],p[1],p[0]+.73,p[2],p[1]);if(i){var j=i*2;fi.push(j-2,j-1,j,j-1,j+1,j)}});var fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(fv,3));fg.setIndex(fi);fg.computeVertexNormals();falls.add(new THREE.Mesh(fg,mat(0x79dbf7,{side:THREE.DoubleSide,metalness:.08,roughness:.28,transparent:true,opacity:.86})));
+  var flowCurve=new THREE.CatmullRomCurve3(fallPts.map(p=>new THREE.Vector3(p[0],p[2]+.05,p[1])));for(var k=0;k<19;k++){var droplet=facet(falls,k%2?0xe2f8ff:0x9ce6fb,0,0,0,.08,.10,.19,0);waterFlow.push({mesh:droplet,curve:flowCurve,offset:k/19,lane:(k%5-2)*.24});}
+  for(var k=0;k<7;k++){var zz=-15.9+k*.18;facet(falls,0xc9efff,-15.0+(k%3-1)*.37,.25,zz,.28,.10,.25,0);}
+  // A second lower fall sits in the explorable valley's normal camera framing.
+  var lowerPts=[[-9,-8.4,1.77],[-8.72,-7.7,1.75],[-8.45,-6.8,1.53],[-8.12,-6.15,.89],[-7.85,-5.65,.30]];
+  var lv=[],li=[];lowerPts.forEach((p,i)=>{lv.push(p[0]-.74,p[2],p[1],p[0]+.74,p[2],p[1]);if(i){var j=i*2;li.push(j-2,j-1,j,j-1,j+1,j)}});var lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lv,3));lg.setIndex(li);lg.computeVertexNormals();town.add(new THREE.Mesh(lg,mat(0x9de4f7,{side:THREE.DoubleSide,roughness:.2,transparent:true,opacity:.92})));
+  var lowCurve=new THREE.CatmullRomCurve3(lowerPts.map(p=>new THREE.Vector3(p[0],p[2]+.065,p[1])));for(var k=0;k<12;k++){var droplet=facet(town,0xe0f7ff,0,0,0,.07,.09,.18,0);waterFlow.push({mesh:droplet,curve:lowCurve,offset:k/12,lane:(k%4-1.5)*.26});}
+  for(var k=0;k<5;k++){var zz=-8.3+k*.55,xx=-9+(zz+8.4)*.38;[-1,1].forEach(side=>{var rx=xx+side*1.12;facet(town,0x858fae,rx,terrainHeight(rx,zz)+.3,zz,.58,.48,.54,0);facet(town,0xe9eeff,rx,terrainHeight(rx,zz)+.65,zz,.40,.28,.35,0);});}
+  for(var k=0;k<5;k++)facet(town,0xd1f5ff,-7.8+(k%3-1)*.29,.24,-5.7+k*.17,.22,.08,.19,0);
+  for(var k=0;k<28;k++){var sparkle=facet(town,0xace9f6,0,0,0,.07,.045,.21,0);waterFlow.push({mesh:sparkle,curve:stream,offset:k/28,lane:(k%3-1)*.42,river:true});}
+  var hub=[3,4], trails=[]; LOCATIONS.forEach(function(loc,i){var path=locationPath(loc);trails.push(path);ribbon(path,1.23,0xe1c2a4,.10);});
+  var lake=new THREE.Mesh(new THREE.CircleGeometry(3.7,30),mat(0x69b9df,{roughness:.22,side:THREE.DoubleSide}));lake.rotation.x=-Math.PI/2;lake.position.set(12,.045,-7);lake.scale.y=.75;town.add(lake);
+  for(i=0;i<10;i++)block(town,.04,.01,2.4,0xabdbeb,10+seeded()*4,.058,-8+seeded()*2).rotation.y=seeded()*3;
+  var dock=new THREE.Group();dock.position.set(12,.16,-4.45);town.add(dock);for(var k=0;k<8;k++)block(dock,1.9,.15,.34,wood,0,.13,k*-.34);[-.92,.92].forEach(x=>{for(var k=0;k<3;k++)block(dock,.15,.58,.15,dark,x,.25,-k*1.12);block(dock,.13,.13,2.45,wood,x,.50,-1.13)});
+  for(var k=0;k<13;k++){var a=k/13*Math.PI*2;facet(town,0xa0a3bd,12+Math.cos(a)*3.75,.22,-7+Math.sin(a)*2.82,.38,.31,.48,0);}
+  function bench(x,z,rot){var g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);g.rotation.y=rot;town.add(g);[-.65,.65].forEach(a=>{block(g,.12,.5,.48,dark,a,.25,0);block(g,.12,.7,.12,dark,a,.66,-.2)});block(g,1.7,.15,.48,wood,0,.54,0);block(g,1.7,.22,.13,wood,0,.94,-.23);}
+  [[5.5,6.0,.1],[8,-5,.85],[-3,9,.1]].forEach(p=>bench(...p));
+  function fence(points){for(var k=0;k<points.length;k++){var p=points[k],y=terrainHeight(...p);block(town,.15,.7,.15,dark,p[0],y+.35,p[1]);if(k){var q=points[k-1],dx=p[0]-q[0],dz=p[1]-q[1],h=terrainHeight(...q);[.25,.52].forEach(v=>{var rail=block(town,Math.hypot(dx,dz),.11,.11,wood,(p[0]+q[0])/2,(y+h)/2+v,(p[1]+q[1])/2);rail.rotation.y=-Math.atan2(dz,dx);rail.rotation.z=Math.atan2(y-h,Math.hypot(dx,dz));});}}}
+  fence([[-13.8,0],[-12.5,0.8],[-11.3,.6]]);fence([[-4.8,-13],[-4.7,-11.8],[-3.6,-11]]);fence([[13.8,5.2],[15.1,5.0],[16.3,4.2]]);
+  function bridge(x,z,angle){var g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);g.rotation.y=angle||0;town.add(g);bridgeSurfaces.push({x,z,angle:angle||0,y:g.position.y});for(var j=0;j<12;j++)block(g,.31,.24,1.6,wood,-1.7+j*.31,.26,0);[-.8,.8].forEach(function(zz){for(var j=-1;j<=1;j++)block(g,.13,.72,.13,dark,j*1.6,.57,zz);block(g,3.65,.13,.13,wood,0,.86,zz)});}
+  var waterCurve=new THREE.CatmullRomCurve3(riverPoints.map(p=>new THREE.Vector3(p[0],0,p[1])));var crossings=[];
+  trails.forEach(path=>{
+    var pathCurve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(p[0],0,p[1])));
+    var best={distance:Infinity};
+    for(var i=0;i<=40;i++){var v=pathCurve.getPoint(i/40);for(var j=0;j<=70;j++){var w=waterCurve.getPoint(j/70),distance=v.distanceTo(w);if(distance<best.distance)best={distance,v,i};}}
+    if(best.distance<.65 && !crossings.some(w=>w.distanceTo(best.v)<3)){crossings.push(best.v);var d=pathCurve.getTangent(best.i/40);bridge(best.v.x,best.v.z,-Math.atan2(d.z,d.x));}
+  });
+  function windowpane(g,x,y,z,w,h){block(g,w+.18,h+.18,.13,dark,x,y,z);block(g,w,h,.15,0xffb34e,x,y,z+.085,.36);block(g,.055,h,.045,wood,x,y,z+.19);block(g,w,.055,.04,wood,x,y,z+.19)}
+  function gable(g,w,d,y,h){var shape=new THREE.Shape();shape.moveTo(-w/2,0);shape.lineTo(w/2,0);shape.lineTo(0,h);shape.closePath();var geo=new THREE.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false});var mesh=new THREE.Mesh(geo,mat(wood,{flatShading:true}));mesh.position.set(0,y,-d/2);g.add(mesh);var angle=Math.atan2(h,w/2),len=Math.hypot(h,w/2)+.30;
+    [-1,1].forEach(function(side){var panel=block(g,len,.23,d+.5,roofColor,side*w/4,y+h/2+.09,0);panel.rotation.z=-side*angle;var cap=block(g,len+.04,.15,d+.55,0xf5effc,side*w/4,y+h/2+.24,0);cap.rotation.z=-side*angle;});
+    block(g,.12,h,.10,dark,0,y+h*.5,d/2+.04);windowpane(g,0,y+h*.28,d/2+.1,.62,.54);
+  }
+  function cabin(kind){var g=new THREE.Group(),w=[3.2,4.0,4.8][kind],d=[2.8,3.4,3.9][kind],h=[2.3,2.65,3.45][kind];
+    block(g,w+.4,.35,d+.4,stone,0,.175,0);block(g,w,h,d,wood,0,h/2+.35,0);
+    for(var yy=.55;yy<h+.3;yy+=.29)block(g,w+.025,.035,d+.025,dark,0,yy,0);
+    gable(g,w+.16,d,h+.35,[1.35,1.45,1.7][kind]);
+    block(g,.85,1.6,.16,dark,0,1.18,d/2+.07);block(g,.58,1.3,.16,0x99603a,0,1.18,d/2+.16);
+    [-1,1].forEach(side=>windowpane(g,side*w*.31,1.6,d/2+.11,.62,.76));
+    block(g,.54,1.65,.65,stone,-w*.33,h+1.0,-.35);block(g,.76,.19,.83,0xeeeaf9,-w*.33,h+1.9,-.35);
+    block(g,w*.68,.20,1.0,wood,0,.23,d/2+.47);
+    if(kind>0){for(var j=0;j<4;j++)block(g,.18,.9,.18,dark,-w*.35+j*w*.23,.65,d/2+.9);block(g,w*.78,.12,.13,wood,0,1.12,d/2+.9)}
+    if(kind===2){windowpane(g,0,3.03,d/2+.08,1.55,.88);block(g,w*.9,.22,.93,wood,0,2.38,d/2+.36);}
+    return g;
+  }
+  var home=new THREE.Group();home.position.set(-12,terrainHeight(-12,-3),-3);home.rotation.y=.79;town.add(home);window.__homeGroup=home;window.__homeModels=[0,1,2].map(cabin);window.__homeModels.forEach((m,i)=>{m.visible=i===0;home.add(m)});
+  // Wooden notice board with shelter and pinned jobs.
+  var gigs=new THREE.Group();gigs.position.set(-1,0,12);gigs.rotation.y=.78;town.add(gigs);
+  [-1.6,1.6].forEach(x=>block(gigs,.24,2.8,.24,dark,x,1.4,0));block(gigs,3.35,1.88,.26,wood,0,1.75,0);gable(gigs,3.7,.84,2.76,.65);
+  for(i=0;i<3;i++){block(gigs,.8,1.15,.07,0xffe9c6,-1.05+i*1.05,1.78,.18);for(var j=0;j<3;j++)block(gigs,.55,.04,.045,0x8a6d54,-1.05+i*1.05,1.98-j*.22,.23)}
+  var label=signPlane("GIG BOARD","#563222","#fff0ce",2.4,.51);label.position.set(0,2.78,.76);gigs.add(label);
+  // Stone and timber Alpine Reserve with columned vestibule, gold medallion.
+  var bank=new THREE.Group();bank.position.set(-2,terrainHeight(-2,-15),-15);bank.rotation.y=.65;town.add(bank);
+  block(bank,4.8,.55,3.8,stone,0,.275,0);block(bank,4.35,2.7,3.2,0xd8c8b9,0,1.9,0);gable(bank,4.75,3.7,3.25,1.35);
+  [-1.68,-.62,.62,1.68].forEach(x=>{block(bank,.42,.22,.45,0xe7e1e7,x,.66,1.87);var col=new THREE.Mesh(new THREE.CylinderGeometry(.18,.22,2.45,10),mat(0xded6db));col.position.set(x,1.95,1.87);bank.add(col);block(bank,.46,.20,.48,0xede7eb,x,3.19,1.87)});
+  windowpane(bank,-1.3,1.87,1.62,.7,.91);windowpane(bank,1.3,1.87,1.62,.7,.91);block(bank,.8,1.7,.12,0x8b642c,0,1.45,1.64);
+  label=signPlane("ALPINE RESERVE","#594327","#fff1c2",3.2,.55);label.position.set(0,3.26,2.26);bank.add(label);
+  // Market exchange chalet with awning and trading sign.
+  var market=new THREE.Group();market.position.set(0,0,-2);market.rotation.y=.78;town.add(market);
+  block(market,5.1,.35,3.6,stone,0,.175,0);block(market,4.75,2.65,3.3,wood,0,1.68,0);gable(market,5.1,3.7,3.0,1.7);
+  [-1,1].forEach(side=>{windowpane(market,side*1.48,1.56,1.71,1.22,1.1);block(market,1.3,.26,.55,dark,side*1.48,.81,1.98);for(var j=0;j<4;j++)facet(market,j%2?0x77a452:0xd69a37,side*1.48-.43+j*.29,1.01,2.03,.14,.16,.16,0);});
+  for(i=0;i<10;i++){var aw=block(market,.49,.09,.83,i%2?0xffe8d4:0xc85245,-2.2+i*.49,2.66,2.04);aw.rotation.x=.25;}
+  label=signPlane("ALPINE MARKET","#263f55","#a5ebd2",2.85,.55);label.position.set(0,3.34,2.08);market.add(label);
+  block(market,.87,1.68,.16,dark,0,1.19,1.72);
+  // Two-storey Lifestyle Hub, wrap-around balcony, warm lounge windows.
+  var hubModel=new THREE.Group();hubModel.position.set(12,0,1);hubModel.rotation.y=.78;town.add(hubModel);
+  block(hubModel,5.05,.38,3.9,stone,0,.19,0);block(hubModel,4.7,3.7,3.5,wood,0,2.23,0);gable(hubModel,5.02,3.8,4.08,1.65);
+  for(var row=0;row<2;row++)[-1.58,0,1.58].forEach(x=>windowpane(hubModel,x,1.5+row*1.71,1.82,.82,.92));
+  block(hubModel,5.0,.25,1.0,dark,0,2.27,2.06);for(i=0;i<9;i++)block(hubModel,.10,.6,.12,wood,-2.25+i*.56,2.68,2.53);
+  block(hubModel,4.9,.12,.14,wood,0,2.97,2.53);for(i=0;i<10;i++){var can=block(hubModel,.48,.10,.8,i%2?0xffefd4:0x755a9e,-2.12+i*.47,2.24,2.02);can.rotation.x=.26}
+  label=signPlane("LIFESTYLE HUB","#594327","#fff3d4",3.1,.55);label.position.set(0,4.3,2.23);hubModel.add(label);
+  // Snow-laden pines and faceted boulders distributed outside destination footprints.
+  var forest=[];
+  for(i=0;i<215;i++){var x=(seeded()-.5)*42,z=(seeded()-.5)*42;if(LOCATIONS.some(l=>Math.hypot(l.pos[0]-x,l.pos[1]-z)<3.8)||Math.hypot(x-hub[0],z-hub[1])<3||trails.some(path=>path.some((p,k)=>k>0&&new THREE.Line3(new THREE.Vector3(...[path[k-1][0],0,path[k-1][1]]),new THREE.Vector3(p[0],0,p[1])).closestPointToPoint(new THREE.Vector3(x,0,z),true,new THREE.Vector3()).distanceTo(new THREE.Vector3(x,0,z))<1.35))||Math.abs(x-(-10+4*Math.sin(z/6)))<1.4||Math.hypot(x-12,z+7)<4)continue;
+    if(i%4===0){facet(town,0x9f9db9,x,terrainHeight(x,z)+.28,z,.62,.48,.53,0);facet(town,0xf0ecff,x,terrainHeight(x,z)+.62,z,.44,.22,.37,0);continue}
+    forest.push({x,z,fact:.36+seeded()*.45});
+  }
+  var dummy=new THREE.Object3D();
+  function forestBatch(geo,color,height){
+    var inst=new THREE.InstancedMesh(geo,mat(color,{flatShading:true}),forest.length);
+    forest.forEach((p,i)=>{dummy.position.set(p.x,terrainHeight(p.x,p.z)+height*p.fact,p.z);dummy.scale.setScalar(p.fact);dummy.rotation.set(0,0,0);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);});
+    inst.castShadow=true;inst.receiveShadow=true;town.add(inst);
+  }
+  forestBatch(new THREE.BoxGeometry(.21,.8,.21),dark,.4);
+  [1.05,.77,.51].forEach((r,j)=>{var yy=1.2+j*.72;forestBatch(new THREE.ConeGeometry(r,1.42,7),0x375e57,yy);forestBatch(new THREE.ConeGeometry(r*.74,1.05,7),0xf7f4ff,yy+.19)});
+
+  [[-9,-1],[1,9],[5,-8],[8,3],[-5,10]].forEach(p=>{var l=lamp(p[0],p[1]);l.position.y+=terrainHeight(p[0],p[1]);town.add(l)});
+  // Actual animated player rig within the 3D world.
+  var hero=buildYeti(1);yeti=hero.group;yetiParts=hero.parts;flame=yetiParts.flame;flameSparkles=yetiParts.sparks;
+  yeti.position.set(-8,0,0);yeti.rotation.y=facing;scene.add(yeti);refreshOutfitVisuals();
+}
+var activeRoom=null, roomHeroPosition=null, roomSection=null;
+function roomFree(x,z){return x>=-4.25&&x<=4.25&&z>=-3.15&&z<=3.35&&!(activeRoom?.userData.obstacles||[]).some(r=>Math.abs(x-r[0])<r[2]/2+.30&&Math.abs(z-r[1])<r[3]/2+.30);}
+// A small grid route preserves walking to reachable objects without walking through furniture.
+function roomWalk(x,z,fn){if(!activeRoom)return;
+  var o=activeRoom.position, sx=yeti.position.x-o.x,sz=yeti.position.z-o.z;
+  var cells=[];for(var a=-4;a<=4;a+=.5)for(var b=-3;b<=3;b+=.5)if(roomFree(a,b))cells.push({x:a,z:b});
+  function nearest(x,z){return cells.reduce((best,c)=>!best||Math.hypot(c.x-x,c.z-z)<Math.hypot(best.x-x,best.z-z)?c:best,null);}
+  var start=nearest(sx,sz),goal=nearest(x,z);if(!start||!goal)return;
+  function key(c){return c.x+','+c.z;}var q=[start],prev=new Map([[key(start),null]]),byKey=new Map(cells.map(c=>[key(c),c]));
+  while(q.length&&!prev.has(key(goal))){var c=q.shift();[[.5,0],[-.5,0],[0,.5],[0,-.5]].forEach(d=>{var n=byKey.get((c.x+d[0])+','+(c.z+d[1]));if(n&&!prev.has(key(n))&&roomFree((c.x+n.x)/2,(c.z+n.z)/2)){prev.set(key(n),c);q.push(n);}});}
+  if(!prev.has(key(goal))){toast('That path is blocked.');return;}
+  var path=[];for(var c=goal;c;c=prev.get(key(c)))path.unshift({x:o.x+c.x,z:o.z+c.z});
+  // Merge straight grid segments, then use the same animated walk engine.
+  var compact=[];path.forEach((v,i)=>{if(i>0&&i<path.length-1&&((path[i-1].x===v.x&&path[i+1].x===v.x)||(path[i-1].z===v.z&&path[i+1].z===v.z)))return;compact.push(v);});
+  if(compact.length>1&&Math.hypot(compact[0].x-yeti.position.x,compact[0].z-yeti.position.z)<.38)compact.shift();
+  var first=compact.shift();walkTo(first.x,first.z,fn);routeQueue=compact;
+}
+function hideHomeDock(){var d=document.getElementById('homeDock');if(d)d.hidden=true;}
+function roomContext(){
+  if(!activeRoom)return;
+  if(activeRoom.userData.id==='home'){homeContext();return;}
+  var d=$('homeDock'),id=activeRoom.userData.id,floor=activeRoom.userData.floor;d.hidden=false;d.innerHTML='';
+  d.setAttribute('aria-label',id==='hangout'?'Lifestyle Hub interactions':id+' interactions');
+  function add(label,cls,fn){var b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;d.appendChild(b);}
+  function desk(label,cls,x,z,section){add(label,cls,()=>roomWalk(x,z,()=>{hideHomeDock();facing=Math.PI;openPanel(id,true,section);}));}
+  if(id==='market')desk('Trading desk','primary',0,-.15,'market');
+  else if(id==='bank')desk('Bank counter','primary',0,-.15,'bank');
+  else if(floor===1){desk('Outfit shop','primary',-2,0,'shop');desk('Crew tables','',2.5,.0,'crew');add('Go upstairs','',()=>roomWalk(3.5,-1.0,()=>{enterRoom('hangout',2);roomContext();}));}
+  else{desk('Gym','primary',-2.0,-.75,'gym');desk('Football lounge','',0,1.65,'football');desk('Games area','',2.25,1.25,'games');add('Go downstairs','',()=>roomWalk(3.7,3.0,()=>{enterRoom('hangout',1);roomContext();}));}
+  add('Exit','',()=>roomWalk(.5,3.0,()=>closePanel()));
+}
+function homeContext(){
+  var d=$('homeDock');d.hidden=false;d.innerHTML='';d.setAttribute('aria-label','Home interactions');
+  var job=S.gigs.find(g=>g.id===S.activeJob&&!g.done);
+  function add(label,cls,fn){var b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;d.appendChild(b);}
+  add(job?'Use computer: '+job.name:'Use computer','primary',()=>roomWalk(2.1,-.5,()=>{facing=Math.PI;if(job&&!job.done){if(S.energy<job.cost){toast('Not enough energy.');return;}if(job.name==='Create a meme')memeCaptionChoice(job);else completeGig(job,1);}else toast('Accept a gig at the Gig Board first.');}));
+  add('Sleep','',()=>roomWalk(-2.9,1.65,()=>{closePanel();endDay();}));
+  add('Home info','',()=>{hideHomeDock();openPanel('home',true);});
+  add('Exit','',()=>roomWalk(.5,3.0,()=>closePanel()));
+}
+function enterRoom(id,floor){
+  if (window.__noWebGL) { activeRoom = null; return; }
+  floor=id==='hangout'?(floor||activeRoom?.userData.floor||1):1;
+  if(id==='gigs'||id==='stadium'){leaveRoom();return;}
+  if(activeRoom&&activeRoom.userData.id===id&&activeRoom.userData.floor===floor)return;
+  leaveRoom();
+  var room=new THREE.Group();room.userData.id=id;room.userData.floor=floor;room.userData.obstacles=[];activeRoom=room;roomHeroPosition=yeti.position.clone();
+  room.position.set(yeti.position.x,0,yeti.position.z);scene.add(room);window.__alpineTown.visible=false;
+  function b(w,h,d,c,x,y,z,em){var o=box(w,h,d,c,x,y,z,{noOutline:true,emissive:em?c:0,emissiveIntensity:em||0});room.add(o);return o}
+  var isBank=id==='bank',wood=isBank?0xbdb8b0:0xb3784b,wall=isBank?0xd2c5b6:0xa76e44,dark=isBank?0x776e65:0x68432f,teal=0x237d82, gold=0xffb74c;
+  b(10,.24,8,wood,0,-.12,0);for(var i=0;i<21;i++)b(.024,.018,8,dark,-4.9+i*.48,.013,0);if(isBank)for(i=0;i<15;i++)b(10,.018,.022,dark,0,.014,-3.8+i*.52);
+  b(10,3.8,.23,wall,0,1.9,-3.9);b(.25,3.8,8,wall,-4.9,1.9,0);
+  for(i=0;i<14;i++){b(10,.03,.03,dark,0,.25+i*.25,-3.76);b(.03,.03,8,dark,-4.74,.25+i*.25,0)}
+  function aw(x,z,w){b(w,1.72,.12,dark,x,2.52,z);b(w-.2,1.50,.12,0x619ecb,x,2.52,z+.1,.18);b(.07,1.5,.05,dark,x,2.52,z+.19);b(w-.2,.07,.05,dark,x,2.52,z+.19)}
+  aw(-2.4,-3.75,2.35);aw(2.3,-3.75,2.35);
+  b(1.65,.035,.52,0xcfa45f,.5,.025,3.52);
+  function light(x,z){b(.34,.45,.34,dark,x,1.26,z);b(.28,.41,.28,gold,x,1.27,z,.75);var l=new THREE.PointLight(0xffb45a,3.0,7);l.position.set(x,1.65,z);room.add(l)}
+  function obstacle(x,z,w,d){room.userData.obstacles.push([x,z,w,d]);}
+  function table(x,z,w,d){obstacle(x,z,w,d);b(w,.17,d,wood,x,1.06,z);[-1,1].forEach(a=>[-1,1].forEach(c=>b(.14,1.0,.14,dark,x+a*(w/2-.13),.5,z+c*(d/2-.13))))}
+  function monitor(x,z,w){b(w,.85,.12,0x212632,x,1.58,z);b(w-.14,.67,.025,0x163f4d,x,1.6,z+.08,.26);b(.43,.07,.32,dark,x,1.19,z+.06);for(var j=0;j<7;j++)b(.07,.14+(j%4)*.1,.03,j%2?0x61d8a7:0xff9357,x-w*.33+j*w*.095,1.51+.04*j,z+.10)}
+  function seat(x,z,c){obstacle(x,z,1.04,1.04);b(1.04,.35,1.04,c,x,.39,z);b(1.04,.74,.23,c,x,.89,z-.42);b(.17,.64,1.0,c,x-.50,.66,z);b(.17,.64,1.0,c,x+.50,.66,z)}
+  if(id==='home'){
+    obstacle(-2.9,-.9,2.65,3.6);obstacle(0,-3.35,1.48,.77);
+    b(2.65,.53,3.6,dark,-2.9,.27,-.9);b(2.42,.24,3.3,0xf1e7d6,-2.9,.67,-.9);b(2.4,.2,2.35,teal,-2.9,.88,-.25);b(1.8,.2,.62,0xf5f0e8,-2.9,.9,-2.15);
+    b(2.7,.86,.18,wood,-2.9,.88,-2.71);table(2.1,-2.8,2.7,1.2);monitor(2.15,-3.05,1.55);light(3.35,-2.8);seat(2.1,-1.5,0x90623d);
+    b(1.48,1.55,.77,0x504443,0, .78,-3.35);b(.96,.8,.13,0x28232a,0,.62,-2.88);facet(room,gold,0,.5,-2.75,.36,.49,.14,0);b(.92,.11,.80,wood,0,1.62,-3.34);
+    b(3.4,.022,3.15,0xe6c49b,.1,.035,.7);for(i=0;i<8;i++)b(3.2,.024,.035,0xc7a587,.1,.048,-.7+i*.39);
+  } else if(id==='hangout'&&floor===1){
+    // The ground floor is the outfit shop and crew cafe, not the upstairs gym.
+    b(3.5,.03,6.3,teal,-2.85,.02,0);b(3.4,.03,6,0xcead88,2.85,.02,0);
+    b(3.4,1.1,.75,dark,-2.45,.55,-2.6);obstacle(-2.45,-2.6,3.4,.75);for(var k=0;k<5;k++){var garment=box(.45,.7,.18,[0xf2a34a,0x2694a0,0x9767a5,0xe4e8f9,0xd1576f][k],-3.75+k*.65,1.62,-2.65,{noOutline:true});room.add(garment);}
+    var sign=signPlane('OUTFIT SHOP','#263f55','#a5ebd2',2.5,.53);sign.position.set(-2.45,2.8,-3.45);room.add(sign);
+    table(2.1,-2,1.5,1.05);seat(2.1,-.72,0x9b7054);light(2.4,-2);
+    table(-.3,1.6,1.2,.75);seat(-1.4,1.6,0x726297);light(-.3,1.6);
+    for(var k=0;k<6;k++)b(1.25,.18*(k+1),.46,dark,3.9,.09*(k+1),-1.5-k*.4);
+    obstacle(3.9,-2.5,1.25,2.9);var upstairs=signPlane('UPSTAIRS','#594327','#fff1c2',1.85,.44);upstairs.position.set(3.5,2.65,-2.8);room.add(upstairs);
+  } else if(id==='hangout'){
+    obstacle(-3.2,-1.54,1.0,2.45);obstacle(-3.2,1.7,1.45,.72);
+    // Upper-floor room cutaway, retaining the existing gym/lounge/games actions.
+    b(3.1,.03,6.95,0x5579a8,-3.25,.02,0);b(3.5,.03,5.4,0x78589e,.30,.02,.35);
+    b(1.0,.2,2.45,0x333c48,-3.2,.30,-1.54);b(.9,.15,2.2,0x25272d,-3.2,.45,-1.54);b(.14,1.19,.12,0x586272,-3.68,.85,-2.50);b(.14,1.19,.12,0x586272,-2.73,.85,-2.50);b(1.15,.36,.18,0x283b4e,-3.20,1.41,-2.47);
+    b(1.45,.3,.72,0x79539f,-3.2,.53,1.7);b(.13,.44,.13,dark,-3.73,.24,1.7);b(.13,.44,.13,dark,-2.67,.24,1.7);
+    for(i=0;i<4;i++){b(.62,.07,.10,0x434c55,-3.2+i*.27,.24,3.0);facet(room,0x32363f,-3.35+i*.27,.25,3,.175,.175,.12,0)}
+    b(3.15,1.56,.25,dark,.23,2.12,-3.65);b(2.94,1.39,.16,0x4e9b5e,.23,2.12,-3.47,.2);b(2.82,.034,.03,0xf3efd9,.23,2.12,-3.37);b(.035,1.28,.03,0xf3efd9,.23,2.12,-3.37);
+    [-.61,.91].forEach(x=>seat(x,.4,0x8d64ab));table(.23,-.9,1.4,.75);light(.23,-.9);
+    for(i=0;i<2;i++){obstacle(3.0+i*.95,-2.83,.78,.65);b(.78,1.75,.65,i?0xad5b8c:0x287c98,3.0+i*.95,.88,-2.83);b(.57,.62,.08,0x162d4e,3.0+i*.95,1.18,-2.45,.36)}
+    table(3.45,.8,1.3,1.2);seat(3.45,2.07,0xb86856);for(var k=0;k<5;k++)b(.92,.12*(5-k),.36,dark,4.25,.06*(5-k),3.2-k*.32);
+  } else {
+    var color=id==='bank'?0xc6b7ad:0x638a83;
+    var deskSign=signPlane(id==='bank'?'ALPINE RESERVE':'ALPINE MARKET','#263f55','#a5ebd2',3.2,.58);deskSign.position.set(0,3.15,-3.72);room.add(deskSign);
+    if(isBank)[-4.35,4.35].forEach(x=>{b(.32,3.5,.38,0xe5d8bf,x,1.75,-3.48);b(.49,.32,.48,0xa68555,x,3.3,-3.48);});
+    obstacle(0,-1.28,7.0,1.15);b(7.0,.98,1.15,color,0,.49,-1.28);b(7.15,.13,1.30,dark,0,1.04,-1.28);
+    [-2.45,0,2.45].forEach(x=>{table(x,-2.9,1.82,.78);monitor(x,-3.02,1.23)});
+    for(i=0;i<5;i++)b(.7,.025,.62,teal,-2.9+i*1.45,.025,2.0);
+    light(-3.69,-1.28);light(3.69,-1.28);
+  }
+  // Interior is a live cutaway around the player, not a screenshot, with same rig.
+  yeti.position.set(room.position.x+.5,0,room.position.z+2.6);facing=.38;
+}
+function leaveRoom(){
+  if (window.__noWebGL) { activeRoom = null; return; }
+  if(!activeRoom)return;
+  if(typeof document.getElementById==='function')hideHomeDock();walkTarget=null;onArrive=null;routeQueue=[];
+  scene.remove(activeRoom);
+  activeRoom.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose();}});
+  activeRoom=null;roomSection=null;window.__alpineTown.visible=true;
+  if(roomHeroPosition){yeti.position.copy(roomHeroPosition);roomHeroPosition=null;}
+}
+function initScene() {
+  scene = new THREE.Scene();
+  camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 120);
+  camTarget = new THREE.Vector3(0, 0.8, 0);
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  var prefs={};try{prefs=JSON.parse(localStorage.getItem("yeti-display")||"{}")}catch(e){}; renderer.shadowMap.enabled=prefs.shadows!==false; if(typeof prefs.motion==="boolean")reducedMotion=prefs.motion;if([.72,1,1.26].includes(prefs.camera))window.__cameraZoom=prefs.camera;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  $("scene").appendChild(renderer.domElement);
+  var hemi = new THREE.HemisphereLight(0xebf4ff, 0x9b8ab8, 1.85); scene.add(hemi);
+  var sun = new THREE.DirectionalLight(0xfff2d8, 1.25);
+  sun.position.set(12, 20, 7); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -16; sun.shadow.camera.right = 16;
+  sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16;
+  sun.shadow.camera.far = 55; sun.shadow.bias = -0.0006;
+  scene.add(sun);
+  var rim = new THREE.DirectionalLight(0xffbca0, 0.45); rim.position.set(-10, 8, -12); scene.add(rim);
+  buildTown();
+  clock = new THREE.Clock();
+  resize();
+  window.addEventListener("resize", resize);
+  renderer.domElement.addEventListener("pointerdown", onGroundTap);
+  animate();
+}
+function resize() {
+  if (window.__noWebGL) return;
+  var w = window.innerWidth, h = window.innerHeight, aspect = w / h;
+  renderer.setSize(w, h);
+  var viewH = aspect >= 1.35 ? 23 : aspect >= 1 ? 25 : 25; viewH*=window.__cameraZoom||1;
+  camera.left = -viewH * aspect / 2; camera.right = viewH * aspect / 2;
+  camera.top = viewH / 2; camera.bottom = -viewH / 2;
+  camera.updateProjectionMatrix();
+}
+var raycaster = null;
+function onGroundTap(ev) {
+  if (!playing || modalOpen()) return;
+  ensureAudio();
+  if (!raycaster) raycaster = new THREE.Raycaster();
+  var nx = (ev.clientX / window.innerWidth) * 2 - 1;
+  var ny = -(ev.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera({ x: nx, y: ny }, camera);
+  var plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  var hit = new THREE.Vector3();
+  if (raycaster.ray.intersectPlane(plane, hit)) {
+    if(activeRoom){roomWalk(clamp(hit.x-activeRoom.position.x,-4,4),clamp(hit.z-activeRoom.position.z,-2.5,3.1),null);}else{var hits=groundMesh?raycaster.intersectObject(groundMesh):[];if(hits.length)hit.copy(hits[0].point);walkTo(clamp(hit.x,-18,18),clamp(hit.z,-18,18),null);}
+    sfx("pop");
+  }
+}
+function walkTo(x, z, arriveFn) {
+  routeQueue=[];walkTarget = { x: x, z: z }; walkTimer = 0;
+  onArrive = arriveFn || null;
+}
+var BUILDING_R = 2.35;
+function animate() {
+  requestAnimationFrame(animate);
+  var dt = Math.min(clock.getDelta(), 0.08);
+  var t = clock.elapsedTime;
+  try {
+    // Yeti movement + walk bob
+    var moving = false;
+    if (walkTarget) {
+      var dx = walkTarget.x - yeti.position.x, dz = walkTarget.z - yeti.position.z;
+      var dist = Math.hypot(dx, dz);
+      walkTimer += dt;
+      if (dist < 0.38 || walkTimer > 12) {
+        walkTarget = null;
+        if(routeQueue.length){walkTarget=routeQueue.shift();walkTimer=0;}else{var fn=onArrive;onArrive=null;if(fn)fn();}
+      } else {
+        moving = true;
+        var speed = 6.4, step = Math.min(dist, speed * dt);
+        yeti.position.x += dx / dist * step;
+        yeti.position.z += dz / dist * step;
+        // keep out of buildings
+        if(!activeRoom)LOCATIONS.forEach(function (loc) {
+          var bx = yeti.position.x - loc.pos[0], bz = yeti.position.z - loc.pos[1];
+          var bd = Math.hypot(bx, bz), br = loc.r || BUILDING_R;
+          if (bd < br && bd > 0.001) {
+            yeti.position.x = loc.pos[0] + bx / bd * br;
+            yeti.position.z = loc.pos[1] + bz / bd * br;
+          }
+        });
+        var targetFacing = Math.atan2(dx, dz);
+        var diff = targetFacing - facing;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        facing += diff * Math.min(1, dt * 12);
+        walkPhase += dt * 11;
+        stepTimer -= dt;
+        if (stepTimer <= 0) { stepTimer = 0.29; if (playing) sfx("step"); }
+      }
+    }
+    yeti.rotation.y = facing;
+    var bob = moving ? Math.abs(Math.sin(walkPhase)) * 0.30 : Math.sin(t * 2.2) * 0.035;
+    yeti.position.y = (activeRoom?0:surfaceHeight(yeti.position.x,yeti.position.z))+(reducedMotion ? 0 : bob);
+    var swing = moving ? Math.sin(walkPhase) * 0.65 : Math.sin(t * 2.2) * 0.06;
+    yetiParts.armL.rotation.x = swing; yetiParts.armR.rotation.x = -swing;
+    yetiParts.legL.rotation.x = moving ? -swing * 0.8 : 0;
+    yetiParts.legR.rotation.x = moving ? swing * 0.8 : 0;
+    yetiParts.head.rotation.z = moving ? Math.sin(walkPhase) * 0.035 : Math.sin(t * 1.6) * 0.02;
+    yetiParts.torso.rotation.y=moving?Math.sin(walkPhase)*.06:0;
+    yetiParts.torso.scale.y=reducedMotion?1:1+Math.sin(t*2.1)*.012;
+    var blink=!reducedMotion&&t%4.1>3.94?.12:1;if(yetiParts.eyes)yetiParts.eyes.forEach(e=>e.scale.y=blink);
+    if(!activeRoom)waterFlow.forEach(w=>{var v=w.curve.getPoint((w.offset+(reducedMotion?0:t*(w.river?.035:.23)))%1);w.mesh.position.copy(v);w.mesh.position.x+=w.lane;if(w.river)w.mesh.position.y=terrainHeight(w.mesh.position.x,v.z)+.115;});
+    // flame breath idle puff (curls, breathes)
+    var puff = reducedMotion ? 0.9 : 0.82 + Math.sin(t * 2.6) * 0.16 + Math.max(0, Math.sin(t * 0.9)) * 0.22;
+    flame.scale.set(puff, puff, puff);
+    flame.rotation.z = Math.sin(t * 3.1) * 0.07;
+    flameSparkles.children.forEach(function (sp, i) {
+      var s = 0.26 + Math.abs(Math.sin(t * 3 + i * 2.1)) * 0.22;
+      sp.scale.set(s, s, 1);
+    });
+    // NPC idle bob + arm wave
+    npcs.forEach(function (n) {
+      n.g.position.y = reducedMotion ? 0 : Math.abs(Math.sin(t * 2.4 + n.phase)) * 0.09;
+      n.parts.armR.rotation.x = Math.sin(t * 2.4 + n.phase) * 0.35 - 0.2;
+      n.parts.armL.rotation.x = -Math.sin(t * 2.4 + n.phase) * 0.35;
+    });
+    coins.forEach(function (c, i) {
+      c.rotation.y += dt * 2.2;
+      c.position.y += Math.sin(t * 2 + i * 1.7) * dt * 0.22;
+    });
+    clouds.forEach(function (c) {
+      c.position.x += dt * 0.35;
+      if (c.position.x > 8) c.position.x = -23;
+    });
+    lampGlows.forEach(function (g, i) {
+      var s = 2.3 + Math.sin(t * 4 + i * 2) * 0.18;
+      g.scale.set(s, s, 1);
+    });
+    // camera: fixed isometric, gentle pan toward Yeti on narrow screens
+    var aspect = window.innerWidth / window.innerHeight;
+    var pan = aspect < 1 ? .91 : .65;
+    var tx = activeRoom?activeRoom.position.x:clamp(yeti.position.x * pan, -16, 16);
+    var tz = activeRoom?activeRoom.position.z:clamp(yeti.position.z * pan, -16, 16);
+    camTarget.x += (tx - camTarget.x) * Math.min(1, dt * 3);
+    camTarget.z += (tz - camTarget.z) * Math.min(1, dt * 3);
+    if(activeRoom){camera.position.set(camTarget.x+9,9.8,camTarget.z+18);camera.lookAt(camTarget.x,1.0,camTarget.z);}else{camera.position.set(camTarget.x + 19, 19.5, camTarget.z + 19);camera.lookAt(camTarget.x, 0.6, camTarget.z);}
+    var desiredZoom=activeRoom?(aspect>1?2.4:1.75):1; camera.zoom += (desiredZoom-camera.zoom)*Math.min(1,dt*4);camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+    positionLabels();
+    updateNpcBubbles(t);
+    if (window.__yetiFireworks) {
+      var slow = dt > 0.05;
+      window.__yetiFireworks.material.opacity =
+        (!reducedMotion && !slow && document.body.classList.contains("night")) ?
+          0.55 + Math.abs(Math.sin(t * 2.4)) * 0.4 : 0;
+      window.__yetiFireworks.rotation.y = t * 0.08;
+    }
+  } catch (err) {
+    if (window.console) console.error(err);
+  }
+}
+
+/* ---------------- UI shell ---------------- */
+var playing = false;
+var labelEls = {};
+function modalOpen() {
+  return $("panelScrim").classList.contains("open") || $("modalScrim").classList.contains("open");
+}
+var toastTimer = null;
+function toast(msg, ms) {
+  var el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.classList.remove("show"); }, ms || 2600);
+}
+function floater(text, color) {
+  if (!yeti || window.__noWebGL) return;
+  var v = new THREE.Vector3(yeti.position.x, 4.6, yeti.position.z).project(camera);
+  var el = document.createElement("div");
+  el.className = "floater"; el.textContent = text; el.style.color = color || "#ffd23c";
+  el.style.left = ((v.x * 0.5 + 0.5) * window.innerWidth) + "px";
+  el.style.top = ((-v.y * 0.5 + 0.5) * window.innerHeight) + "px";
+  $("floaters").appendChild(el);
+  setTimeout(function () { el.remove(); }, 1550);
+}
+function updateHUD() {
+  $("hudDay").textContent = S.day + "/30";
+  $("hudWallet").textContent = fmt(S.wallet);
+  $("hudSavings").textContent = "Cash · saved " + fmt(S.savings) +
+    (S.tokenUnits > 0 ? " · $YETI " + fmt(S.tokenUnits * S.tokenPrice) : "");
+  $("hudMood").textContent = "◉ " + moodScore();
+  $("hudHeat").innerHTML = "<span style=\"filter:hue-rotate(170deg) saturate(2)\">"+("🔥".repeat(S.heat||0))+"</span>"+"○".repeat(5-(S.heat||0)); $("hudHeat").title="Heat "+(S.heat||0)+"/5 blue flames";
+  $("phoneDot").hidden = !S.eventPending;
+  document.body.classList.toggle("night", phaseForEnergy(S.energy) === "night");
+  document.body.classList.toggle("dusk", phaseForEnergy(S.energy) === "afternoon");
+  $("energyFill").style.width = S.energy + "%";
+  $("energyPct").textContent = S.energy + "%";
+  $("endDayBtn").classList.toggle("pulse", playing && S.energy < 5 && !modalOpen());
+  $("endDayBtn").textContent = S.day >= 30 ? "End Season → Results" : "End Day " + S.day + " → Sleep";
+  $("soundBtn").textContent = S.muted ? "✕" : "♪";
+  save();
+}
+function buildLabelsAndNav() {
+  var wrap = $("labels"); wrap.innerHTML = ""; labelEls = {};
+  var nav = $("navRow"); nav.innerHTML = "";
+  LOCATIONS.forEach(function (loc) {
+    var b = document.createElement("button");
+    b.className = "placeLabel"; b.dataset.loc = loc.id;
+    b.innerHTML = '<span class="dot" style="background:' + loc.color + '"></span>' + loc.name;
+    b.setAttribute("aria-label", "Go to " + loc.name);
+    b.addEventListener("click", function () { goToLocation(loc.id); });
+    wrap.appendChild(b); labelEls[loc.id] = b;
+    var n = document.createElement("button");
+    n.className = "navBtn"; n.textContent = loc.name;
+    n.addEventListener("click", function () { goToLocation(loc.id); });
+    nav.appendChild(n);
+  });
+}
+var NPC_LINES = ["gm, Yeti!", "Verify, then trust.", "Cash is a position.", "Did you see that pump?", "Cold paws, warm wallet.", "Not your keys, not your coins."];
+var npcBubbleEls = [], npcBubbleTimer = 0;
+function ensureNpcBubbles() {
+  if (npcBubbleEls.length || !npcs.length) return;
+  npcs.slice(0, 3).forEach(function () {
+    var el = document.createElement("div"); el.className = "npcBubble"; el.hidden = true;
+    document.body.appendChild(el); npcBubbleEls.push(el);
+  });
+}
+function updateNpcBubbles(t) {
+  ensureNpcBubbles();
+  if (!playing || modalOpen()) { npcBubbleEls.forEach(function (e) { e.hidden = true; }); return; }
+  var slot = Math.floor(t / 4) % 3;
+  npcBubbleEls.forEach(function (el, i) {
+    var n = npcs[i]; if (!n) return;
+    el.hidden = i !== slot;
+    if (el.hidden) return;
+    el.textContent = NPC_LINES[Math.floor(t / 4 + i) % NPC_LINES.length];
+    var v = new THREE.Vector3(n.g.position.x, 3.6, n.g.position.z).project(camera);
+    el.style.left = ((v.x * 0.5 + 0.5) * window.innerWidth) + "px";
+    el.style.top = ((-v.y * 0.5 + 0.5) * window.innerHeight) + "px";
+  });
+}
+function positionLabels() {
+  if (!playing) { $("labels").style.display = "none"; return; }
+  $("labels").style.display = "";
+  LOCATIONS.forEach(function (loc) {
+    var el = labelEls[loc.id]; if (!el) return;
+    var v = new THREE.Vector3(loc.pos[0], loc.labelY+terrainHeight(...loc.pos), loc.pos[1]).project(camera);
+    var x = (v.x * 0.5 + 0.5) * window.innerWidth;
+    var y = (-v.y * 0.5 + 0.5) * window.innerHeight;
+    var halfW = (el.offsetWidth || 110) / 2 + 4;
+    el.hidden = v.x < -.95 || v.x > .95 || v.y < -.93 || v.y > .93;
+    x = clamp(x, halfW, window.innerWidth - halfW);
+    y = clamp(y - 14, 124, window.innerHeight - 158);
+    el.style.left = x + "px"; el.style.top = y + "px";
+    var near = Math.hypot(yeti.position.x - loc.door[0], yeti.position.z - loc.door[1]) < 1.6;
+    el.classList.toggle("here", near); el.hidden = !near; el.style.display=near?"":"none";
+  });
+}
+function goToLocation(id) {
+  if (!playing || modalOpen()) return;
+  if (window.__noWebGL) { openPanel(id, true); return; }
+  ensureAudio(); sfx("pop");
+  var loc = LOCATIONS.filter(function (l) { return l.id === id; })[0];
+  var dist = Math.hypot(yeti.position.x - loc.door[0], yeti.position.z - loc.door[1]);
+  if (dist < 0.6) { openPanel(id); return; }
+  toast("Walking to " + loc.name + "…", 1400);
+  // Walk the shared plaza and the graded approach instead of clipping across façades.
+  var path=locationPath(loc), prior=LOCATIONS.find(l=>l.id!==id&&Math.hypot(yeti.position.x-l.door[0],yeti.position.z-l.door[1])<1.5);
+  if(prior)path=locationPath(prior).slice(0,-1).reverse().concat(path.slice(1));
+  if(Math.hypot(yeti.position.x-path[0][0],yeti.position.z-path[0][1])<.8)path.shift();
+  var first=path.shift();walkTo(first[0],first[1],()=>openPanel(id));routeQueue=path.map(p=>({x:p[0],z:p[1]}));
+}
+
+/* ---------------- Economy helpers ---------------- */
+function changeWallet(d, label) {
+  S.wallet = r2(S.wallet + d);
+  if (d > 0) { S.stats.earned = r2(S.stats.earned + d); floater("+" + fmt(d) + " Cash", "#7dff8a"); sfx("coin"); }
+  else if (d < 0) { floater("−" + fmt(-d) + " Cash", "#ff8a9a"); }
+  if (label) toast(label);
+  updateHUD();
+}
+function changeRep(d) {
+  S.rep = clamp(Math.round(S.rep + d), 0, 100);
+  if (d !== 0) floater((d > 0 ? "+" : "−") + Math.abs(d) + " rep", d > 0 ? "#ff9ecb" : "#c9b8ff");
+  updateHUD();
+}
+function moodScore() {
+  var m = S.moodBase || 60;
+  (S.moodlets || []).forEach(function (x) { m += x.delta; });
+  return clamp(Math.round(m), 0, 100);
+}
+function addMoodlet(name, delta, days) {
+  S.moodlets = (S.moodlets || []).filter(function (x) { return x.name !== name; });
+  S.moodlets.push({ name: name, delta: delta, untilDay: S.day + (days || 2) });
+  floater(name + " " + (delta > 0 ? "+" : "") + delta + " mood", delta > 0 ? "#7dff8a" : "#ff9a9a");
+}
+function changeHeat(d) {
+  S.heat = clamp((S.heat || 0) + d, 0, 5);
+  if (S.heat >= 5) { S.heat = 3; S.shadyLockUntilDay = S.day + 1; toast("Heat maxed: Shady Gigs locked for 1 day. Heat cools to 3/5.", 3600); }
+  if (d !== 0) floater("Heat " + S.heat + "/5", "#38bdf8");
+}
+function shadyLocked(){ return (S.shadyLockUntilDay||0) >= S.day; }
+function gymLevel() {
+  var sessions = (S.gym && S.gym.sessions) || 0;
+  var proAt = S.startType === "rekt" ? 2 : 3;
+  if (sessions >= proAt + 5) return "Star";
+  if (sessions >= proAt) return "Pro";
+  return "Rookie";
+}
+function pumpedBonus() { return S.gym && S.gym.pumpedUntilDay >= S.day ? 1.10 : 1; }
+function spendEnergy(n) {
+  if (settlementPending(S)) { toast("Nightly settlement is pending. Finish the summary first.", 3000); return false; }
+  n = n || 5;
+  if (S.energy < n) { toast("Need " + n + "% energy. You have " + S.energy + "%.", 2600); return false; }
+  S.energy -= n; updateHUD(); return true;
+}
+function checkBadges() {
+  if (S.savings > 0) grantBadge("firstSave");
+  if (S.stats.scamsBeat >= 3) grantBadge("scamDodger");
+  if (S.stats.gigs >= 10) grantBadge("gigWorker");
+  if (S.stats.hangouts >= 5) grantBadge("social");
+  if (S.outfits.length >= 3) grantBadge("fashion");
+  if (netWorth() >= 25) grantBadge("rich");
+}
+function afterAction() {
+  checkBadges(); updateHUD();
+  if (checkBroke()) return true;
+  if (S.eventPending) {
+    S.eventPending = false;
+    closePanel();
+    toast("☀ Daily life event - life happens once a day…", 1500);
+    setTimeout(showEvent, 1250);
+    return true;
+  }
+  if (S.energy < 5) toast("Out of energy - End Day when you're ready.", 3000);
+  return false;
+}
+function checkBroke() {
+  if (netWorth() <= 0.02 && S.wallet <= 0.02) { gameOver(false); return true; }
+  return false;
+}
+
+/* ---------------- Location panels ---------------- */
+function actionBtn(icon, color, title, desc, costHtml, disabled, fn) {
+  var b = document.createElement("button");
+  b.className = "actionBtn"; b.disabled = !!disabled;
+  b.innerHTML = '<span class="ic" style="background:' + color + '">' + icon + '</span>' +
+    '<span class="tx"><b>' + title + '</b><span>' + desc + '</span></span>' +
+    '<span class="cost">' + costHtml + '</span>';
+  b.addEventListener("click", function () { ensureAudio(); fn(); });
+  return b;
+}
+function energyCost(n) { return "<small>COST</small>⚡ " + (n || 5) + "% energy"; }
+function openPanel(id,details,section) {
+  if (window.__noWebGL) details = true;
+  enterRoom(id);
+  document.body.dataset.room=activeRoom?id:"";
+  if(activeRoom&&!details){$('panelScrim').classList.remove('open');roomContext();updateHUD();return;}
+  roomSection=section||null;hideHomeDock();
+  var card = $("panelCard");
+  card.innerHTML = "";
+  var close = document.createElement("button");
+  close.className = "closeX"; close.textContent = "✕"; close.setAttribute("aria-label", "Close");
+  close.addEventListener("click",activeRoom?()=>{$('panelScrim').classList.remove('open');roomContext();}:closePanel);
+  card.appendChild(close);
+  var body = document.createElement("div"); card.appendChild(body);
+  ({ home: panelHome, gigs: panelGigs, bank: panelBank, market: panelMarket, hangout: panelHangout, stadium: panelStadium })[id](body);
+  if(id==='hangout'&&section){var matches={shop:OUTFITS.map(o=>o.name),crew:['Hang out with the crew','Buy the crew a round'],gym:['Gym:'],football:['Football lounge:'],games:['Games room:']}[section];if(matches)Array.from(body.querySelectorAll('.actionBtn')).forEach(b=>{if(!matches.some(m=>b.querySelector('b')?.textContent.startsWith(m)))b.remove();});}
+  $("panelScrim").classList.add("open");
+  updateHUD();
+}
+function closePanel() { $("panelScrim").classList.remove("open"); hideHomeDock(); leaveRoom(); document.body.dataset.room=""; updateHUD(); }
+function reopen(id) { if ($("panelScrim").classList.contains("open")) openPanel(id,true,roomSection); }
+
+var GIG_POOL = [
+  { name: "Deliver ice parcels", desc: "Three stops, one very cold backpack.", base: 0.9, cost: 15 },
+  { name: "Moderate a Discord", desc: "Delete spam. Ban one (1) bot named xX_Support_Xx.", base: 1.1, cost: 20 },
+  { name: "Test a new dApp", desc: "Click everything. Report what breaks.", base: 1.3, cost: 20 },
+  { name: "Shovel the plaza", desc: "Honest work. Sore paws.", base: 0.8, cost: 15 },
+  { name: "Write a thread for a project", desc: "1/ A thread about threads. Engagement farming, but make it fashion.", base: 1.5, repGate: 55, cost: 20 },
+  { name: "Audit a meme coin's vibes", desc: "Read the contract. Trust nothing.", base: 1.9, repGate: 65, cost: 25 },
+  { name: "Host a town AMA", desc: "The crew asks. You answer. Mostly.", base: 1.7, repGate: 60, cost: 25 },
+  { name: "Walk a whale's pet rock", desc: "It does not move. Easy money.", base: 1.0, cost: 15 },
+  { name: "QA a wallet update", desc: "Send test Cash to yourself. Feel rich briefly.", base: 1.4, cost: 20 },
+  { name: "Create a meme", desc: "Match the template to the caption. Submit once, collect the receipt.", base: 1.2, cost: 20 },
+  { name: "Design a sticker pack", desc: "Your face, twelve emotions. Mostly dollar eyes.", base: 1.6, repGate: 50, cost: 25 }
+];
+function rollGigs() {
+  var pool = GIG_POOL.slice();
+  S.gigs = [];
+  if (S.day === 1) {
+    var meme = pool.filter(function (g) { return g.name === "Create a meme"; })[0];
+    pool.splice(pool.indexOf(meme), 1);
+    S.gigs.push({ id: jobReceiptId(1, meme.name), name: meme.name, desc: meme.desc, cost: meme.cost, pay: r2(meme.base * rand(0.9, 1.25) * (1 + Math.max(0, S.rep - 50) / 250)), repGate: 0, done: false });
+  }
+  for (var i = S.gigs.length; i < 3 && pool.length; i++) {
+    // first two gigs are always ones the player can actually take
+    var eligible = pool.filter(function (g) { return !g.repGate || S.rep >= g.repGate; });
+    var from = (i < 2 && eligible.length) ? eligible : pool;
+    var g = from[Math.floor(Math.random() * from.length)];
+    pool.splice(pool.indexOf(g), 1);
+    var pay = r2(g.base * rand(0.9, 1.25) * (1 + Math.max(0, S.rep - 50) / 250));
+    S.gigs.push({ id: jobReceiptId(S.day, g.name), name: g.name, desc: g.desc, cost: g.cost || 15, pay: pay, repGate: g.repGate || 0, done: false });
+  }
+}
+function completeGig(gig, captionBonus, galleryEntry) {
+  if (settlementPending(S)) { toast("Nightly settlement is pending. No paid actions until the summary is finished.", 3200); return false; }
+  if (gig.name === "Deliver ice parcels" && !(gig.parcelStops >= 3)) { parcelRoute(gig); return false; }
+  var pay = r2(gig.pay * pumpedBonus() * (captionBonus || 1));
+  var receipt = applyJobPayment(S, gig, pay);
+  if (!receipt) { toast("Already paid or not enough energy. No second payout.", 3000); reopen("gigs"); return false; }
+  if (pumpedBonus() > 1) { S.gym.pumpedUntilDay = 0; toast("Pumped bonus used: +10% gig pay.", 2200); }
+  S.activeJob = null;
+  if(galleryEntry){S.memeGallery=S.memeGallery||[];var mc=S.memeGallery.length+1;galleryEntry.frame=mc>=10?"gold":mc>=5?"moon":mc>=3?"rare":"standard";galleryEntry.milestone=memeMilestone(mc);S.memeGallery.push(galleryEntry);S.memeTitle=memeMilestone(mc);if(mc===3||mc===5||mc===10)setTimeout(function(){toast("Meme gallery milestone: "+memeMilestone(mc)+" ("+mc+" memes)",3600);sfx("badge");},600);}
+  floater("+" + fmt(pay) + " Cash", "#7dff8a"); sfx("coin");
+  toast("Receipt " + receipt.id + ": +" + fmt(pay) + " Cash, -" + receipt.energyCost + "% energy.");
+  if (Math.random() < 0.35) changeRep(1);
+  updateHUD();
+  if (!afterAction()){if(activeRoom?.userData.id==='home')homeContext();else reopen(activeRoom?.userData.id||"gigs");}
+  return true;
+}
+function parcelRoute(gig) {
+  gig.parcelStops = gig.parcelStops || 0;
+  var stops = [["home","Home porch"],["bank","Bank steps"],["hangout","Lifestyle Hub door"]];
+  var card = $("modalCard");
+  card.innerHTML = "<h2>Deliver ice parcels</h2><p class='lede' style='color:#4a2a80'>Three stops, one very cold backpack. Stop " + (gig.parcelStops+1) + " of 3: <b>" + stops[gig.parcelStops][1] + "</b>. No pay until all three are delivered.</p>";
+  var go = document.createElement("button"); go.className = "bigBtn";
+  go.textContent = "Deliver to " + stops[gig.parcelStops][1];
+  go.onclick = function () {
+    closeModal(); goToLocation(stops[gig.parcelStops][0]);
+    setTimeout(function () {
+      gig.parcelStops++; save();
+      if (gig.parcelStops >= 3) { toast("All three parcels delivered. Collecting pay.", 2600); completeGig(gig, 1); }
+      else { toast("Parcel " + gig.parcelStops + " of 3 delivered.", 2400); parcelRoute(gig); }
+    }, 900);
+  };
+  card.appendChild(go);
+  var back = document.createElement("button"); back.className = "ghostBtn"; back.textContent = "Back";
+  back.onclick = closeModal; card.appendChild(back);
+  $("modalScrim").classList.add("open");
+}
+function memeCaptionChoice(gig) {
+ var choices=[["Moon pose","Wen moon?","🌙"],["Red chart","I bought the dip. It dipped again.","📉"],["Cash pose","Payday at last!","💰"]];
+ var card=$("modalCard");
+ if(!gig.memeDraft){gig.memeDraft={template:-1,caption:-1,order:[0,1,2].sort(()=>Math.random()-.5)};save();}
+ var draft=gig.memeDraft;
+ function render(template,caption){
+  draft.template=template;draft.caption=caption;save();
+  card.innerHTML="<h2>Create a meme</h2><p class='lede'>Choose the template, then match its caption. Wrong matches are free to retry.</p>";
+  choices.forEach((c,i)=>card.appendChild(actionBtn(c[2],"#ffb02e",(i===template?"Selected: ":"")+c[0],"Choose an illustration template.","",i===template,()=>render(i,-1))));
+  if(template>=0){var preview=document.createElement("div");preview.className="memePreview";preview.innerHTML="<span class='memeScene'>"+choices[template][2]+"</span><strong>"+(caption>=0?choices[caption][1]:"Choose a caption")+"</strong>";card.appendChild(preview);
+    draft.order.forEach(i=>{var c=choices[i];card.appendChild(actionBtn("C","#1477d4",(i===caption?"Selected: ":"")+c[1],"Match your caption to the template.","",i===caption,()=>render(template,i)))});
+    var submit=document.createElement("button");submit.className="bigBtn";submit.textContent="Submit meme";submit.disabled=caption<0;
+    submit.onclick=()=>{if(caption!==template){toast("That caption does not match. Try again; no energy used.");return;}if(S.energy<gig.cost||gig.done){toast("Not enough energy, or already paid.");return;}
+      closeModal();completeGig(gig,1,{day:S.day,jobId:gig.id,caption:choices[caption][1],template:choices[template][0],matched:true});};
+    card.appendChild(submit);
+  }
+  var back=document.createElement("button");back.className="ghostBtn";back.textContent="Back";back.onclick=closeModal;card.appendChild(back);
+ }
+ render(draft.template,draft.caption);$("modalScrim").classList.add("open");
+}
+function panelGigs(body) {
+  body.innerHTML = "<h2>Gig Board</h2><p class='lede'>Accept one active job, then complete or cancel it. Energy: <b>" + S.energy + "%</b>." + (shadyLocked() ? " <b class='bad'>Shady Gigs locked today (Heat).</b>" : "") + "</p>";
+  if (!S.gigs.length) rollGigs();
+  if (S.activeJob) {
+    var ag = S.gigs.filter(function(g){return g.id===S.activeJob;})[0];
+    if (ag && !ag.done) {
+      body.appendChild(actionBtn("▶", "#0c9a44", (ag.name==="Create a meme"?"Go to home computer: ":"Complete active job: ") + ag.name, ag.desc, '<span class="good">+' + fmt(ag.pay) + ' Cash</span>' + energyCost(ag.cost||15), S.energy < (ag.cost||15), function(){
+        if (ag.name === "Create a meme") {closePanel();goToLocation("home");} else if (ag.name === "Deliver ice parcels") {closePanel();parcelRoute(ag);} else completeGig(ag, 1);
+      }));
+      body.appendChild(actionBtn("✕", "#d63a4e", "Cancel active job", "No pay, no energy spent. Board stays open today.", "Free", false, function(){ S.activeJob=null; toast("Active job cancelled."); save(); reopen("gigs"); }));
+    } else S.activeJob = null;
+  }
+  S.gigs.forEach(function (gig) {
+    var locked = S.rep < gig.repGate;
+    var shady = /Audit a meme|After Dark/.test(gig.name);
+    var isActive = S.activeJob === gig.id;
+    var btn = actionBtn("G", "#ffb02e", (isActive ? "Active: " : "Accept: ") + gig.name,
+      gig.done ? "Done today. Board refreshes tomorrow." : locked ? "Needs reputation " + gig.repGate + ". " + gig.desc : (shady && shadyLocked()) ? "Locked today: Heat cooled you out of Shady Gigs." : gig.desc,
+       '<span class="good">+' + fmt(gig.pay) + ' Cash</span>' + energyCost(gig.cost || 15),
+      gig.done || locked || !!S.activeJob || (shady && shadyLocked()),
+      function () { S.activeJob = gig.id; toast("Accepted: " + gig.name + ". Take it to the appropriate destination."); save(); reopen("gigs"); });
+    body.appendChild(btn);
+  });
+  if ((S.memeGallery||[]).length) {
+    var gh=document.createElement("h2"); gh.style.fontSize="20px"; gh.textContent="Meme gallery"; body.appendChild(gh);
+    var mt=document.createElement("p"); mt.className="note"; mt.textContent="Gallery: "+S.memeGallery.length+" memes"+(S.memeTitle?" · Title: "+S.memeTitle:"")+" · Rare frame at 3, Moon Rider at 5, Meme Lord at 10 (title, not a scored badge)."; body.appendChild(mt);
+    S.memeGallery.slice(-6).reverse().forEach(function(m){ var d=document.createElement("p"); d.className="note"; d.textContent="Day "+m.day+" · "+m.template+" · “"+m.caption+"”"+(m.matched?" · matched":"")+(m.frame?" · "+m.frame+" frame":""); body.appendChild(d); });
+  }
+  var rh=document.createElement("h2"); rh.style.fontSize="20px"; rh.textContent="Desk routes"; body.appendChild(rh);
+  [["bank","Bank desk"],["market","Trading desk"],["hangout","Shop + Hangout desk"],["home","Home desk"]].forEach(function(r){
+    body.appendChild(actionBtn("→", "#1477d4", r[1], "Walk the route and open that desk.", "Free route", false, function(){ closePanel(); goToLocation(r[0]); }));
+  });
+  if (S.energy <= 30) {
+    body.appendChild(actionBtn("☾", "#5b2ea6", "After Dark: guard the plaza",
+      shadyLocked() ? "Locked today: Heat cooled you out." : "One quiet night shift. Better pay, +Heat risk.",
+       '<span class="good">+1.80 Cash</span>' + energyCost(20), shadyLocked() || S.energy < 20 || (S.receipts || []).some(function(r){return r.id===jobReceiptId(S.day,'After Dark');}), function () {
+        var adGig={id:jobReceiptId(S.day,'After Dark'),name:'After Dark',cost:20,done:false}; var adPay0=r2(1.8*pumpedBonus()); if(!applyJobPayment(S,adGig,adPay0)){toast('Already paid or not enough energy.',2600);return;}
+        if (Math.random() < 0.3) changeHeat(1);
+        addMoodlet("Night owl", 4, 1);
+        if (pumpedBonus() > 1) S.gym.pumpedUntilDay = 0; floater("+" + fmt(adPay0) + " Cash", "#7dff8a"); toast("After Dark receipt: +" + fmt(adPay0) + " Cash."); updateHUD();
+        if (!afterAction()) reopen("gigs");
+      }));
+  }
+  var note = document.createElement("p"); note.className = "note";
+  note.textContent = "Tip: accept, complete, collect receipt. Rent + food 0.40 Cash nightly.";
+  body.appendChild(note);
+}
+
+function panelBank(body) {
+  body.innerHTML = "<h2>Bank</h2><p class='lede'>Savings earn <b>2% yield every night</b> (game rules - real life is stingier). Lend to townsfolk for more, with risk. Saved: <b>" + fmt(S.savings) + " Cash</b>" +
+    (S.loan > 0 ? " · Loan owed: <b class='bad'>" + fmt(S.loan) + " Cash</b>" : "") +
+    (S.lentOut ? " · Lent out: <b>" + fmt(S.lentOut.amount) + " Cash</b> to " + S.lentOut.who + ", due tonight" : "") + "</p>";
+  [1, 2.5].forEach(function (amt) {
+    body.appendChild(actionBtn("S", "#0c9a44", "Save " + fmt(amt) + " Cash",
+      "Move it out of your wallet. Yield lands while you sleep.",
+      energyCost(5), S.wallet < amt || S.energy < 5, function () {
+        S.wallet = r2(S.wallet - amt); S.savings = r2(S.savings + amt);
+        spendEnergy(5); floater("Saved " + fmt(amt), "#7dff8a"); sfx("good");
+        toast("Saved " + fmt(amt) + " Cash. Future Yeti says thanks.");
+        if (!afterAction()) reopen("bank");
+      }));
+  });
+  body.appendChild(actionBtn("W", "#2ea6ff", "Withdraw all savings",
+    "Back to your wallet, ready to spend or trade. (" + fmt(S.savings) + " Cash)",
+    energyCost(5), S.savings <= 0 || S.energy < 5, function () {
+      var amt = S.savings; S.savings = 0; spendEnergy(5);
+      changeWallet(amt, "Withdrew " + fmt(amt) + " Cash");
+      if (!afterAction()) reopen("bank");
+    }));
+  var lendAmt = r2(Math.min(2, Math.max(0.5, S.wallet * 0.3)));
+  var borrower = pick(["Pawtato Pete", "Fuddie Fran", "Machin Mo", "DeSui Dana", "Mystic Mina"]);
+  body.appendChild(actionBtn("L", "#b97d00", "Lend " + fmt(lendAmt) + " Cash to " + borrower,
+    "They repay " + fmt(lendAmt * 1.3) + " Cash tonight if all goes well. ~80% of the time, it does.",
+    energyCost(5), S.wallet < lendAmt || S.energy < 5 || !!S.lentOut, function () {
+      S.wallet = r2(S.wallet - lendAmt);
+      S.lentOut = { amount: lendAmt, who: borrower };
+      spendEnergy(5); sfx("pop");
+      toast("Lent " + fmt(lendAmt) + " Cash to " + borrower + ". Fingers crossed.");
+      updateHUD();
+      if (!afterAction()) reopen("bank");
+    }));
+  if (S.loan > 0) {
+    var repay = r2(Math.min(S.loan, S.wallet));
+    body.appendChild(actionBtn("R", "#d63a4e", "Repay loan (" + fmt(repay) + " Cash)",
+      "Interest adds 0.10 Cash every night you owe. Clear it fast.",
+      energyCost(5), S.wallet <= 0 || S.energy < 5, function () {
+        S.wallet = r2(S.wallet - repay); S.loan = r2(S.loan - repay);
+        spendEnergy(5); sfx("good");
+        toast(S.loan <= 0 ? "Loan cleared. Debt-free Yeti!" : "Paid " + fmt(repay) + " Cash. Still owe " + fmt(S.loan) + ".");
+        if (S.loan <= 0) changeRep(3);
+        updateHUD();
+        if (!afterAction()) reopen("bank");
+      }));
+  } else {
+    body.appendChild(actionBtn("$", "#8a5fd0", "Take a 3.00 Cash loan",
+      "Instant cash, 0.10 Cash interest per night until repaid. For emergencies and opportunities.",
+      energyCost(5), S.energy < 5 || S.rep < 35, function () {
+        S.loan = r2(S.loan + 3); spendEnergy(5);
+        changeWallet(3, "Loan received: +3.00 Cash. Spend it wisely.");
+        if (!afterAction()) reopen("bank");
+      }));
+  }
+}
+
+function panelMarket(body) {
+  var hist = S.priceHistory.slice(-14);
+  var prev = hist.length > 1 ? hist[hist.length - 2] : S.tokenPrice;
+  var chg = prev ? ((S.tokenPrice - prev) / prev) * 100 : 0;
+  body.innerHTML = "<h2>Market</h2>" + (S.tradingFrozenDay === S.day ? "<p class='note'><b>Trading Desk frozen today</b> after the Heat audit. Prices still move tonight.</p>" : "") + "<p class='lede'>Trade <b>$YETI</b>, the town token. Price swings every night - buy low, sell high, don't marry your bags.<br>" +
+    "Price: <b>" + fmt(S.tokenPrice) + " Cash</b> <b class='" + (chg >= 0 ? "good" : "bad") + "'>" + (chg >= 0 ? "▲" : "▼") + " " + Math.abs(chg).toFixed(0) + "%</b> · " +
+    "You hold: <b>" + fmt(S.tokenUnits) + " $YETI</b> (" + fmt(S.tokenUnits * S.tokenPrice) + " Cash)" +
+    (S.alphaHint ? "<br><b class='pink'>Crew alpha:</b> " + S.alphaHint : "") + "</p>";
+  var canvas = document.createElement("canvas");
+  canvas.className = "priceChart"; canvas.width = 640; canvas.height = 150;
+  body.appendChild(canvas);
+  var chartNote = document.createElement("p"); chartNote.className = "note";
+  chartNote.textContent = S.day <= 1
+    ? "That's the town's recent price history - your own line builds from tomorrow, one new price each night."
+    : "One new price lands every night while you sleep.";
+  body.appendChild(chartNote);
+  var g = canvas.getContext("2d");
+  var min = Math.min.apply(null, hist), max = Math.max.apply(null, hist);
+  if (max - min < 0.05) { max += 0.03; min -= 0.03; }
+  var padTop = 34, padBot = 24, plotH = 150 - padTop - padBot;
+  var px = function (idx) { return 56 + idx * (548 / Math.max(1, hist.length - 1)); };
+  var py = function (v) { return padTop + (1 - (v - min) / (max - min)) * plotH; };
+  g.strokeStyle = "rgba(255,255,255,.14)"; g.lineWidth = 2;
+  for (var i = 0; i < 3; i++) {
+    var gy = padTop + i * plotH / 2;
+    g.beginPath(); g.moveTo(48, gy); g.lineTo(624, gy); g.stroke();
+  }
+  // filled area under the line so Day 1 never looks like an empty box
+  g.beginPath();
+  hist.forEach(function (v, idx) { if (idx === 0) g.moveTo(px(idx), py(v)); else g.lineTo(px(idx), py(v)); });
+  g.lineTo(px(hist.length - 1), 150 - padBot + 8); g.lineTo(px(0), 150 - padBot + 8); g.closePath();
+  g.fillStyle = chg >= 0 ? "rgba(46,230,107,.22)" : "rgba(255,90,110,.22)"; g.fill();
+  g.strokeStyle = chg >= 0 ? "#2ee66b" : "#ff5a6e"; g.lineWidth = 6; g.lineJoin = "round"; g.beginPath();
+  hist.forEach(function (v, idx) { if (idx === 0) g.moveTo(px(idx), py(v)); else g.lineTo(px(idx), py(v)); });
+  g.stroke();
+  hist.forEach(function (v, idx) {
+    g.fillStyle = idx === hist.length - 1 ? "#ffd23c" : "#ffffff";
+    g.beginPath(); g.arc(px(idx), py(v), idx === hist.length - 1 ? 9 : 5, 0, 7); g.fill();
+  });
+  g.font = "800 21px 'Nunito', sans-serif"; g.textBaseline = "middle";
+  g.fillStyle = "#cdbcf5"; g.textAlign = "left";
+  g.fillText("$YETI · last " + hist.length + " prices", 16, 17);
+  g.textAlign = "right"; g.fillStyle = "#ffd23c";
+  g.fillText("now " + fmt(S.tokenPrice), 624, 17);
+  g.fillStyle = "#9d8ac9"; g.font = "700 17px 'Nunito', sans-serif";
+  g.fillText(fmt(max), 44, padTop); g.fillText(fmt(min), 44, padTop + plotH);
+  [1, 2.5].forEach(function (amt) {
+    body.appendChild(actionBtn("▲", "#0c9a44", "Buy " + fmt(amt) + " Cash of $YETI",
+      "≈ " + fmt(amt / S.tokenPrice) + " tokens at today's price.",
+      energyCost(10), tradingFrozen(S) || S.wallet < amt || S.energy < 10, function () {
+        if (tradingFrozen(S)) { toast("Trading Desk frozen today. No buys or sells.", 3000); return; }
+        S.wallet = r2(S.wallet - amt);
+        S.tokenUnits = r2(S.tokenUnits + amt / S.tokenPrice);
+        S.stats.trades++; spendEnergy(10); sfx("coin");
+        floater("Bought $YETI", "#7dff8a");
+        toast("Bought " + fmt(amt / S.tokenPrice) + " $YETI. Diamond paws.");
+        updateHUD();
+        if (!afterAction()) reopen("market");
+      }));
+  });
+  var sellVal = r2(S.tokenUnits * S.tokenPrice);
+  body.appendChild(actionBtn("▼", "#d63a4e", "Sell all $YETI",
+    "Cash out " + fmt(S.tokenUnits) + " tokens for " + fmt(sellVal) + " Cash.",
+    energyCost(10), tradingFrozen(S) || S.tokenUnits <= 0 || S.energy < 10, function () {
+      if (tradingFrozen(S)) { toast("Trading Desk frozen today. No buys or sells.", 3000); return; }
+      S.tokenUnits = 0; S.stats.trades++; spendEnergy(10);
+      changeWallet(sellVal, "Sold all $YETI for " + fmt(sellVal) + " Cash.");
+      if (!afterAction()) reopen("market");
+    }));
+  var note = document.createElement("p"); note.className = "note";
+  note.textContent = "Prices move overnight, sometimes hard. Never trade rent money.";
+  body.appendChild(note);
+}
+
+function panelHangout(body) {
+  body.innerHTML = "<h2>Lifestyle Hub</h2><p class='lede'>Downstairs shop and crew tables. Upstairs: gym, football lounge and games. Outfits raise reputation.</p>";
+  OUTFITS.forEach(function (o) {
+    var owned = S.outfits.indexOf(o.id) >= 0;
+    var equipped = S.equipped.indexOf(o.id) >= 0;
+    body.appendChild(actionBtn(o.name.charAt(0), o.color,
+      o.name + (owned ? (equipped ? " - wearing" : " - owned") : ""),
+      o.desc + (owned ? "" : " +" + o.rep + " reputation."),
+      owned ? "<small>TAP TO</small>" + (equipped ? "Remove" : "Wear") :
+        '<span class="gold">' + fmt(o.price) + ' Cash</span>' + energyCost(5),
+      !owned && (S.wallet < o.price || S.energy < 5),
+      function () {
+        if (owned) {
+          if (equipped) S.equipped = S.equipped.filter(function (x) { return x !== o.id; });
+          else S.equipped.push(o.id);
+          refreshOutfitVisuals(); sfx("pop"); updateHUD(); reopen("hangout");
+          return;
+        }
+        S.wallet = r2(S.wallet - o.price);
+        S.outfits.push(o.id); S.equipped.push(o.id);
+        spendEnergy(5); refreshOutfitVisuals();
+        floater(o.name + "!", "#ff9ecb"); sfx("badge");
+        toast("Bought the " + o.name + ". Looking sharp, Yeti.");
+        changeRep(o.rep);
+        if (!afterAction()) reopen("hangout");
+      }));
+  });
+  body.appendChild(actionBtn("♥", "#f25ba4", "Hang out with the crew",
+    "Stories, memes, and someone always has alpha. +4 reputation.",
+    energyCost(10), S.energy < 10, function () {
+      spendEnergy(10); S.stats.hangouts++;
+      var tips = [
+        "Mina swears $YETI is about to move. Direction unclear.",
+        "Pete lost money on a token called $TRUSTME. Lesson learned.",
+        "Fran says: verify the contract, then verify it again.",
+        "Mo is saving for a hardware wallet. Smart Mo.",
+        "Dana got airdropped something real for once."
+      ];
+      toast(pick(tips), 3400); sfx("good");
+      changeRep(4);
+      if (Math.random() < 0.55) {
+        var up = Math.random() < 0.5;
+        S.alphaHint = "tomorrow $YETI likely goes " + (up ? "UP ▲" : "DOWN ▼") + " (crew intel, ~75% reliable)";
+        S.alphaUp = up;
+      }
+      if (!afterAction()) reopen("hangout");
+    }));
+  var gymLines = ["Leg day before the green candles.", "Portfolio down. Bench press up.", "Never skip leg day. Never skip reading approvals."];
+  var workedToday = S.gym && S.gym.lastDay === S.day;
+  body.appendChild(actionBtn("🏋", "#0ea5e9", "Gym: work out (" + gymLevel() + ", " + ((S.gym && S.gym.sessions) || 0) + " sessions)",
+    workedToday ? "Done today. Come back tomorrow. Pumped gives +10% on your next gig, today or tomorrow, then expires." :
+      gymLines[S.day % gymLines.length] + " Pumped: +10% pay on your next gig, today or tomorrow, then it expires. No stacking.",
+    energyCost(15), workedToday || S.energy < 15, function () {
+      if (!S.gym) S.gym = { sessions: 0, lastDay: 0, pumpedUntilDay: 0 };
+      S.gym.sessions++; S.gym.lastDay = S.day; S.gym.pumpedUntilDay = S.day + 1;
+      spendEnergy(15); sfx("good"); addMoodlet("Pumped", 6, 1);
+      toast(gymLines[S.gym.sessions % gymLines.length] + " Level: " + gymLevel() + ".", 3400);
+      if (!afterAction()) reopen("hangout");
+    }));
+  body.appendChild(actionBtn("⚽", "#0f766e", "Football lounge: watch the match",
+    "Upstairs lounge, big screen, crew debate. +5 reputation, Hyped moodlet. No wagering.",
+    energyCost(10), S.energy < 10, function () { spendEnergy(10); S.stats.hangouts++; addMoodlet("Hyped",6,1); toast("Full time in the lounge. The crew argues about the lineup, nobody bets."); changeRep(5); if (!afterAction()) reopen("hangout"); }));
+  body.appendChild(actionBtn("🎲", "#b45309", "Games room: board game night",
+    "Upstairs games room. Friendly rounds, no Cash stakes. +3 reputation.",
+    energyCost(10), S.energy < 10, function () { spendEnergy(10); S.stats.hangouts++; addMoodlet("Focused",4,1); toast("You win the last round by one point. Rematch tomorrow."); changeRep(3); if (!afterAction()) reopen("hangout"); }));
+  body.appendChild(actionBtn("☕", "#b97d00", "Buy the crew a round",
+    "0.50 Cash of hot cocoa for everyone. +8 reputation, endless goodwill.",
+    '<span class="bad">−0.50 Cash</span>' + energyCost(10),
+    S.wallet < 0.5 || S.energy < 10, function () {
+      S.wallet = r2(S.wallet - 0.5); spendEnergy(10); S.stats.hangouts++;
+      sfx("good"); toast("The crew cheers. You're town royalty now.");
+      changeRep(8);
+      if (!afterAction()) reopen("hangout");
+    }));
+}
+
+function panelStadium(body) {
+  body.innerHTML = "<h2>Yeti Stadium</h2><p class='lede'>The ice bowl is built. Watchable matches and player control arrive in <b>Season 2</b>. Betting and Match Day open only after the must-have build gate, so nothing here can delay the core game.</p><p class='note'>Teams: Frostbite FC (FB), Glacier Rovers (GR), Snowdrift United (SU), Icicle City (IC). In-game Cash only. No real value.</p>";
+}
+var HOME_VARIANTS=[{name:"Starter Cabin"},{name:"Hustler’s Lodge"},{name:"Alpine Retreat"}];
+function refreshHomeVariant(){var n=S.homeTier>=3?2:S.homeTier>=2?1:0;if(window.__homeModels)window.__homeModels.forEach((m,i)=>m.visible=i===n);}
+function panelHome(body) {
+  var next = HOME_TIERS[S.homeTier + 1];
+  body.innerHTML = "<h2>Home</h2><p class='lede'>Your place: <b>" + HOME_TIERS[S.homeTier].name + "</b>. Net worth: <b>" + fmt(netWorth()) + " Cash</b> · Score so far: <b>" + score() + "</b>. Badges live here until they live onchain.</p>";
+  var job=S.gigs.find(g=>g.id===S.activeJob&&!g.done);
+  if(job)body.appendChild(actionBtn("PC","#0f766e","Use computer: "+job.name,job.desc,"<span class='good'>"+fmt(job.pay)+" Cash</span>"+energyCost(job.cost),S.energy<job.cost,()=>job.name==="Create a meme"?memeCaptionChoice(job):completeGig(job,1)));
+  if (next) {
+    body.appendChild(actionBtn("⌂", "#a259e6", "Upgrade: " + next.name,
+      "A nicer home, +" + next.rep + " reputation, and it counts toward your score.",
+      '<span class="gold">' + fmt(next.cost) + ' Cash</span>' + energyCost(10),
+      S.wallet < next.cost || S.energy < 10, function () {
+        S.wallet = r2(S.wallet - next.cost); S.homeTier++;refreshHomeVariant();
+        spendEnergy(10); sfx("badge");
+        toast("Home upgraded: " + next.name + "!");
+        changeRep(next.rep);
+        if (!afterAction()) reopen("home");
+      }));
+  }
+
+  body.appendChild(actionBtn("☾", "#5b2ea6", "Sleep - end day " + S.day,
+    "Rent + food (0.40 Cash) come out, savings yield goes in, prices move.",
+    "<small>NO ENERGY</small>Free", false, function () { closePanel(); endDay(); }));
+  var h = document.createElement("h2"); h.style.fontSize = "20px"; h.textContent = "Badges";
+  body.appendChild(h);
+  var grid = document.createElement("div"); grid.className = "badgeGrid";
+  BADGES.forEach(function (b) {
+    var got = S.badges.indexOf(b.id) >= 0;
+    var d = document.createElement("div");
+    d.className = "badge" + (got ? "" : " locked");
+    d.innerHTML = '<div class="medal" style="background:' + b.color + '">' + b.medal + '</div>' +
+      b.name + "<small>" + b.desc + (got ? " · Preview earned" : " · Preview locked") + "</small>";
+    grid.appendChild(d);
+  });
+  body.appendChild(grid);
+  var bp = document.createElement("p"); bp.className = "note";
+  bp.textContent = ZK_CONFIG.badgePackageId ?
+    "Sui Testnet badges are live. Claim from the entry screen after Google login." :
+    "Badge preview: earned badges will mint on Sui Testnet after Google login setup. They are souvenirs, not proof of skill.";
+  body.appendChild(bp);
+}
+
+/* ---------------- Life events ----------------
+   Crypto literacy disguised as life. Each: 2–3 choices, real consequences,
+   one teaching line. Amounts scale with the wallet so scams sting but
+   rarely one-shot a careful player. */
+function lossCap(pct, max) { return r2(Math.min(S.wallet * pct, max || 99)); }
+/* Don Bot's 14 Burner Phone scripts (Notion, Dec 21 2026), amounts /1000
+   to fit Cash economy: start 7.50-12.50, rent+food 0.40/night. */
+var MOOD_DELTAS = { "Diamond Hands": 8, "Burned Out": -12, "Focused": 4, "Paranoid": -6, "FOMO": -4, "Reckless": -2, "Hyped": 10 };
+var PHONE_SCRIPTS = [
+ { id:"lofiTrap", day:2, tab:"MESSAGES", title:"The 50,000 $LOFI Airdrop Trap",
+   body:"<b>LOFI_SUPP0RT</b> DMs: Mystic Yeti holders won <b>50,000 $LOFI</b>. Claim at <b>l0fi-claim.xyz</b>. Wallet prompt: <b>Approve Unlimited: ALL ASSETS</b>. Gas: 0. Sounds too good because it is.",
+   choices:[
+    { label:"REJECT and block", cash:0, energy:0, heat:0, mood:"Diamond Hands", rep:5, scamBeat:true, badge:"scamDodger",
+      text:"Rejected. No real claim needs unlimited access to all your assets. Scam Dodger earned.",
+      teach:"Unlimited approvals can drain a wallet. Always read what you sign." },
+    { label:"APPROVE unlimited", special:"trapApprove", energy:0, heat:1, mood:"Burned Out", rep:-5, scam:true,
+      text:"DRAINED / REKT. The approval emptied your wallet to 10%. A neighbour sends a care package of +0.50 Cash so the run continues.",
+      teach:"If a claim needs ALL ASSETS, it is not a claim. It is a robbery with a button." } ] },
+ { id:"noGasPanic", day:4, tab:"MESSAGES", title:"No-Gas Panic",
+   body:"You are stranded mid-mint with <b>0.001 Cash</b> for gas. A Yeti fren offers to spot you. A sketchy gas faucet also pops up, promising instant gas.",
+   choices:[
+    { label:"Borrow gas from Yeti fren", cash:0, energy:-10, heat:0, mood:"Focused", rep:2,
+      text:"Your fren spots the gas. Mint saved, dignity intact, one Energy spent sorting it.",
+      teach:"Keep a little gas spare, and borrow from people you trust, not random faucets." },
+    { label:"Use the sketchy gas faucet", cash:-0.40, energy:0, heat:1, mood:"Paranoid", rep:-2, scam:true,
+      text:"The faucet takes 0.40 Cash and sends nothing. Heat rises.",
+      teach:"Free gas from a stranger is never free. Official faucets only." } ] },
+ { id:"alphaLounge", day:6, tab:"MESSAGES", title:"Alpha Lounge Tip",
+   body:"Alpha Lounge is whispering about Popkins and Claynosaurz collector rumours. The tip could pay. Or it could be exit liquidity wearing a suit.",
+   choices:[
+    { label:"Verify on-chain first", cash:0.35, energy:-10, heat:0, mood:"Focused", rep:3,
+      text:"You check the chain before the chat. The rumour had legs: +0.35 Cash.",
+      teach:"Verify on-chain first. Chat alpha is a rumour until the chain agrees." },
+    { label:"Ape blind", cash:-0.50, energy:0, heat:0, mood:"FOMO", rep:-2,
+      text:"You ape straight into the top and lose 0.50 Cash. The lounge goes quiet.",
+      teach:"Blind aping makes you someone else's exit. Size and verify." } ] },
+ { id:"backroomOtc", day:8, tab:"SHADY GIGS (After Dark)", title:"Backroom OTC Flip",
+   body:"After Dark: <b>ANON_OTC</b> offers a backroom flip tied to a Pawtato Heroes plot rumour. Clean money is on the table. Leveraged money is under it.",
+   choices:[
+    { label:"Clean flip", cash:0.45, energy:-10, heat:0, mood:"Focused", rep:2,
+      text:"Clean flip, clean conscience: +0.45 Cash.",
+      teach:"A clean smaller win beats a leveraged story you cannot explain." },
+    { label:"Leveraged shady gig", cash:1.40, energy:-10, heat:2, mood:"Reckless", rep:-3,
+      text:"It pays +1.40 Cash, but Heat jumps +2. Town moderators notice patterns.",
+      teach:"Leverage plus shady counterparties is how Heat finds you." } ] },
+ { id:"fakeCollab", day:10, tab:"MESSAGES", title:"Fake Collab Whitelist DM",
+   body:"<b>SPLASH_WlNNER_BOT</b> says you won a collab whitelist for a hero mint. Link: <b>suuuiplash-clalm.xyz</b>. Look closely at that spelling.",
+   choices:[
+    { label:"Double-check official link", cash:0, energy:-10, heat:0, mood:"Focused", rep:4, scamBeat:true,
+      text:"Official channels say no such mint. You report the bot and keep your Cash.",
+      teach:"Type official links yourself. One swapped letter is a whole scam." },
+    { label:"Click fast, whitelist is rare", cash:-0.90, energy:0, heat:1, mood:"Paranoid", rep:-3, scam:true,
+      text:"The lookalike site drains 0.90 Cash before you can blink.",
+      teach:"Urgency plus a lookalike link equals drain. Slow down." } ] },
+ { id:"botTrader", day:12, tab:"SHADY GIGS", title:"Bot-Trader Arbitrage Offer",
+   body:"A Prime Machin-style robot trader offers you its arbitrage script. Run it, it says. Do not read it, it implies.",
+   choices:[
+    { label:"Audit the script first", cash:0.30, energy:-10, heat:0, mood:"Focused", rep:3,
+      text:"You audit first, strip the dodgy approval, and the clean version earns +0.30 Cash.",
+      teach:"Never run code that can sign for you until you have read it." },
+    { label:"Run unverified script", cash:-0.70, energy:0, heat:1, mood:"Reckless", rep:-3, scam:true,
+      text:"The script routes 0.70 Cash to its maker. Arbitrage, for him.",
+      teach:"Unverified scripts with wallet access are just drains with branding." } ] },
+ { id:"shadyShill", day:14, tab:"SHADY GIGS (After Dark)", title:"Shady Shill DM",
+   body:"After Dark: a Fuddies owl tipster offers <b>0.60 Cash</b> to shill a coin you have never researched to your crew.",
+   choices:[
+    { label:"Decline clean", cash:0, energy:0, heat:-1, mood:"Diamond Hands", rep:4,
+      text:"You decline. Heat cools and your word stays worth something.",
+      teach:"Your reputation is the asset. Do not rent it to anon coins." },
+    { label:"Take 0.60 and shill", cash:0.60, energy:0, heat:2, mood:"Reckless", rep:-5,
+      text:"+0.60 Cash, Heat +2, and two friends buy the top because of you.",
+      teach:"Paid shills without disclosure burn trust and invite Heat." } ] },
+ { id:"mysteryEgg", day:16, tab:"MESSAGES", title:"Mystery Egg Drop",
+   body:"Plaza collector hype: a Mystery Egg drop has the whole town refreshing. Floor is moving. Nobody knows what hatches.",
+   choices:[
+    { label:"Buy the floor", cash:0.25, energy:-10, heat:0, mood:"Hyped", rep:2,
+      text:"The floor pops and you flip for +0.25 Cash. Hype paid, this time.",
+      teach:"Hype flips work until they do not. Take profit while it is loud." },
+    { label:"Hold Cash, stay liquid", cash:0.10, energy:0, heat:0, mood:"Focused", rep:3, badge:"iceCold",
+      text:"You stay liquid, earn +0.10 Cash elsewhere, and skip the egg roulette. Ice Cold Trader earned.",
+      teach:"Liquidity is a position. Cash ready beats eggs pending." } ] },
+ { id:"rootletsRaid", day:18, tab:"MESSAGES", title:"Rootlets Community Raid",
+   body:"Rootlets and Mystic Yetis crews are raiding with community art. Join the timeline party or grind solo in the quiet.",
+   choices:[
+    { label:"Join the raid", cash:0.20, energy:-10, heat:-1, mood:"Hyped", rep:5,
+      text:"Art everywhere, vibes immaculate: +0.20 Cash and Heat cools.",
+      teach:"Community is distribution. Showing up compounds." },
+    { label:"Grind solo", cash:0.12, energy:-10, heat:0, mood:"Focused", rep:1,
+      text:"Quiet grind: +0.12 Cash, no drama.",
+      teach:"Solo grinding is fine. Just know what the room is worth." } ] },
+ { id:"rugPull", day:20, tab:"MESSAGES", title:"Rug Pull Alert",
+   body:"<b>RUG_LORD_99</b> is dumping <b>$SNOWDOG</b> and the chart is a cliff. Your bag is bleeding. Average down, says the chat. The chat is not your friend.",
+   choices:[
+    { label:"Cut the loss", cash:-0.60, energy:0, heat:0, mood:"Focused", rep:2,
+      text:"You cut at -0.60 Cash and walk away with the lesson.",
+      teach:"Cutting a rug early is the whole skill. Hope is not a strategy." },
+    { label:"Average down", cash:-1.60, energy:-10, heat:0, mood:"Burned Out", rep:-3,
+      text:"You average down into a rug: -1.60 Cash. The dev wallet thanks you.",
+      teach:"Never average down into anonymous rugs. Liquidity can vanish." } ] },
+ { id:"dooniesRing", day:22, tab:"SHADY GIGS (After Dark)", title:"Doonies Late-Night Flipping Ring",
+   body:"After Dark: a Doonies midnight floor sweep ring wants you in. Big flip money, bigger Heat, zero sleep.",
+   choices:[
+    { label:"Skip and cool Heat", cash:0, energy:0, heat:-2, mood:"Diamond Hands", rep:4, badge:"afterDark",
+      text:"You skip the ring, Heat cools by 2, and you sleep like a legend. After Dark Survivor earned.",
+      teach:"Knowing which rooms to skip is the real alpha." },
+    { label:"Join the sweep", cash:1.50, energy:-10, heat:2, mood:"Reckless", rep:-3,
+      text:"The sweep pays +1.50 Cash. Heat +2. Someone screenshots everything.",
+      teach:"Ring money leaves ring evidence. Heat always collects." } ] },
+ { id:"bullEuphoria", day:24, tab:"MESSAGES", title:"Bull Euphoria Spike",
+   body:"Green candles everywhere, Mystic Yetis on every timeline. Your bag is up big. Euphoria says leverage. History says otherwise.",
+   choices:[
+    { label:"Take profit into stables", cash:0.90, energy:0, heat:0, mood:"Diamond Hands", rep:4,
+      text:"You bank +0.90 Cash into stables while the timeline screams. Textbook.",
+      teach:"Euphoria is for selling into. Stables are how wins stay wins." },
+    { label:"10x leverage FOMO", cash:2.50, energy:-10, heat:1, mood:"FOMO", rep:-2, special:"bullWick",
+      text:"+2.50 Cash on paper. But leveraged positions can wick hard before Day 26. Watch the phone.",
+      teach:"Leverage in euphoria turns a win into a liquidation lottery." } ] },
+ { id:"heatAudit", day:27, tab:"Wallet & Badges", title:"Heat Check / Protocol Audit",
+   body:"Blocky Yeti town moderators are auditing wallets and Heat. Your record is about to speak for itself.",
+   choices:[] },
+ { id:"finaleWhale", day:29, tab:"SHADY GIGS", title:"Season Finale Whale Offer",
+   body:"An old whale Yeti makes a finale offer. Lock in a safe win, or chase leaderboard glory into Day 30 and the Survival Report.",
+   choices:[
+    { label:"Lock in safe win", cash:1.20, energy:0, heat:0, mood:"Diamond Hands", rep:4,
+      text:"Safe win locked: +1.20 Cash. The Mugshot Card will look calm and rich.",
+      teach:"At the finale, protecting the bag is the play." },
+    { label:"Leaderboard glory", cash:3.00, energy:-10, heat:1, mood:"Hyped", rep:2, special:"finaleGlory",
+      text:"Glory run pays +3.00 Cash. Finish Day 30 with Heat 2 or lower and SUI OG is yours.",
+      teach:"Glory is fine when the downside cannot erase the season." } ] }
+];
+function scriptChoices(ev) {
+  if (ev.id !== "heatAudit") return ev.choices;
+  if ((S.heat || 0) >= 3) return [
+    { label:"Pay 0.50 Cash fine", cash:-0.50, energy:0, heat:-2, mood:"Focused", rep:1,
+      text:"Fine paid, Heat drops by 2. Expensive lesson, clean slate.",
+      teach:"Heat is a bill that comes due. Pay it before it compounds." },
+    { label:"Lay low (Trading Desk frozen 1 day)", cash:0, energy:0, heat:-3, mood:"Paranoid", rep:-2, special:"layLow",
+      text:"You lay low. Heat drops by 3, but the Trading Desk is frozen tomorrow.",
+      teach:"Cooling off works, but frozen desks cost opportunities." } ];
+  return [
+    { label:"Collect clean reputation bonus", cash:0.70, energy:0, heat:0, mood:"Hyped", rep:5,
+      text:"Clean record, clean bonus: +0.70 Cash. The moderators nod approvingly.",
+      teach:"A clean record pays. Heat avoided is money kept." } ];
+}
+function runScriptChoice(c) {
+  return function () {
+    var cash = c.cash || 0;
+    if (c.special === "trapApprove") { S.trapDone = true; cash = r2(-(S.wallet * 0.9) + 0.50); }
+    if (c.special === "bullWick") S.wickPending = true;
+    if (c.special === "layLow") S.tradingFrozenDay = S.day + 1;
+    if (c.badge) grantBadge(c.badge);
+    if (c.special === "finaleGlory") { S.ogPending = true; if ((S.heat||0)+(c.heat||0) > 2) addMoodlet("Reckless", MOOD_DELTAS.Reckless, 2); }
+    return { sui: cash, rep: c.rep || 0, energy: c.energy || 0, heat: c.heat || 0,
+      mood: c.mood, scam: !!c.scam, scamBeat: !!c.scamBeat, drained: c.special === "trapApprove",
+      text: c.text, teach: c.teach };
+  };
+}
+function phoneEventDue() { return PHONE_SCRIPTS.some(function (ev) { return S.day === ev.day && S.usedEvents.indexOf(ev.id) < 0; }); } /* quiet no-message days between scripts */
+function showEvent() {
+  var due = PHONE_SCRIPTS.filter(function (ev) {
+    return S.day === ev.day && S.usedEvents.indexOf(ev.id) < 0;
+  });
+  if (!due.length) { toast("Burner Phone: no new messages. Mood " + moodScore() + ", Heat " + (S.heat || 0) + "/5.", 2800); return; }
+  var ev0 = due[0];
+  var ev = { id: ev0.id, tag: ev0.tab, title: ev0.title, body: ev0.body,
+    choices: scriptChoices(ev0).map(function (c) { return { label: c.label + (c.energy ? " (" + c.energy + "% energy)" : ""), can: !(c.energy < 0 && S.energy < -c.energy), run: runScriptChoice(c) }; }) };
+  var card = $("modalCard");
+  card.classList.add("phoneCard");
+  card.innerHTML = '<div class="phoneHead">📱 BURNER PHONE</div><span class="eventTag' + (ev.nice ? " nice" : "") + '">Daily event · ' + ev.tag + ' · Day ' + S.day + '</span>' +
+    "<h2>" + ev.title + "</h2><p class='lede' style='color:#4a2a80;font-size:16px'>" + ev.body + "</p>";
+  ev.choices.forEach(function (choice) {
+    var btn = actionBtn("›", ev.nice ? "#0c9a44" : "#d63a4e", choice.label, "",
+      "", choice.can === false, function () {
+        if (S.usedEvents.indexOf(ev.id) < 0) S.usedEvents.push(ev.id);
+        if (ev.id === "lofiTrap") S.trapDone = true;
+        S.eventPending = false;
+        delete $("modalCard").dataset.locked;
+        var out = choice.run() || {};
+        if (out.sui) {
+          S.wallet = r2(S.wallet + out.sui);
+          if (out.sui > 0) { S.stats.earned = r2(S.stats.earned + out.sui); floater("+" + fmt(out.sui) + " Cash", "#7dff8a"); sfx("coin"); }
+          else { floater("−" + fmt(-out.sui) + " Cash", "#ff8a9a"); sfx("bad"); }
+        }
+        if (out.scam && out.sui < 0) S.stats.lostToScams = r2(S.stats.lostToScams - out.sui);
+        if (out.scamBeat) { S.stats.scamsBeat++; sfx("good"); }
+        if (out.energy) S.energy = clamp(S.energy + out.energy, 0, 100);
+        if (out.heat) changeHeat(out.heat);
+        if (out.mood) addMoodlet(out.mood, MOOD_DELTAS[out.mood] || 0, 2);
+        if (out.rep) changeRep(out.rep);
+        checkBadges(); updateHUD();
+        card.innerHTML = '<span class="eventTag' + (out.scam ? "" : " nice") + '">' +
+          (out.scam ? "Ouch" : "Outcome") + "</span><h2>" + ev.title + "</h2>" +
+          "<p class='lede' style='color:#4a2a80;font-size:16px'>" + out.text + "</p>" +
+          (out.sui ? "<p class='note' style='font-size:16px'>Wallet: <b class='" + (out.sui > 0 ? "good" : "bad") + "'>" +
+            (out.sui > 0 ? "+" : "−") + fmt(Math.abs(out.sui)) + " Cash</b>" +
+            (out.rep ? " · Reputation: <b class='" + (out.rep > 0 ? "good" : "bad") + "'>" + (out.rep > 0 ? "+" : "−") + Math.abs(out.rep) + "</b>" : "") + "</p>" : "") +
+          "<div class='teach'>💡 " + out.teach + "</div>";
+        var cont = document.createElement("button");
+        cont.className = "bigBtn"; cont.textContent = S.energy > 0 ? "Back to town" : "Back to town - then sleep";
+        cont.addEventListener("click", function () {
+          closeModal();
+          if (!checkBroke() && S.energy < 5) toast("Out of energy - End Day when you're ready.", 3000);
+        });
+        card.appendChild(cont);
+      });
+    btn.querySelector(".tx span").remove();
+    card.appendChild(btn);
+  });
+  card.dataset.locked = "phone";
+  var hint = document.createElement("p"); hint.className = "note"; hint.textContent = "Choose an outcome to continue. This story cannot be skipped.";
+  card.appendChild(hint);
+  $("modalScrim").classList.add("open");
+  sfx("pop");
+}
+function closeModal() { if ($("modalCard").dataset.locked) { toast("Finish this first: make a choice.", 2400); return; } $("modalCard").classList.remove("phoneCard"); $("modalScrim").classList.remove("open"); updateHUD(); }
+
+/* ---------------- End of day / season ---------------- */
+function endDay() {
+  if (!playing || modalOpen() || S.pendingNextDay || S.sleepingDay === S.day) return;
+  S.sleepingDay = S.day;
+  ensureAudio();
+  if (S.eventPending) {
+    S.eventPending = false; S.sleepingDay = 0;
+    toast("☀ Daily life event - before bed, life happens…", 1500);
+    setTimeout(showEvent, 1250);
+    return;
+  }
+  if (settlementAlreadyApplied(S, S.day)) {
+    var prior = S.settlements[S.day];
+    S.pendingNextDay = S.day < 30;
+    if (S.day >= 30) S.finalPending = true;
+    save();
+    showSummary(prior.title, prior.rows, S.day >= 30 ? "See final results" : "Start day " + (S.day + 1), function () {
+      if (S.day >= 30) { S.finalPending = false; gameOver(solvent(S)); } else { advanceToNextDay(); closeModal(); }
+    });
+    return;
+  }
+  sfx("sleep");
+  var rows = [];
+  // rent + food (savings auto-cover shortfall)
+  var living = 0.4;
+  if (S.wallet < living && S.savings > 0) {
+    var cover = r2(Math.min(S.savings, living - S.wallet));
+    S.savings = r2(S.savings - cover); S.wallet = r2(S.wallet + cover);
+    rows.push(["Savings covered the shortfall", "+" + fmt(cover) + " Cash", ""]);
+  }
+  S.wallet = r2(S.wallet - living);
+  rows.push(["Rent + food", "−0.40 Cash", "bad"]);
+  // savings yield
+  if (S.savings > 0) {
+    var y = r2(S.savings * 0.02);
+    S.savings = r2(S.savings + y);
+    rows.push(["Savings yield (2%)", "+" + fmt(y) + " Cash", "good"]);
+  }
+  // lending outcome
+  if (S.lentOut) {
+    var roll = Math.random();
+    if (roll < 0.8) {
+      var back = r2(S.lentOut.amount * 1.3);
+      S.wallet = r2(S.wallet + back);
+      rows.push([S.lentOut.who + " repaid with interest", "+" + fmt(back) + " Cash", "good"]);
+      grantBadge("lender");
+    } else if (roll < 0.93) {
+      var partial = r2(S.lentOut.amount * 0.6);
+      S.wallet = r2(S.wallet + partial);
+      rows.push([S.lentOut.who + " repaid only part", "+" + fmt(partial) + " Cash", "gold"]);
+    } else {
+      rows.push([S.lentOut.who + " defaulted. Ouch.", "−" + fmt(S.lentOut.amount) + " Cash", "bad"]);
+    }
+    S.lentOut = null;
+  }
+  // loan interest
+  if (S.loan > 0) {
+    S.loan = r2(S.loan + 0.1);
+    rows.push(["Loan interest", "owe " + fmt(S.loan) + " Cash", "bad"]);
+  }
+  // market move overnight (alpha hint ~75% right)
+  var change;
+  if (S.alphaHint && Math.random() < 0.75) change = S.alphaUp ? rand(0.06, 0.3) : -rand(0.06, 0.26);
+  else change = rand(-0.24, 0.3);
+  S.alphaHint = null;
+  var oldPrice = S.tokenPrice;
+  S.tokenPrice = Math.max(0.05, r2(S.tokenPrice * (1 + change)));
+  S.priceHistory.push(S.tokenPrice);
+  rows.push(["$YETI overnight", fmt(oldPrice) + " → " + fmt(S.tokenPrice) + " Cash (" +
+    (change >= 0 ? "+" : "") + Math.round(change * 100) + "%)", change >= 0 ? "good" : "bad"]);
+  rows.push(["Wallet", fmt(Math.max(0, S.wallet)) + " Cash", ""]);
+  rows.push(["Net worth", fmt(netWorth()) + " Cash · rep " + Math.round(S.rep), ""]);
+
+  var wasDay = S.day;
+  S.settlements = S.settlements || {};
+  S.settlements[wasDay] = { title: wasDay >= 30 ? "Season complete!" : "Day " + wasDay + " done - sleep tight", rows: rows, walletAfter: S.wallet, savingsAfter: S.savings };
+  save();
+  if (S.day >= 30) {
+    S.finalPending = true;
+    if (solvent(S)) grantBadge("survivor");
+    else rows.push(["Bankrupt at season end", "No Survivor badge", "bad"]);
+    S.settlements[wasDay].rows = rows; save();
+    showSummary(solvent(S) ? "Season complete!" : "Bankrupt on Day 30", rows, "See final results", function () { S.finalPending = false; gameOver(solvent(S)); });
+    updateHUD();
+    return;
+  }
+  // Nightly numbers are settled, but the HUD keeps reading Day N behind the
+  // summary: the day only ticks over once the player dismisses it.
+  S.pendingNextDay = true;
+  checkBadges(); updateHUD();
+  if (netWorth() <= 0.02 && S.wallet <= 0.02) { showSummary("Day " + wasDay + " done", rows, "See final results", function () { S.pendingNextDay = false; gameOver(false); }); return; }
+  showSummary("Day " + wasDay + " done - sleep tight", rows,
+    "Start day " + (wasDay + 1), function () {
+      advanceToNextDay();
+      closeModal();
+      walkTo(0, 1.2, null);
+      toast("Day " + S.day + ": 100% energy, " + S.weather + ". Make it count." + (S.eventPending ? " Burner Phone has a message." : ""), 3400);
+    });
+}
+function advanceToNextDay() {
+  if (!S.pendingNextDay) return;
+  S.pendingNextDay = false;
+  S.day++; S.energy = 100; S.weather = pick(["Rain", "Snow", "Freezing"]); S.eventPending = phoneEventDue(); rollGigs();
+  if (S.wickPending && S.day >= 26) { S.wickPending = false;
+    if (Math.random() < 0.4) { var wick = Math.min(3, Math.max(0, S.wallet)); S.wallet = r2(S.wallet - wick);
+      toast("Leverage wick! -" + fmt(wick) + " Cash before Day 26, as warned.", 4200); addMoodlet("Burned Out", -12, 2); }
+    else toast("The leverage wick missed you. Lucky Yeti.", 3200); }
+  if (S.ogPending && S.day >= 30) { var ogHeat = S.heat || 0; S.ogPending = false; if (ogHeat <= 2) grantBadge("suiOg"); else toast("SUI OG missed: Heat " + ogHeat + "/5 entering Day 30.", 3600); }
+  S.moodlets = (S.moodlets || []).filter(function (x) { return x.untilDay >= S.day; });
+  if (S.heat > 0 && Math.random() < 0.5) S.heat--;
+  updateHUD();
+}
+function showSummary(title, rows, btnText, fn) {
+  var card = $("modalCard");
+  card.innerHTML = "<h2>" + title + "</h2><div class='summaryRows'>" +
+    rows.map(function (r) {
+      return "<div class='row'><span>" + r[0] + "</span><b class='" + (r[2] || "") + "'>" + r[1] + "</b></div>";
+    }).join("") + "</div>";
+  var btn = document.createElement("button");
+  btn.className = "bigBtn pinkBtn"; btn.textContent = btnText;
+  btn.addEventListener("click", function () { ensureAudio(); sfx("pop"); delete card.dataset.locked; fn(); });
+  card.appendChild(btn);
+  card.dataset.locked = "settlement";
+  $("modalScrim").classList.add("open");
+}
+function gradeFor(pts) {
+  if (pts >= 1500) return ["S", "Town Legend. The whale asks YOU for tips now."];
+  if (pts >= 1150) return ["A", "Certified Yeti of means. Scammers fear your name."];
+  if (pts >= 900) return ["B", "Solid season. Wallet up, rep up, scams dodged."];
+  if (pts >= 650) return ["C", "You survived town life. The cave remains unvisited."];
+  return ["D", "A rough season - but every Yeti learns. Run it back."];
+}
+function gameOver(finishedSeason) {
+  S.over = true; S.finalPending = false; S.pendingNextDay = false; delete $("modalCard").dataset.locked; save();
+  closePanel();
+  var pts = score(), grade = gradeFor(pts);
+  var rivals = [
+    { name: "Mystic Mina", pts: 1240 }, { name: "Fuddie Fran", pts: 1085 },
+    { name: "Machin Mo", pts: 940 }, { name: "Pawtato Pete", pts: 760 },
+    { name: "DeSui Dana", pts: 610 }
+  ];
+  var board = rivals.concat([{ name: "You (the Yeti)", pts: pts, me: true }])
+    .sort(function (a, b) { return b.pts - a.pts; });
+  var card = $("modalCard");
+  card.innerHTML =
+    "<div class='scoreHero'>" +
+    "<h2>" + (finishedSeason ? "Season over!" : "Back to the cave…") + "</h2>" +
+    "<p class='lede'>" + (finishedSeason ? grade[1] :
+      "Your wallet hit zero and the town life ended early. The cave is cold, but the lessons are warm.") + "</p>" +
+    (finishedSeason ? "<div class='grade'>" + grade[0] + "</div>" : "") +
+    "<div class='pts'>" + pts + " points</div></div>" +
+    "<div class='summaryRows'>" +
+    "<div class='row'><span>Days survived</span><b>" + S.day + " / 30</b></div>" +
+    "<div class='row'><span>Net worth</span><b>" + fmt(netWorth()) + " Cash</b></div>" +
+    "<div class='row'><span>Reputation</span><b>" + Math.round(S.rep) + "</b></div>" +
+    "<div class='row'><span>Gigs done · scams beaten</span><b>" + S.stats.gigs + " · " + S.stats.scamsBeat + "</b></div>" +
+    "<div class='row'><span>Lost to scams</span><b class='" + (S.stats.lostToScams > 0 ? "bad" : "good") + "'>" + fmt(S.stats.lostToScams) + " Cash</b></div>" +
+    "<div class='row'><span>Badges</span><b>" + S.badges.length + " / " + BADGES.length + "</b></div>" +
+    "</div><h2 style='font-size:20px'>Town leaderboard</h2>" +
+    board.map(function (r, i) {
+      return "<div class='leaderRow" + (r.me ? " me" : "") + "'><span class='rank'>" + (i + 1) +
+        "</span><span class='who'>" + r.name + "</span><span class='pts'>" + r.pts + "</span></div>";
+    }).join("");
+  var again = document.createElement("button");
+  again.className = "bigBtn"; again.textContent = "Play again - new season";
+  again.addEventListener("click", function () { startGame(true); });
+  card.appendChild(again);
+  var cardBtn = document.createElement("button");
+  cardBtn.className = "bigBtn ghostBtn"; cardBtn.textContent = "Download Survival Card PNG";
+  cardBtn.addEventListener("click", function () {
+    var c = document.createElement("canvas"); c.width = 1600; c.height = 900;
+    var g = c.getContext("2d");
+    g.fillStyle = "#12082e"; g.fillRect(0, 0, 1600, 900);
+    g.fillStyle = "#38bdf8"; g.font = "900 92px sans-serif"; g.fillText("YETI HUSTLE", 90, 140);
+    g.fillStyle = "#ffffff"; g.font = "800 54px sans-serif";
+    g.fillText("Survival Card", 90, 230);
+    g.font = "700 46px sans-serif";
+    g.fillText("Score: " + pts + "  Grade: " + grade[0], 90, 360);
+    g.fillText("Days: " + S.day + "/30", 90, 450);
+    g.fillText("Net worth: " + fmt(netWorth()) + " Cash", 90, 540);
+    g.fillText("Mood: " + moodScore() + "  Heat: " + (S.heat || 0) + "/5", 90, 630);
+    g.fillText("Scams beaten: " + S.stats.scamsBeat, 850, 360);
+    g.fillText("Badges: " + S.badges.length + "/" + BADGES.length, 850, 450);
+    g.fillStyle = "#fbbf24"; g.font = "800 40px sans-serif";
+    g.fillText("Built for CLAY: Lofi x Sui", 90, 800);
+    var a = document.createElement("a");
+    a.download = "yeti-hustle-survival-card.png"; a.href = c.toDataURL("image/png"); a.click();
+  });
+  card.appendChild(cardBtn);
+  var share = document.createElement("button");
+  share.className = "bigBtn ghostBtn"; share.textContent = "Copy my result";
+  share.addEventListener("click", function () {
+    var text = "Yeti Hustle: " + pts + " pts (grade " + grade[0] + "), net worth " + fmt(netWorth()) +
+      " Cash, rep " + Math.round(S.rep) + ", " + S.stats.scamsBeat + " scams beaten in " + S.day + " days. Built for the CLAY Hackathon (Lofi × Sui).";
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast("Result copied - go flex."); },
+        function () { toast(text, 5000); });
+    } else toast(text, 5000);
+  });
+  card.appendChild(share);
+  $("modalScrim").classList.add("open");
+  sfx(finishedSeason ? "badge" : "bad");
+}
+
+/* ---------------- Help / start / boot ---------------- */
+function showSettings(){
+ var card=$("modalCard");card.innerHTML="<h2>Settings</h2><p class='lede'>Display, sound, and your local game.</p>";
+ var prefs;try{prefs=JSON.parse(localStorage.getItem("yeti-display")||"{}")}catch(e){prefs={}}
+ function item(title,detail,callback){card.appendChild(actionBtn("→","#103c40",title,detail,"",false,callback))}
+ function persist(){localStorage.setItem("yeti-display",JSON.stringify(prefs));}
+ item("Sound: "+(S.muted?"off":"on"),"Toggle game sounds",()=>{S.muted=!S.muted;updateHUD();showSettings()});
+ item("Graphics: "+(renderer.shadowMap.enabled?"high":"lite"),"Switch shadow rendering",()=>{renderer.shadowMap.enabled=!renderer.shadowMap.enabled;prefs.shadows=renderer.shadowMap.enabled;persist();showSettings()});
+ item("Reduced motion: "+(reducedMotion?"on":"off"),"Reduce decorative animation",()=>{reducedMotion=!reducedMotion;prefs.motion=reducedMotion;persist();showSettings()});
+ item("Camera: "+(window.__cameraZoom===.72?"close":window.__cameraZoom===1.26?"overview":"balanced"),"Cycle close, balanced and overview framing",()=>{window.__cameraZoom=window.__cameraZoom===.72?1:window.__cameraZoom===1.26?.72:1.26;prefs.camera=window.__cameraZoom;persist();resize();showSettings()});
+ item("Help & controls","Learn movement, energy and savings",showHelp);
+ item("Export guest save","Download your current local season",()=>{var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));a.download="yeti-guest-save.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)});
+ var btn=document.createElement("button");btn.className="bigBtn";btn.textContent="Back to town";btn.onclick=closeModal;card.appendChild(btn);$("modalScrim").classList.add("open");
+}
+function showHelp() {
+  var card = $("modalCard");
+  card.innerHTML = "<h2>How to play</h2>" +
+    "<p class='lede' style='color:#4a2a80'>You have <b>30 days</b>, <b>12.50 or 7.50 Cash</b> and <b>100% energy a day</b>. Tap a place (or tap the ground to walk) and spend energy:</p>" +
+    "<div class='summaryRows'>" +
+    "<div class='row'><span><b>Gig Board</b> - earn Cash</span><b>steady</b></div>" +
+    "<div class='row'><span><b>Bank</b> - save for 2% nightly yield, lend, borrow</span><b>safe-ish</b></div>" +
+    "<div class='row'><span><b>Market</b> - trade $YETI, prices swing nightly</span><b>risky</b></div>" +
+    "<div class='row'><span><b>Shop + Hangout</b> - outfits &amp; crew, raise reputation</span><b>+rep</b></div>" +
+    "<div class='row'><span><b>Home</b> - upgrades and your badges</span><b>flex</b></div>" +
+    "</div>" +
+    "<p class='lede' style='color:#4a2a80'><b>One daily life event pops up after your first action each day</b> - a fake airdrop, an approval request, a friend in need. That's the game, not a glitch: choose well. Rent + food cost <b>0.40 Cash</b> a night. Score = net worth + reputation + badges + style. Go broke and it's back to the cave.</p>";
+  var btn = document.createElement("button");
+  btn.className = "bigBtn"; btn.textContent = "Got it - let's live";
+  btn.addEventListener("click", closeModal);
+  card.appendChild(btn);
+  $("modalScrim").classList.add("open");
+}
+function startGame(fresh) {
+  ensureAudio();
+  if (fresh) {
+    var muted = S.muted;
+    S = freshState(); S.muted = muted;
+    rollGigs();
+  }
+  if (!S.gigs.length) rollGigs();
+  playing = true;
+  $("title").classList.add("hidden");
+  $("hud").hidden = false;
+  $("bottomBar").hidden = false;
+  if (window.__noWebGL) { $("navRow").style.display = "flex"; $("labels").style.display = "none"; }
+  closeModal(); closePanel();
+  refreshOutfitVisuals();
+  yeti.position.set(-8, 0, 0); facing = Math.PI / 4; walkTarget = null;
+  updateHUD();
+  sfx("good");
+  toast(fresh ? (S.startType === "airdrop" ? "Airdrop Baby! Start: 12.50 Cash, 100% energy. Tap the Gig Board!" : "Rekt Baby. Start: 7.50 Cash, 100% energy, but Pro in 2 gym sessions. Tap the Gig Board!") :
+    "Welcome back - day " + S.day + ", " + S.energy + "% energy left.", 3600);
+  refreshHomeVariant(); save();
+  if (S.day >= 30 && settlementAlreadyApplied(S, 30) && !S.over) { S.finalPending = true; var prior30 = S.settlements[30]; showSummary(prior30.title, prior30.rows, "See final results", function () { S.finalPending = false; gameOver(solvent(S)); }); return; }
+  if (S.pendingNextDay && settlementAlreadyApplied(S, S.day)) { var priorD = S.settlements[S.day]; showSummary(priorD.title, priorD.rows, "Start day " + (S.day + 1), function () { advanceToNextDay(); closeModal(); }); return; }
+  S.eventPending = phoneEventDue();
+  if (S.eventPending && S.phoneBuzzedDay !== S.day) {
+    setTimeout(function () {
+      if (!playing || !S.eventPending || S.phoneBuzzedDay === S.day) return;
+      S.phoneBuzzedDay = S.day; save();
+      if (navigator.vibrate) navigator.vibrate(120);
+      sfx("pop");
+      toast("📱 Burner Phone buzzes. Tap the phone when ready.", 3600);
+    }, 12000);
+  }
+}
+function boot() {
+  try {
+    initScene();
+  } catch (err) {
+    window.__noWebGL = true;
+    yeti = { position: { x: 0, y: 0, z: 0, set: function (x, y, z) { this.x = x; this.y = y; this.z = z; }, copy: function (v) { this.x = v.x; this.y = v.y; this.z = v.z; } }, rotation: { y: 0 } };
+    camera = { updateProjectionMatrix: function () {} };
+    renderer = { shadowMap: { enabled: false }, setSize: function () {}, domElement: document.createElement("div") };
+    document.body.insertAdjacentHTML("beforeend",
+      "<div id='webglFallback' role='status' style='position:fixed;inset:118px 12px auto 12px;z-index:40;background:#fff;color:#123;padding:14px;border-radius:14px;font-weight:800'>3D is unavailable on this device, so guest play uses the location list below. Your save, energy, gigs and badges still work.</div>");
+  }
+  buildLabelsAndNav();
+  var saved = loadSave();
+  if (saved) {
+    S = saved;
+    $("continueBtn").hidden = false;
+    $("continueBtn").textContent = "Continue - Day " + S.day + ", " + fmt(S.wallet) + " Cash";
+    $("playBtn").textContent = "▶ New Season";
+    refreshOutfitVisuals();
+  }
+  updateHUD();
+  $("playBtn").addEventListener("click", function () {
+    if (saved && !S.over && S.day > 1 || saved && S.wallet !== 10) {
+      if ($("playBtn").dataset.armed) { startGame(true); }
+      else {
+        $("playBtn").dataset.armed = "1";
+        $("playBtn").textContent = "Tap again - erase saved season?";
+        setTimeout(function () { delete $("playBtn").dataset.armed; $("playBtn").textContent = "▶ New Season"; }, 3500);
+      }
+    } else startGame(true);
+  });
+  $("continueBtn").addEventListener("click", function () { startGame(false); });
+  $("googleBtn").addEventListener("click", function () {
+    ensureAudio();
+    var card = $("modalCard");
+    if (!ZK_CONFIG.googleClientId || !ZK_CONFIG.badgePackageId) {
+      card.innerHTML = "<h2>Google login: testnet setup</h2><p class='lede' style='color:#4a2a80'>Continue with Google uses zkLogin on <b>Sui Testnet</b> for milestone badges. The OAuth client and badge package config are not set in this build yet, so no login was attempted and nothing was minted.</p><p class='note'>Guest play is fully open. Badge previews live at Home.</p>";
+      var b = document.createElement("button"); b.className = "bigBtn"; b.textContent = "Play as Guest";
+      b.addEventListener("click", function () { closeModal(); startGame(!saved); });
+      card.appendChild(b); $("modalScrim").classList.add("open"); return;
+    }
+    toast("Google zkLogin config found. Opening sign in.", 2400);
+  });
+  $("connectBtn").addEventListener("click", function () {
+    var card = $("modalCard");
+    card.innerHTML = "<h2>Sui Testnet badges</h2><p class='lede' style='color:#4a2a80'>Badges are open-claim souvenirs on Sui Testnet, one per badge per address. They do not prove skill. Earn them in town, then claim after Google login once the package is published.</p>";
+    var b = document.createElement("button"); b.className = "bigBtn"; b.textContent = "Back";
+    b.addEventListener("click", closeModal); card.appendChild(b);
+    $("modalScrim").classList.add("open");
+  });
+  $("phoneBtn").addEventListener("click", function () {
+    if (!playing || modalOpen()) return;
+    ensureAudio(); sfx("pop");
+    if (S.eventPending) {
+      S.eventPending = false; updateHUD();
+      toast("Burner Phone buzzes.", 1200);
+      setTimeout(showEvent, 500);
+    } else {
+      toast("Burner Phone: no new messages. Mood " + moodScore() + ", Heat " + (S.heat || 0) + "/5.", 2800);
+    }
+  });
+  $("endDayBtn").addEventListener("click", endDay);
+  $("helpBtn").textContent="⚙";$("helpBtn").setAttribute("aria-label","Settings");$("helpBtn").addEventListener("click", function () { ensureAudio(); showSettings(); });
+  $("soundBtn").addEventListener("click", function () {
+    S.muted = !S.muted; updateHUD();
+    toast(S.muted ? "Sound off" : "Sound on", 1200);
+    if (!S.muted) sfx("pop");
+  });
+  $("panelScrim").addEventListener("click", function (ev) {
+    if (ev.target === $("panelScrim")) closePanel();
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (!playing) return;
+    if(ev.key==="Escape"){if($("modalCard").dataset.locked){toast("Finish this first: make a choice.",2400);return;}if($("modalScrim").classList.contains("open")){closeModal();return;}if(activeRoom&&$("panelScrim").classList.contains("open")){$("panelScrim").classList.remove("open");roomContext();return;}closePanel();return;}
+    if(modalOpen())return;
+    var delta={w:[0,-2],a:[-2,0],s:[0,2],d:[2,0]}[ev.key.toLowerCase()];if(delta){if(activeRoom)roomWalk(clamp(yeti.position.x-activeRoom.position.x+delta[0],-4,4),clamp(yeti.position.z-activeRoom.position.z+delta[1],-2.5,3.1),null);else walkTo(clamp(yeti.position.x+delta[0],-18,18),clamp(yeti.position.z+delta[1],-18,18),null);return;}
+    if(ev.key.toLowerCase()==="e"){if(activeRoom){$('homeDock').querySelector('.primary')?.click();return;}var nearest=LOCATIONS.find(l=>Math.hypot(yeti.position.x-l.door[0],yeti.position.z-l.door[1])<2.5);if(nearest)goToLocation(nearest.id);return;}
+    if(ev.key.toLowerCase()==="p"){$("phoneBtn").click();return;}
+    var keys = { "1": "home", "2": "gigs", "3": "bank", "4": "market", "5": "hangout" };
+    if (keys[ev.key]) goToLocation(keys[ev.key]);
+    if (ev.key === "Enter" && !modalOpen()) endDay();
+  });
+  // Controller: left stick/dpad move, A interact, B close, X phone, Y end day
+  var padPrev = [], padMoveAt = 0;
+  setInterval(function () {
+    if (!playing || !navigator.getGamepads) return;
+    var gp = Array.from(navigator.getGamepads()).filter(Boolean)[0]; if (!gp) return;
+    var now = Date.now();
+    if (!modalOpen() && now - padMoveAt > 220) {
+      var ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+      if (gp.buttons[14] && gp.buttons[14].pressed) ax = -1;
+      if (gp.buttons[15] && gp.buttons[15].pressed) ax = 1;
+      if (gp.buttons[12] && gp.buttons[12].pressed) ay = -1;
+      if (gp.buttons[13] && gp.buttons[13].pressed) ay = 1;
+      if (Math.abs(ax) > 0.5 || Math.abs(ay) > 0.5) {
+        padMoveAt = now;
+        if (activeRoom) roomWalk(clamp(yeti.position.x-activeRoom.position.x+Math.sign(ax)*1.4,-4,4),clamp(yeti.position.z-activeRoom.position.z+Math.sign(ay)*1.4,-2.5,3.1),null);
+        else walkTo(clamp(yeti.position.x+Math.sign(ax)*2,-18,18),clamp(yeti.position.z+Math.sign(ay)*2,-18,18),null);
+      }
+    }
+    gp.buttons.forEach(function (b, i) {
+      if (b.pressed && !padPrev[i]) {
+        if (i === 0) { var f = document.activeElement; if (modalOpen() && f && f.tagName === "BUTTON") f.click(); else document.dispatchEvent(new KeyboardEvent("keydown", { key: "e" })); }
+        if (i === 1) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        if (i === 2) $("phoneBtn").click();
+        if (i === 3 && !modalOpen()) endDay();
+      }
+      padPrev[i] = b.pressed;
+    });
+  }, 90);
+  // idle title stroll: Yeti wanders the plaza behind the title card
+  setInterval(function () {
+    if (!playing && !walkTarget) {
+      walkTo(rand(-2.6, 2.6), rand(-1.5, 3.2), null);
+    }
+  }, 3400);
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+else boot();
+</script>
+<script src="ui/alpine.js"></script>
+</body>
+</html>
