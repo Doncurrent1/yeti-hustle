@@ -39,7 +39,8 @@ assert.ok(html.includes('card.dataset.locked = "settlement"'));
 assert.ok(html.includes("dataset.locked) { toast"));
 
 // final report reload resume
-assert.ok(html.includes("settlementAlreadyApplied(S, 30)"));
+assert.ok(html.includes("presentSavedSettlement()"));
+assert.ok(html.includes("settlementAlreadyApplied(S,S.day)"));
 assert.ok(html.includes("S.finalPending = true"));
 
 // WebGL fallback

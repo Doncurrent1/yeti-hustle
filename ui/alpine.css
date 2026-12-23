@@ -155,7 +155,7 @@ body[data-room]:not([data-room=""]) #labels{visibility:hidden!important}
 
 .memePreview{display:grid;gap:3px;place-items:center;background:linear-gradient(145deg,#153b4e,#32777f);color:#fff4d7;min-height:100px;border-radius:12px;padding:12px;margin:8px 0;text-align:center}.memeScene{font-size:40px;line-height:1}
 
-body[data-room]:not([data-room=""]){background:radial-gradient(ellipse at 42% 40%,#b57a50 0%,#533a36 50%,#142d36 100%)!important}body[data-room]:not([data-room=""]) #alpineWeather{display:none!important}
+body[data-room]:not([data-room=""]){background:radial-gradient(ellipse at 49% 44%,#467080 0%,#244653 50%,#102a34 100%)!important}body[data-room]:not([data-room=""]) #alpineWeather{display:none!important}
 
 body[data-room]:not([data-room=""]) #bottomBar{visibility:hidden!important}body[data-room]:not([data-room=""]) #panelScrim.open{padding-bottom:12px}@media(max-width:767px){body[data-room]:not([data-room=""]) #panelScrim.open{padding-bottom:8px}#bottomBar{gap:5px}#navRow{padding:4px}#endDayBtn{min-height:38px;padding:6px 9px;font-size:12px}}
 
@@ -179,3 +179,11 @@ body[data-room]:not([data-room=""]) #bottomBar{visibility:hidden!important}body[
 body.reduced-motion #scene #alpineWeather,body.reduced-motion #endDayBtn.pulse,body.reduced-motion .card,body.reduced-motion .scrim.center .card{animation:none!important}
 body.reduced-motion #energyFill,body.reduced-motion .summaryRows .row{transition:none!important}
 body.reduced-motion #doorFade{transition-duration:.12s!important}
+
+body.living-weather #alpineWeather{display:none!important}
+
+/* Mirror fitting is a live character preview, never a simulated reflection or purchase. */
+body[data-fitting="true"] #panelScrim .card{width:min(360px,36vw);max-height:67dvh}body[data-fitting="true"] .fittingTry{display:block;margin:2px 6px 8px auto;padding:6px 10px;border-radius:8px;border:1px solid #47898b;background:#e4f4eb;color:#174752;font:700 12px system-ui;cursor:pointer}body[data-fitting="true"] .fittingTry.trying{background:#157f82;color:white}body[data-fitting="true"] .fittingHint{color:#335b61;font-size:12px}@media(max-width:767px){body[data-fitting="true"] #panelScrim .card{width:100%;max-height:39dvh}}
+
+/* One friendly, non-blocking reveal of the saved fresh-season roll. */
+#seasonReveal[hidden]{display:none!important}#seasonReveal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:53;width:min(362px,calc(100vw - 28px));box-sizing:border-box;padding:16px;text-align:center;background:linear-gradient(150deg,#174a53f5,#0b2c35fc);border:1px solid #86cfbc;border-radius:20px;box-shadow:0 18px 55px #05232b91;color:#f1f9f5;animation:seasonRevealIn .4s cubic-bezier(.2,.8,.2,1) both}#seasonReveal[data-kind="rekt"]{border-color:#e5a95a;background:linear-gradient(150deg,#3c4d55f8,#19323afc)}.revealIcon{margin:-2px auto 2px;filter:drop-shadow(0 1px 8px #ffce6d70);animation:seasonIcon .65s ease both}.revealEyebrow{font-size:10px;font-weight:800;letter-spacing:.14em;color:#a5ded0;margin:3px}#seasonReveal h2{font-size:31px;line-height:1.05;color:#ffd075;margin:3px 0 6px}#seasonReveal #revealTag{font-size:13px;line-height:1.4;color:#dceee8;margin:0 0 12px}.revealStats{display:flex;gap:6px;justify-content:center}.revealStats span{flex:1;min-width:0;background:#082e36;border:1px solid #376e72;border-radius:10px;padding:8px 3px;display:grid;gap:3px}.revealStats small{font-size:9px;letter-spacing:.06em;color:#b4d4cd}.revealStats b{font-size:15px;color:#ffd075;white-space:nowrap}.revealMission{font-size:12px;line-height:1.4;color:#d4e9e2;margin:12px 0}#revealDismiss{background:#ffbb50;color:#19333a;border:0;border-radius:10px;font:800 13px system-ui;min-height:38px;width:100%;cursor:pointer}body.reduced-motion #seasonReveal,body.reduced-motion .revealIcon{animation:none!important}@media(prefers-reduced-motion:reduce){#seasonReveal,.revealIcon{animation:none!important}}@keyframes seasonRevealIn{from{opacity:0;transform:translate(-50%,-47%) scale(.97)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}@keyframes seasonIcon{from{transform:scale(.75) rotate(-8deg)}to{transform:scale(1) rotate(0)}}
