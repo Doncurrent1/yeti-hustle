@@ -56,3 +56,7 @@ Tests: `node tests/gameplay.test.cjs`, `node --check ui/alpine.js`, `python test
 ## Note on IP
 
 Blocky, toy-like styling is inspired by the genre; the character and world are our own, with no Roblox assets. Lofi is featured under the hackathon track brief.
+
+## Playtest slice (staging)
+
+Active-job accept/complete/cancel, meme caption matching + gallery, desk routes, Burner Phone quiet no-message days, double-Sleep guard, SUI OG decided at finale choice (Reckless moodlet if Heat too high), Heat 5 locks Shady Gigs 1 day and cools to 3, Heat as 5 blue flames, Survival Card 1600x900, badge previews labelled earned/locked. See `PLAYTEST.md` for the 2-minute test.

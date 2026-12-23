@@ -378,7 +378,7 @@ function freshState() {
     tokenPrice: 0.5, tokenUnits: 0, priceHistory: [0.34, 0.41, 0.37, 0.45, 0.42, 0.5, 0.46, 0.53, 0.48, 0.5],
     outfits: [], equipped: [], homeTier: 0,
     loan: 0, lentOut: null, alphaHint: null,
-    gigs: [], eventPending: false, usedEvents: [], pendingNextDay: false,
+    gigs: [], activeJob: null, memeGallery: [], shadyLockUntilDay: 0, sleepingDay: 0, eventPending: false, usedEvents: [], pendingNextDay: false,
     badges: [], moodBase: 60, moodlets: [], heat: 0, trapDone: false, phoneBuzzedDay: 0, badgeClaims: {}, stadium: { sessions: 0, lastBetDay: 0, lastResult: null }, gym: { sessions: 0, lastDay: 0, pumpedUntilDay: 0 }, stats: { gigs: 0, scamsBeat: 0, hangouts: 0, trades: 0, earned: 0, lostToScams: 0 },
     over: false, muted: false
   };
@@ -1076,7 +1076,7 @@ function updateHUD() {
   $("hudSavings").textContent = "Cash · saved " + fmt(S.savings) +
     (S.tokenUnits > 0 ? " · $YETI " + fmt(S.tokenUnits * S.tokenPrice) : "");
   $("hudMood").textContent = "◉ " + moodScore();
-  $("hudHeat").textContent = "●".repeat(S.heat || 0) + "○".repeat(5 - (S.heat || 0));
+  $("hudHeat").innerHTML = "<span style=\"filter:hue-rotate(170deg) saturate(2)\">"+("🔥".repeat(S.heat||0))+"</span>"+"○".repeat(5-(S.heat||0)); $("hudHeat").title="Heat "+(S.heat||0)+"/5 blue flames";
   $("phoneDot").hidden = !S.eventPending;
   document.body.classList.toggle("night", phaseForEnergy(S.energy) === "night");
   document.body.classList.toggle("dusk", phaseForEnergy(S.energy) === "afternoon");
@@ -1177,8 +1177,10 @@ function addMoodlet(name, delta, days) {
 }
 function changeHeat(d) {
   S.heat = clamp((S.heat || 0) + d, 0, 5);
+  if (S.heat >= 5) { S.heat = 3; S.shadyLockUntilDay = S.day + 1; toast("Heat maxed: Shady Gigs locked for 1 day. Heat cools to 3/5.", 3600); }
   if (d !== 0) floater("Heat " + S.heat + "/5", "#38bdf8");
 }
+function shadyLocked(){ return (S.shadyLockUntilDay||0) >= S.day; }
 function gymLevel() {
   var sessions = (S.gym && S.gym.sessions) || 0;
   var proAt = S.startType === "rekt" ? 2 : 3;
@@ -1275,33 +1277,71 @@ function rollGigs() {
     S.gigs.push({ id: jobReceiptId(S.day, g.name), name: g.name, desc: g.desc, cost: g.cost || 15, pay: pay, repGate: g.repGate || 0, done: false });
   }
 }
+function completeGig(gig, captionBonus) {
+  var pay = r2(gig.pay * pumpedBonus() * (captionBonus || 1));
+  var receipt = applyJobPayment(S, gig, pay);
+  if (!receipt) { toast("Already paid or not enough energy. No second payout.", 3000); reopen("gigs"); return false; }
+  if (pumpedBonus() > 1) { S.gym.pumpedUntilDay = 0; toast("Pumped bonus used: +10% gig pay.", 2200); }
+  S.activeJob = null;
+  floater("+" + fmt(pay) + " Cash", "#7dff8a"); sfx("coin");
+  toast("Receipt " + receipt.id + ": +" + fmt(pay) + " Cash, -" + receipt.energyCost + "% energy.");
+  if (Math.random() < 0.35) changeRep(1);
+  updateHUD();
+  if (!afterAction()) reopen("gigs");
+  return true;
+}
+function memeCaptionChoice(gig) {
+  var options = [
+    { caption: "POV: the chart finally went up", template: "Yeti celebration", good: true },
+    { caption: "Send seed phrase for support", template: "Scam warning", good: false },
+    { caption: "Rent due, candles red, still hustling", template: "Survival grind", good: true }
+  ];
+  var card = $("modalCard"); card.innerHTML = "<h2>Create a meme</h2><p class='lede'>Pick the caption that fits the template. Best match pays +25% and saves to your gallery.</p>";
+  options.forEach(function(o){
+    var b = actionBtn("M", "#ffb02e", o.caption, "Template: " + o.template, o.good ? "+25% if matched" : "Risky caption", false, function(){
+      S.memeGallery = S.memeGallery || [];
+      S.memeGallery.push({ day: S.day, caption: o.caption, template: o.template, matched: o.good });
+      closeModal(); completeGig(gig, o.good ? 1.25 : 0.9);
+    });
+    card.appendChild(b);
+  });
+  $("modalScrim").classList.add("open");
+}
 function panelGigs(body) {
-  body.innerHTML = "<h2>Gig Board</h2><p class='lede'>Honest work, paid in Cash. Better reputation unlocks better-paying gigs. Energy left today: <b>" + S.energy + "%</b>.</p>";
+  body.innerHTML = "<h2>Gig Board</h2><p class='lede'>Accept one active job, then complete or cancel it. Energy: <b>" + S.energy + "%</b>." + (shadyLocked() ? " <b class='bad'>Shady Gigs locked today (Heat).</b>" : "") + "</p>";
   if (!S.gigs.length) rollGigs();
+  if (S.activeJob) {
+    var ag = S.gigs.filter(function(g){return g.id===S.activeJob;})[0];
+    if (ag && !ag.done) {
+      body.appendChild(actionBtn("▶", "#0c9a44", "Complete active job: " + ag.name, ag.desc, '<span class="good">+' + fmt(ag.pay) + ' Cash</span>' + energyCost(ag.cost||15), S.energy < (ag.cost||15), function(){
+        if (ag.name === "Create a meme") memeCaptionChoice(ag); else completeGig(ag, 1);
+      }));
+      body.appendChild(actionBtn("✕", "#d63a4e", "Cancel active job", "No pay, no energy spent. Board stays open today.", "Free", false, function(){ S.activeJob=null; toast("Active job cancelled."); save(); reopen("gigs"); }));
+    } else S.activeJob = null;
+  }
   S.gigs.forEach(function (gig) {
     var locked = S.rep < gig.repGate;
-    var btn = actionBtn("G", "#ffb02e", gig.name,
-      gig.done ? "Done today. The board refreshes tomorrow." :
-        locked ? "Needs reputation " + gig.repGate + " (you have " + Math.round(S.rep) + "). " + gig.desc : gig.desc,
+    var shady = /Audit a meme|After Dark/.test(gig.name);
+    var isActive = S.activeJob === gig.id;
+    var btn = actionBtn("G", "#ffb02e", (isActive ? "Active: " : "Accept: ") + gig.name,
+      gig.done ? "Done today. Board refreshes tomorrow." : locked ? "Needs reputation " + gig.repGate + ". " + gig.desc : (shady && shadyLocked()) ? "Locked today: Heat cooled you out of Shady Gigs." : gig.desc,
        '<span class="good">+' + fmt(gig.pay) + ' Cash</span>' + energyCost(gig.cost || 15),
-      gig.done || locked || S.energy < (gig.cost || 15),
-      function () {
-        var pay = r2(gig.pay * pumpedBonus());
-        var receipt = applyJobPayment(S, gig, pay);
-        if (!receipt) { toast("Already paid or not enough energy. No second payout.", 3000); reopen("gigs"); return; }
-        if (pumpedBonus() > 1) { S.gym.pumpedUntilDay = 0; toast("Pumped bonus used: +10% gig pay.", 2200); }
-        floater("+" + fmt(pay) + " Cash", "#7dff8a"); sfx("coin");
-        toast("Receipt " + receipt.id + ": +" + fmt(pay) + " Cash, -" + receipt.energyCost + "% energy.");
-        if (Math.random() < 0.35) changeRep(1);
-        updateHUD();
-        if (!afterAction()) reopen("gigs");
-      });
+      gig.done || locked || isActive || (shady && shadyLocked()),
+      function () { S.activeJob = gig.id; toast("Accepted: " + gig.name + ". Complete it from this board."); save(); reopen("gigs"); });
     body.appendChild(btn);
+  });
+  if ((S.memeGallery||[]).length) {
+    var gh=document.createElement("h2"); gh.style.fontSize="20px"; gh.textContent="Meme gallery"; body.appendChild(gh);
+    S.memeGallery.slice(-6).reverse().forEach(function(m){ var d=document.createElement("p"); d.className="note"; d.textContent="Day "+m.day+" · "+m.template+" · “"+m.caption+"”"+(m.matched?" · matched +25%":""); body.appendChild(d); });
+  }
+  var rh=document.createElement("h2"); rh.style.fontSize="20px"; rh.textContent="Desk routes"; body.appendChild(rh);
+  [["bank","Bank desk"],["market","Trading desk"],["hangout","Shop + Hangout desk"],["home","Home desk"]].forEach(function(r){
+    body.appendChild(actionBtn("→", "#1477d4", r[1], "Walk the route and open that desk.", "Free route", false, function(){ closePanel(); goToLocation(r[0]); }));
   });
   if (S.energy <= 30) {
     body.appendChild(actionBtn("☾", "#5b2ea6", "After Dark: guard the plaza",
-      "One quiet night shift. Better pay, colder paws, +Heat risk if trouble finds you.",
-       '<span class="good">+1.80 Cash</span>' + energyCost(20), S.energy < 20 || (S.receipts || []).some(function(r){return r.id===jobReceiptId(S.day,'After Dark');}), function () {
+      shadyLocked() ? "Locked today: Heat cooled you out." : "One quiet night shift. Better pay, +Heat risk.",
+       '<span class="good">+1.80 Cash</span>' + energyCost(20), shadyLocked() || S.energy < 20 || (S.receipts || []).some(function(r){return r.id===jobReceiptId(S.day,'After Dark');}), function () {
         var adGig={id:jobReceiptId(S.day,'After Dark'),name:'After Dark',cost:20,done:false}; var adPay0=r2(1.8*pumpedBonus()); if(!applyJobPayment(S,adGig,adPay0)){toast('Already paid or not enough energy.',2600);return;}
         if (Math.random() < 0.3) changeHeat(1);
         addMoodlet("Night owl", 4, 1);
@@ -1310,7 +1350,7 @@ function panelGigs(body) {
       }));
   }
   var note = document.createElement("p"); note.className = "note";
-  note.textContent = "Tip: gigs are your steadiest income. Rent + food cost 0.40 Cash every night.";
+  note.textContent = "Tip: accept, complete, collect receipt. Rent + food 0.40 Cash nightly.";
   body.appendChild(note);
 }
 
@@ -1541,7 +1581,7 @@ function panelHome(body) {
     var d = document.createElement("div");
     d.className = "badge" + (got ? "" : " locked");
     d.innerHTML = '<div class="medal" style="background:' + b.color + '">' + b.medal + '</div>' +
-      b.name + "<small>" + b.desc + "</small>";
+      b.name + "<small>" + b.desc + (got ? " · Preview earned" : " · Preview locked") + "</small>";
     grid.appendChild(d);
   });
   body.appendChild(grid);
@@ -1703,16 +1743,16 @@ function runScriptChoice(c) {
     if (c.special === "bullWick") S.wickPending = true;
     if (c.special === "layLow") S.tradingFrozenDay = S.day + 1;
     if (c.badge) grantBadge(c.badge);
-    if (c.special === "finaleGlory" && (S.heat || 0) + (c.heat || 0) <= 2) S.ogPending = true;
+    if (c.special === "finaleGlory") { if ((S.heat||0)+(c.heat||0) <= 2) grantBadge("suiOg"); else addMoodlet("Reckless", MOOD_DELTAS.Reckless, 2); }
     return { sui: cash, rep: c.rep || 0, energy: c.energy || 0, heat: c.heat || 0,
       mood: c.mood, scam: !!c.scam, scamBeat: !!c.scamBeat, drained: c.special === "trapApprove",
       text: c.text, teach: c.teach };
   };
 }
-function phoneEventDue() { return PHONE_SCRIPTS.some(function (ev) { return S.day >= ev.day && S.usedEvents.indexOf(ev.id) < 0; }); }
+function phoneEventDue() { return PHONE_SCRIPTS.some(function (ev) { return S.day === ev.day && S.usedEvents.indexOf(ev.id) < 0; }); } /* quiet no-message days between scripts */
 function showEvent() {
   var due = PHONE_SCRIPTS.filter(function (ev) {
-    return S.day >= ev.day && S.usedEvents.indexOf(ev.id) < 0;
+    return S.day === ev.day && S.usedEvents.indexOf(ev.id) < 0;
   });
   if (!due.length) { toast("Burner Phone: no new messages. Mood " + moodScore() + ", Heat " + (S.heat || 0) + "/5.", 2800); return; }
   var ev0 = due[0];
@@ -1765,10 +1805,11 @@ function closeModal() { $("modalCard").classList.remove("phoneCard"); $("modalSc
 
 /* ---------------- End of day / season ---------------- */
 function endDay() {
-  if (!playing || modalOpen() || S.pendingNextDay) return;
+  if (!playing || modalOpen() || S.pendingNextDay || S.sleepingDay === S.day) return;
+  S.sleepingDay = S.day;
   ensureAudio();
   if (S.eventPending) {
-    S.eventPending = false;
+    S.eventPending = false; S.sleepingDay = 0;
     toast("☀ Daily life event - before bed, life happens…", 1500);
     setTimeout(showEvent, 1250);
     return;
@@ -1926,21 +1967,21 @@ function gameOver(finishedSeason) {
   var cardBtn = document.createElement("button");
   cardBtn.className = "bigBtn ghostBtn"; cardBtn.textContent = "Download Survival Card PNG";
   cardBtn.addEventListener("click", function () {
-    var c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+    var c = document.createElement("canvas"); c.width = 1600; c.height = 900;
     var g = c.getContext("2d");
-    g.fillStyle = "#12082e"; g.fillRect(0, 0, 1080, 1350);
-    g.fillStyle = "#38bdf8"; g.font = "900 92px sans-serif"; g.fillText("YETI HUSTLE", 70, 150);
+    g.fillStyle = "#12082e"; g.fillRect(0, 0, 1600, 900);
+    g.fillStyle = "#38bdf8"; g.font = "900 92px sans-serif"; g.fillText("YETI HUSTLE", 90, 140);
     g.fillStyle = "#ffffff"; g.font = "800 54px sans-serif";
-    g.fillText("Survival Card", 70, 240);
+    g.fillText("Survival Card", 90, 230);
     g.font = "700 46px sans-serif";
-    g.fillText("Score: " + pts + "  Grade: " + grade[0], 70, 380);
-    g.fillText("Days: " + S.day + "/30", 70, 470);
-    g.fillText("Net worth: " + fmt(netWorth()) + " Cash", 70, 560);
-    g.fillText("Mood: " + moodScore() + "  Heat: " + (S.heat || 0) + "/5", 70, 650);
-    g.fillText("Scams beaten: " + S.stats.scamsBeat, 70, 740);
-    g.fillText("Badges: " + S.badges.length + "/" + BADGES.length, 70, 830);
+    g.fillText("Score: " + pts + "  Grade: " + grade[0], 90, 360);
+    g.fillText("Days: " + S.day + "/30", 90, 450);
+    g.fillText("Net worth: " + fmt(netWorth()) + " Cash", 90, 540);
+    g.fillText("Mood: " + moodScore() + "  Heat: " + (S.heat || 0) + "/5", 90, 630);
+    g.fillText("Scams beaten: " + S.stats.scamsBeat, 850, 360);
+    g.fillText("Badges: " + S.badges.length + "/" + BADGES.length, 850, 450);
     g.fillStyle = "#fbbf24"; g.font = "800 40px sans-serif";
-    g.fillText("Built for CLAY: Lofi x Sui", 70, 1020);
+    g.fillText("Built for CLAY: Lofi x Sui", 90, 800);
     var a = document.createElement("a");
     a.download = "yeti-hustle-survival-card.png"; a.href = c.toDataURL("image/png"); a.click();
   });
