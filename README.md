@@ -16,12 +16,12 @@ Combined 1.2 build is on the `staging` branch for testing and is not deployed ye
 You play a 30-day season with 100% energy per day: morning 100-66, afternoon 65-31, night 30-0. Walk the isometric town and choose how to spend each day across five places:
 
 - **Gig Board** - take gigs for pay, at an energy cost
-- **Bank** - save for overnight yield, lend, or borrow
-- **Market** - trade as prices swing overnight, with a chart
+- **Frosty Finance Bank** - save for overnight yield, lend, or borrow
+- **Market** - trade simulated $LOFI as prices swing overnight, with a chart
 - **Shop + Hangout** - buy outfits, hang out for reputation, gym training
 - **Home** - upgrades and milestone badges
 
-Rent and food come out every night. Cash, reputation and energy carry through the season to a graded final score and Survival Card.
+Cash, $LOFI trades and bank yields are in-game simulations, not real-money transactions. Rent and food come out every night. Cash, reputation and energy carry through the season to a graded final score and Survival Card.
 
 Woven through the loop are **14 Burner Phone crypto life events** from Day 2: a fake airdrop, an unlimited approval request, USDC with no gas, a friend asking for a loan, a seed-phrase request from "support". Each event gives choices, consequences, and a short teaching line.
 

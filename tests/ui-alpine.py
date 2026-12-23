@@ -8,7 +8,7 @@ out = Path(os.environ.get("SHOTS", "/tmp/yeti-shots"))
 out.mkdir(exist_ok=True)
 with TemporaryDirectory() as tmp, sync_playwright() as pw:
     root = Path(tmp)
-    for name in ("ui", "assets"):
+    for name in ("ui", "assets", "js"):
         (root/name).symlink_to(Path(name).resolve(), target_is_directory=True)
     entry = root/"index.html"
     html = Path("index.html").read_text()
@@ -57,7 +57,8 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         }"""),w
         capture("town-"+str(w))
     for panel in ("gigs","hangout","home","market","bank","stadium"):
-        js("(id)=>openPanel(id)",panel)
+        js("(id)=>openPanel(id, id!=='gigs' && id!=='stadium')",panel)
+        page.wait_for_timeout(650)
         capture(panel)
         if panel=="hangout":
             js("document.querySelector('.jump').click()")
@@ -66,13 +67,23 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             js("document.querySelector('.badgeGrid').scrollIntoView()")
             capture("badges")
         js("closePanel()")
+        page.wait_for_timeout(650)
     js("""S.eventPending=false; openPanel('gigs');
           document.querySelector('#panelCard .actionBtn').click()""")
+    js("closePanel()")
+    page.wait_for_timeout(650)
+    js("openPanel('home', true)")
+    page.wait_for_timeout(650)
+    js("document.querySelector('#panelCard .actionBtn').click()")
+    page.locator('#modalCard button').filter(has_text='Moon pose').click()
+    page.locator('#modalCard button').filter(has_text='Wen moon?').click()
+    page.locator('#modalCard button').filter(has_text='Submit meme').click()
+    page.wait_for_timeout(400)
     assert js("S.energy===80 && S.receipts.length===1")
     paid = js("S.wallet")
     page.reload()
     js("document.querySelector('#continueBtn').click();openPanel('gigs')")
-    assert js("S.energy===80 && S.receipts.length===1 && document.querySelector('#panelCard .actionBtn').disabled")
+    assert js("S.energy===80 && S.receipts.length===1 && [...document.querySelectorAll('#panelCard .actionBtn')].some(b=>b.disabled && /Create a meme/.test(b.textContent))")
     assert js("S.wallet")==paid
     js("closePanel();endDay()")
     settled = js("S.wallet")

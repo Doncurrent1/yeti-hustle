@@ -51,6 +51,7 @@
     OUTLINE.opacity=0;
     const sun=scene.children.find(o=>o.isDirectionalLight);
     return phase=>{
+      if(!sun)return;
       sun.color.setHex({morning:0xfff1d5,afternoon:0xffc087,night:0x88aaff}[phase]);
       sun.intensity=phase==='night'?.48:1.42;
     };
@@ -61,7 +62,7 @@
     const point = new THREE.Vector3();
     window.positionLabels = () => {
       place();
-      if (!playing) return;
+      if (!playing || window.__noWebGL) return;
       point.copy(yeti.position).project(camera);
       const x = (1+point.x)*innerWidth/2, y = (1-point.y)*innerHeight/2;
       const unit = innerHeight/(camera.top-camera.bottom);
