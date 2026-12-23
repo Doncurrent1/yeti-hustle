@@ -248,6 +248,26 @@
     .card, .scrim.center .card { animation: none; }
   }
 
+  #doorFade {
+    position: fixed; inset: 0; z-index: 45; pointer-events: none;
+    background: #c9844a; opacity: 0; transition: opacity .18s ease;
+  }
+  #doorFade.show { opacity: .92; }
+  body.reduced-motion #doorFade { transition-duration: .12s; }
+  #destChevrons { position: fixed; inset: 0; z-index: 16; pointer-events: none; }
+  .destChevron {
+    pointer-events: auto; position: fixed; width: 36px; height: 36px; margin: -18px 0 0 -18px;
+    border: 0; border-radius: 50%; background: #ffb84c; color: #30271b;
+    font-weight: 900; font-size: 16px; box-shadow: 0 2px 0 #c88730;
+  }
+  #weatherIcon { display: inline-block; margin-left: 4px; font-size: 12px; }
+  #statEnergy.nightPulse #energyBar { box-shadow: 0 0 10px rgba(255,184,76,.85); }
+  #energyFill { transition: width .4s ease; }
+  .audioSlider { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-weight: 800; }
+  .audioSlider input { flex: 1; accent-color: #ffb84c; }
+  .summaryRows .row.pending { opacity: 0; transform: translateY(6px); }
+  .summaryRows .row { transition: opacity .2s ease, transform .2s ease; }
+
   #googleBtn { background: linear-gradient(180deg,#ffffff,#dbeafe); color:#1e3a8a; box-shadow: 0 7px 0 #93c5fd, 0 14px 30px rgba(0,0,0,.45); font-size: 20px; min-height: 56px; border-radius: 18px; font-weight: 900; padding: 12px 22px; border: 0; cursor: pointer; }
   #phoneBtn { position: relative; }
   #phoneDot { position:absolute; top:2px; right:4px; color:#ff4757; font-size:12px; }
@@ -263,7 +283,7 @@
 <div id="scene" aria-label="Yeti Hustle town. Tap a place label or tap the ground to walk there."></div>
 
 <div id="hud" hidden>
-  <div class="stat" id="statDay"><span class="k">Day</span><span class="v" id="hudDay">1/30</span></div>
+  <div class="stat" id="statDay"><span class="k">Day</span><span class="v" id="hudDay">1/30</span><span id="weatherIcon" aria-hidden="true"></span></div>
   <div class="stat" id="statWallet"><span class="k">Cash</span><span class="v" id="hudWallet">10.00</span><span class="sub" id="hudSavings">Cash · saved 0</span></div>
   <div class="stat" id="statMood"><span class="k">Mood</span><span class="v" id="hudMood">◉ 60</span></div>
   <div class="stat" id="statHeat"><span class="k">Heat</span><span class="v" id="hudHeat">○○○○○</span></div>
@@ -273,7 +293,7 @@
   <button class="iconBtn" id="helpBtn" aria-label="How to play">?</button>
 </div>
 
-<div id="labels"></div><div id="homeDock" hidden aria-label="Home interactions"></div>
+<div id="labels"></div><div id="destChevrons" aria-hidden="false"></div><div id="doorFade" aria-hidden="true"></div><div id="homeDock" hidden aria-label="Home interactions"></div>
 <div id="toast" role="status"></div>
 <div id="floaters"></div>
 
@@ -302,6 +322,8 @@
 </div>
 
 <script src="assets/three.min.js"></script>
+<script src="js/yeti-camera.js"></script>
+<script src="js/yeti-audio.js"></script>
 <script>
 "use strict";
 /* ============================== YETI HUSTLE ============================== */
@@ -442,30 +464,21 @@ function grantBadge(id) {
   sfx("badge");
 }
 
-/* ---------------- Sound (Web Audio, tiny synth) ---------------- */
+/* ---------------- Sound (Web Audio buses, original procedural cues) ---------------- */
 var audioCtx = null;
 function ensureAudio() {
-  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
-  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  if (window.YetiAudio) { YetiAudio.unlock(); YetiAudio.ensureAudio(); audioCtx = YetiAudio.context(); }
 }
-function tone(freq, t0, dur, type, vol) {
-  if (!audioCtx || S.muted) return;
-  var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-  o.type = type || "triangle"; o.frequency.value = freq;
-  g.gain.setValueAtTime(vol || 0.12, audioCtx.currentTime + t0);
-  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + t0 + dur);
-  o.connect(g); g.connect(audioCtx.destination);
-  o.start(audioCtx.currentTime + t0); o.stop(audioCtx.currentTime + t0 + dur + 0.02);
+function sfx(name, opts) {
+  if (window.YetiAudio) YetiAudio.sfx(name, opts);
 }
-function sfx(name) {
-  ensureAudio(); if (!audioCtx || S.muted) return;
-  if (name === "coin") { tone(988, 0, .12, "square", .06); tone(1319, .07, .18, "square", .06); }
-  else if (name === "good") { tone(659, 0, .14); tone(880, .1, .2); }
-  else if (name === "bad") { tone(220, 0, .22, "sawtooth", .05); tone(165, .14, .3, "sawtooth", .05); }
-  else if (name === "pop") { tone(520, 0, .08, "sine", .1); }
-  else if (name === "badge") { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * .09, .22, "triangle", .11); }); }
-  else if (name === "sleep") { tone(392, 0, .3, "sine", .09); tone(330, .25, .45, "sine", .09); }
-  else if (name === "step") { tone(180 + Math.random() * 40, 0, .05, "sine", .025); }
+function syncAudioWorld() {
+  if (!window.YetiAudio) return;
+  YetiAudio.setMuted(!!S.muted, false);
+  YetiAudio.setWorld({
+    weather: S.weather, phase: phaseForEnergy(S.energy),
+    indoors: !!activeRoom, playing: !!playing
+  });
 }
 
 /* ---------------- Three.js town ---------------- */
@@ -785,6 +798,8 @@ function buildTown() {
   // Actual animated player rig within the 3D world.
   var hero=buildYeti(1);yeti=hero.group;yetiParts=hero.parts;flame=yetiParts.flame;flameSparkles=yetiParts.sparks;
   yeti.position.set(-8,0,0);yeti.rotation.y=facing;scene.add(yeti);refreshOutfitVisuals();
+  window.__occluders=[home,gigs,bank,market,hubModel];
+  window.__occluders.forEach(function(g){g.userData.occluder=true;});
 }
 var activeRoom=null, roomHeroPosition=null, roomSection=null;
 function roomFree(x,z){return x>=-4.25&&x<=4.25&&z>=-3.15&&z<=3.35&&!(activeRoom?.userData.obstacles||[]).some(r=>Math.abs(x-r[0])<r[2]/2+.30&&Math.abs(z-r[1])<r[3]/2+.30);}
@@ -813,15 +828,15 @@ function roomContext(){
   function desk(label,cls,x,z,section){add(label,cls,()=>roomWalk(x,z,()=>{hideHomeDock();facing=Math.PI;openPanel(id,true,section);}));}
   if(id==='market')desk('Trading desk','primary',0,-.15,'market');
   else if(id==='bank')desk('Bank counter','primary',0,-.15,'bank');
-  else if(floor===1){desk('Outfit shop','primary',-2,0,'shop');desk('Crew tables','',2.5,.0,'crew');add('Go upstairs','',()=>roomWalk(3.5,-1.0,()=>{enterRoom('hangout',2);roomContext();}));}
-  else{desk('Gym','primary',-2.0,-.75,'gym');desk('Football lounge','',0,1.65,'football');desk('Games area','',2.25,1.25,'games');add('Go downstairs','',()=>roomWalk(3.7,3.0,()=>{enterRoom('hangout',1);roomContext();}));}
+  else if(floor===1){desk('Outfit shop','primary',-2,0,'shop');desk('Crew tables','',2.5,.0,'crew');add('Go upstairs','',()=>roomWalk(3.5,-1.0,()=>{sfx('stairs');enterRoom('hangout',2);roomContext();}));}
+  else{desk('Gym','primary',-2.0,-.75,'gym');desk('Football lounge','',0,1.65,'football');desk('Games area','',2.25,1.25,'games');add('Go downstairs','',()=>roomWalk(3.7,3.0,()=>{sfx('stairs');enterRoom('hangout',1);roomContext();}));}
   add('Exit','',()=>roomWalk(.5,3.0,()=>closePanel()));
 }
 function homeContext(){
   var d=$('homeDock');d.hidden=false;d.innerHTML='';d.setAttribute('aria-label','Home interactions');
   var job=S.gigs.find(g=>g.id===S.activeJob&&!g.done);
   function add(label,cls,fn){var b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;d.appendChild(b);}
-  add(job?'Use computer: '+job.name:'Use computer','primary',()=>roomWalk(2.1,-.5,()=>{facing=Math.PI;if(job&&!job.done){if(S.energy<job.cost){toast('Not enough energy.');return;}if(job.name==='Create a meme')memeCaptionChoice(job);else completeGig(job,1);}else toast('Accept a gig at the Gig Board first.');}));
+  add(job?'Use computer: '+job.name:'Use computer','primary',()=>roomWalk(2.1,-.5,()=>{facing=Math.PI;sfx('computer');if(job&&!job.done){if(S.energy<job.cost){toast('Not enough energy.');sfx('error');return;}if(job.name==='Create a meme')memeCaptionChoice(job);else completeGig(job,1);}else toast('Accept a gig at the Gig Board first.');}));
   add('Sleep','',()=>roomWalk(-2.9,1.65,()=>{closePanel();endDay();}));
   add('Home info','',()=>{hideHomeDock();openPanel('home',true);});
   add('Exit','',()=>roomWalk(.5,3.0,()=>closePanel()));
@@ -884,6 +899,8 @@ function enterRoom(id,floor){
   }
   // Interior is a live cutaway around the player, not a screenshot, with same rig.
   yeti.position.set(room.position.x+.5,0,room.position.z+2.6);facing=.38;
+  if(typeof camTarget!=="undefined"&&camTarget){camTarget.x=room.position.x;camTarget.z=room.position.z;}
+  if(window.YetiAudio){YetiAudio.setIndoors(true);YetiAudio.sfx("indoorFilter");}
 }
 function leaveRoom(){
   if (window.__noWebGL) { activeRoom = null; return; }
@@ -893,6 +910,8 @@ function leaveRoom(){
   activeRoom.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose();}});
   activeRoom=null;roomSection=null;window.__alpineTown.visible=true;
   if(roomHeroPosition){yeti.position.copy(roomHeroPosition);roomHeroPosition=null;}
+  if(typeof camTarget!=="undefined"&&camTarget&&yeti){camTarget.x=yeti.position.x;camTarget.z=yeti.position.z;}
+  if(window.YetiAudio)YetiAudio.setIndoors(false);
 }
 function initScene() {
   scene = new THREE.Scene();
@@ -924,10 +943,140 @@ function resize() {
   if (window.__noWebGL) return;
   var w = window.innerWidth, h = window.innerHeight, aspect = w / h;
   renderer.setSize(w, h);
-  var viewH = aspect >= 1.35 ? 23 : aspect >= 1 ? 25 : 25; viewH*=window.__cameraZoom||1;
+  var viewH = (window.YetiCamera?YetiCamera.viewHeight(aspect, window.__cameraZoom||1):((aspect >= 1.35 ? 23 : 25)*(window.__cameraZoom||1)));
   camera.left = -viewH * aspect / 2; camera.right = viewH * aspect / 2;
   camera.top = viewH / 2; camera.bottom = -viewH / 2;
   camera.updateProjectionMatrix();
+}
+var camRig = window.YetiCamera ? YetiCamera.createState() : null;
+var occlusionClock = 0;
+var chevronEls = {};
+function hudSafeRect() {
+  var hud = $("hud"), bar = $("bottomBar");
+  var hudBox = hud && !hud.hidden ? hud.getBoundingClientRect() : { bottom: 0 };
+  var barBox = bar && !bar.hidden ? bar.getBoundingClientRect() : { top: window.innerHeight };
+  return YetiCamera.safeRect({ width: window.innerWidth, height: window.innerHeight }, hudBox, barBox);
+}
+function nearestApproach() {
+  if (activeRoom || !yeti) return null;
+  var best = null, bestD = 99;
+  LOCATIONS.forEach(function (loc) {
+    var d = Math.hypot(yeti.position.x - loc.door[0], yeti.position.z - loc.door[1]);
+    if (d < bestD) { bestD = d; best = loc; }
+  });
+  return best ? YetiCamera.approachBias({ x: yeti.position.x, z: yeti.position.z }, best) : null;
+}
+function updateCameraRig(dt) {
+  if (!camera || !yeti || !camTarget || !window.YetiCamera) return;
+  var aspect = window.innerWidth / window.innerHeight;
+  var viewH = YetiCamera.viewHeight(aspect, window.__cameraZoom || 1);
+  var approach = nearestApproach();
+  if (approach && approach.active && !reducedMotion) sfx("proximity");
+  var follow = YetiCamera.updateFollow(camRig, {
+    dt: dt, yetiX: activeRoom ? activeRoom.position.x : yeti.position.x,
+    yetiZ: activeRoom ? activeRoom.position.z : yeti.position.z,
+    camX: camTarget.x, camZ: camTarget.z, reducedMotion: reducedMotion,
+    indoors: !!activeRoom, viewH: viewH, aspect: aspect, approach: approach
+  });
+  camTarget.x = follow.x; camTarget.z = follow.z;
+  if (!activeRoom && playing) {
+    var safe = hudSafeRect();
+    var want = YetiCamera.desiredYetiScreen(safe);
+    var projected = new THREE.Vector3(yeti.position.x, yeti.position.y + 1.2, yeti.position.z).project(camera);
+    var screen = YetiCamera.projectNdcToScreen(projected.x, projected.y, window.innerWidth, window.innerHeight);
+    var errX = (want.x - screen.x) / window.innerWidth;
+    var errY = (want.y - screen.y) / window.innerHeight;
+    camRig.frameBiasX = YetiCamera.damp(camRig.frameBiasX, errX * viewH * aspect * 0.55, dt, 4);
+    camRig.frameBiasZ = YetiCamera.damp(camRig.frameBiasZ, errY * viewH * 0.55, dt, 4);
+    camTarget.x -= camRig.frameBiasX * 0.35;
+    camTarget.z -= camRig.frameBiasZ * 0.35;
+  }
+  if (camRig.introActive && !reducedMotion) {
+    camRig.introT += dt;
+    var u = Math.min(1, camRig.introT / 2.5);
+    window.__cameraZoom = 1.26 + (1 - 1.26) * (u * u * (3 - 2 * u));
+    if (u >= 1) { camRig.introActive = false; try { var prefCam = JSON.parse(localStorage.getItem("yeti-display")||"{}").camera; window.__cameraZoom = [.72,1,1.26].includes(prefCam) ? prefCam : 1; } catch (e) { window.__cameraZoom = 1; } resize(); }
+    else resize();
+  }
+  if (activeRoom) { camera.position.set(camTarget.x + 9, 9.8, camTarget.z + 18); camera.lookAt(camTarget.x, 1.0, camTarget.z); }
+  else { camera.position.set(camTarget.x + 19, 19.5, camTarget.z + 19); camera.lookAt(camTarget.x, 0.6, camTarget.z); }
+  var desiredZoom = activeRoom ? (aspect > 1 ? 2.4 : 1.75) : ((approach && approach.active && !reducedMotion) ? approach.zoom : 1);
+  var zoomLambda = reducedMotion ? 14 : 4;
+  camera.zoom = YetiCamera.damp(camera.zoom, desiredZoom, dt, zoomLambda);
+  camera.updateProjectionMatrix();
+  window.__camDebug = { x: camTarget.x, z: camTarget.z, zoom: camera.zoom, viewH: viewH, leadX: follow.leadX, leadZ: follow.leadZ };
+}
+function updateOcclusion(dt) {
+  if (activeRoom || !window.__occluders || !camera || !yeti) return;
+  occlusionClock += dt;
+  if (occlusionClock < 0.1) {
+    Object.keys(camRig.faded).forEach(function (id) {
+      var rec = camRig.faded[id];
+      rec.opacity = YetiCamera.damp(rec.opacity, rec.target, dt, 12);
+      rec.group.traverse(function (o) {
+        if (o.isMesh && o.material) { o.material.transparent = rec.opacity < 0.98; o.material.opacity = rec.opacity; }
+      });
+    });
+    return;
+  }
+  occlusionClock = 0;
+  if (!raycaster) raycaster = new THREE.Raycaster();
+  var origin = camera.position.clone();
+  var dest = new THREE.Vector3(yeti.position.x, yeti.position.y + 1.1, yeti.position.z);
+  raycaster.set(origin, dest.clone().sub(origin).normalize());
+  raycaster.far = origin.distanceTo(dest);
+  var hits = raycaster.intersectObjects(window.__occluders, true);
+  var hitIds = {};
+  hits.forEach(function (h) {
+    var g = h.object; while (g && !g.userData.occluder) g = g.parent;
+    if (g) hitIds[g.uuid] = g;
+  });
+  window.__occluders.forEach(function (g) {
+    var rec = camRig.faded[g.uuid] || { group: g, opacity: 1, target: 1 };
+    rec.target = hitIds[g.uuid] ? 0.35 : 1;
+    camRig.faded[g.uuid] = rec;
+  });
+}
+function updateChevrons() {
+  var wrap = $("destChevrons"); if (!wrap || !playing || activeRoom || !camera) { if (wrap) wrap.innerHTML = ""; chevronEls = {}; return; }
+  var aspect = window.innerWidth / window.innerHeight;
+  if (aspect >= 1) { wrap.innerHTML = ""; chevronEls = {}; return; }
+  var safe = hudSafeRect();
+  LOCATIONS.forEach(function (loc) {
+    var v = new THREE.Vector3(loc.pos[0], loc.labelY + terrainHeight(loc.pos[0], loc.pos[1]), loc.pos[1]).project(camera);
+    var screen = YetiCamera.projectNdcToScreen(v.x, v.y, window.innerWidth, window.innerHeight);
+    var chev = YetiCamera.chevronForDestination(screen, { width: window.innerWidth, height: window.innerHeight }, safe, 26);
+    var el = chevronEls[loc.id];
+    if (!chev.visible) { if (el) el.hidden = true; return; }
+    if (!el) {
+      el = document.createElement("button");
+      el.className = "destChevron"; el.type = "button";
+      el.setAttribute("aria-label", "Walk to " + loc.name);
+      el.addEventListener("click", function () { goToLocation(loc.id); });
+      wrap.appendChild(el); chevronEls[loc.id] = el;
+    }
+    el.hidden = false;
+    el.textContent = "➤";
+    var lx = Math.round(chev.x), ly = Math.round(chev.y), ang = Math.round(chev.angle * 20) / 20;
+    if (el.dataset.x !== String(lx) || el.dataset.y !== String(ly)) {
+      el.style.left = lx + "px";
+      el.style.top = ly + "px";
+      el.dataset.x = String(lx); el.dataset.y = String(ly);
+    }
+    el.style.transform = "rotate(" + ang + "rad)";
+    el.dataset.loc = loc.id;
+  });
+}
+function withDoorFade(fn) {
+  if (window.__noWebGL || !playing || !window.YetiCamera) { fn(); return; }
+  var el = $("doorFade"); if (!el) { fn(); return; }
+  var timing = YetiCamera.doorTiming(reducedMotion);
+  el.style.transitionDuration = timing.fade + "s";
+  el.classList.add("show");
+  setTimeout(function () {
+    fn();
+    setTimeout(function () { el.classList.remove("show"); }, timing.hold * 1000);
+  }, timing.fade * 1000);
 }
 var raycaster = null;
 function onGroundTap(ev) {
@@ -941,7 +1090,7 @@ function onGroundTap(ev) {
   var hit = new THREE.Vector3();
   if (raycaster.ray.intersectPlane(plane, hit)) {
     if(activeRoom){roomWalk(clamp(hit.x-activeRoom.position.x,-4,4),clamp(hit.z-activeRoom.position.z,-2.5,3.1),null);}else{var hits=groundMesh?raycaster.intersectObject(groundMesh):[];if(hits.length)hit.copy(hits[0].point);walkTo(clamp(hit.x,-18,18),clamp(hit.z,-18,18),null);}
-    sfx("pop");
+    sfx("snowPat");
   }
 }
 function walkTo(x, z, arriveFn) {
@@ -984,7 +1133,7 @@ function animate() {
         facing += diff * Math.min(1, dt * 12);
         walkPhase += dt * 11;
         stepTimer -= dt;
-        if (stepTimer <= 0) { stepTimer = 0.29; if (playing) sfx("step"); }
+        if (stepTimer <= 0) { stepTimer = 0.29; if (playing) { var surf = window.YetiAudio ? YetiAudio.surfaceFromWorld(yeti.position.x, yeti.position.z, activeRoom, S.weather, bridgeSurfaces) : "snow"; sfx("step", { surface: surf }); } }
       }
     }
     yeti.rotation.y = facing;
@@ -1025,18 +1174,13 @@ function animate() {
       var s = 2.3 + Math.sin(t * 4 + i * 2) * 0.18;
       g.scale.set(s, s, 1);
     });
-    // camera: fixed isometric, gentle pan toward Yeti on narrow screens
-    var aspect = window.innerWidth / window.innerHeight;
-    var pan = aspect < 1 ? .91 : .65;
-    var tx = activeRoom?activeRoom.position.x:clamp(yeti.position.x * pan, -16, 16);
-    var tz = activeRoom?activeRoom.position.z:clamp(yeti.position.z * pan, -16, 16);
-    camTarget.x += (tx - camTarget.x) * Math.min(1, dt * 3);
-    camTarget.z += (tz - camTarget.z) * Math.min(1, dt * 3);
-    if(activeRoom){camera.position.set(camTarget.x+9,9.8,camTarget.z+18);camera.lookAt(camTarget.x,1.0,camTarget.z);}else{camera.position.set(camTarget.x + 19, 19.5, camTarget.z + 19);camera.lookAt(camTarget.x, 0.6, camTarget.z);}
-    var desiredZoom=activeRoom?(aspect>1?2.4:1.75):1; camera.zoom += (desiredZoom-camera.zoom)*Math.min(1,dt*4);camera.updateProjectionMatrix();
+    updateCameraRig(dt);
     renderer.render(scene, camera);
     positionLabels();
+    updateChevrons();
+    updateOcclusion(dt);
     updateNpcBubbles(t);
+    if (window.YetiAudio) YetiAudio.tick(dt);
     if (window.__yetiFireworks) {
       var slow = dt > 0.05;
       window.__yetiFireworks.material.opacity =
@@ -1083,6 +1227,14 @@ function updateHUD() {
   document.body.classList.toggle("dusk", phaseForEnergy(S.energy) === "afternoon");
   $("energyFill").style.width = S.energy + "%";
   $("energyPct").textContent = S.energy + "%";
+  $("statEnergy").classList.toggle("nightPulse", playing && S.energy <= 30);
+  var weatherGlyph = { Rain: "☔", Snow: "❄", Freezing: "✧" }[S.weather] || "";
+  if ($("weatherIcon")) { $("weatherIcon").textContent = weatherGlyph; $("weatherIcon").title = S.weather || ""; }
+  document.body.classList.toggle("reduced-motion", !!reducedMotion);
+  if (playing && S.energy <= 30 && window.__lastEnergyPhase !== "night") { sfx("lowEnergy"); sfx("tired"); }
+  if (playing && S.energy <= 15) sfx("heartbeat");
+  window.__lastEnergyPhase = phaseForEnergy(S.energy);
+  syncAudioWorld();
   $("endDayBtn").classList.toggle("pulse", playing && S.energy < 5 && !modalOpen());
   $("endDayBtn").textContent = S.day >= 30 ? "End Season → Results" : "End Day " + S.day + " → Sleep";
   $("soundBtn").textContent = S.muted ? "✕" : "♪";
@@ -1139,7 +1291,7 @@ function positionLabels() {
     el.hidden = v.x < -.95 || v.x > .95 || v.y < -.93 || v.y > .93;
     x = clamp(x, halfW, window.innerWidth - halfW);
     y = clamp(y - 14, 124, window.innerHeight - 158);
-    el.style.left = x + "px"; el.style.top = y + "px";
+    el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px";
     var near = Math.hypot(yeti.position.x - loc.door[0], yeti.position.z - loc.door[1]) < 1.6;
     el.classList.toggle("here", near); el.hidden = !near; el.style.display=near?"":"none";
   });
@@ -1181,11 +1333,12 @@ function addMoodlet(name, delta, days) {
   S.moodlets = (S.moodlets || []).filter(function (x) { return x.name !== name; });
   S.moodlets.push({ name: name, delta: delta, untilDay: S.day + (days || 2) });
   floater(name + " " + (delta > 0 ? "+" : "") + delta + " mood", delta > 0 ? "#7dff8a" : "#ff9a9a");
+  sfx(delta >= 0 ? "moodUp" : "moodDown");
 }
 function changeHeat(d) {
   S.heat = clamp((S.heat || 0) + d, 0, 5);
   if (S.heat >= 5) { S.heat = 3; S.shadyLockUntilDay = S.day + 1; toast("Heat maxed: Shady Gigs locked for 1 day. Heat cools to 3/5.", 3600); }
-  if (d !== 0) floater("Heat " + S.heat + "/5", "#38bdf8");
+  if (d !== 0) { floater("Heat " + S.heat + "/5", "#38bdf8"); if (d > 0) sfx("heat"); }
 }
 function shadyLocked(){ return (S.shadyLockUntilDay||0) >= S.day; }
 function gymLevel() {
@@ -1199,8 +1352,11 @@ function pumpedBonus() { return S.gym && S.gym.pumpedUntilDay >= S.day ? 1.10 : 
 function spendEnergy(n) {
   if (settlementPending(S)) { toast("Nightly settlement is pending. Finish the summary first.", 3000); return false; }
   n = n || 5;
-  if (S.energy < n) { toast("Need " + n + "% energy. You have " + S.energy + "%.", 2600); return false; }
-  S.energy -= n; updateHUD(); return true;
+  if (S.energy < n) { toast("Need " + n + "% energy. You have " + S.energy + "%.", 2600); sfx("error"); return false; }
+  var before = S.energy;
+  S.energy -= n; sfx("energy");
+  if (before > 30 && S.energy <= 30) { sfx("lowEnergy"); sfx("tired"); }
+  updateHUD(); return true;
 }
 function checkBadges() {
   if (S.savings > 0) grantBadge("firstSave");
@@ -1241,10 +1397,13 @@ function actionBtn(icon, color, title, desc, costHtml, disabled, fn) {
 function energyCost(n) { return "<small>COST</small>⚡ " + (n || 5) + "% energy"; }
 function openPanel(id,details,section) {
   if (window.__noWebGL) details = true;
+  var enterNow = function () {
   enterRoom(id);
   document.body.dataset.room=activeRoom?id:"";
+  if(id==="gigs") sfx("gigBoard");
   if(activeRoom&&!details){$('panelScrim').classList.remove('open');roomContext();updateHUD();return;}
   roomSection=section||null;hideHomeDock();
+  sfx("open"); if (window.YetiAudio) YetiAudio.duck("modal", 900);
   var card = $("panelCard");
   card.innerHTML = "";
   var close = document.createElement("button");
@@ -1256,8 +1415,23 @@ function openPanel(id,details,section) {
   if(id==='hangout'&&section){var matches={shop:OUTFITS.map(o=>o.name),crew:['Hang out with the crew','Buy the crew a round'],gym:['Gym:'],football:['Football lounge:'],games:['Games room:']}[section];if(matches)Array.from(body.querySelectorAll('.actionBtn')).forEach(b=>{if(!matches.some(m=>b.querySelector('b')?.textContent.startsWith(m)))b.remove();});}
   $("panelScrim").classList.add("open");
   updateHUD();
+  };
+  if (!details && playing && id !== "gigs" && id !== "stadium" && !window.__noWebGL && !(activeRoom && activeRoom.userData.id === id)) {
+    sfx("doorOpen", { place: id });
+    withDoorFade(enterNow);
+    return;
+  }
+  enterNow();
 }
-function closePanel() { $("panelScrim").classList.remove("open"); hideHomeDock(); leaveRoom(); document.body.dataset.room=""; updateHUD(); }
+function closePanel() {
+  var finish = function () {
+    $("panelScrim").classList.remove("open"); hideHomeDock();
+    if (activeRoom) sfx("doorClose");
+    leaveRoom(); document.body.dataset.room=""; updateHUD(); sfx("close");
+  };
+  if (activeRoom && playing && !window.__noWebGL) { withDoorFade(finish); return; }
+  finish();
+}
 function reopen(id) { if ($("panelScrim").classList.contains("open")) openPanel(id,true,roomSection); }
 
 var GIG_POOL = [
@@ -1296,11 +1470,11 @@ function completeGig(gig, captionBonus, galleryEntry) {
   if (gig.name === "Deliver ice parcels" && !(gig.parcelStops >= 3)) { parcelRoute(gig); return false; }
   var pay = r2(gig.pay * pumpedBonus() * (captionBonus || 1));
   var receipt = applyJobPayment(S, gig, pay);
-  if (!receipt) { toast("Already paid or not enough energy. No second payout.", 3000); reopen("gigs"); return false; }
+  if (!receipt) { toast("Already paid or not enough energy. No second payout.", 3000); sfx("error"); reopen("gigs"); return false; }
   if (pumpedBonus() > 1) { S.gym.pumpedUntilDay = 0; toast("Pumped bonus used: +10% gig pay.", 2200); }
   S.activeJob = null;
-  if(galleryEntry){S.memeGallery=S.memeGallery||[];var mc=S.memeGallery.length+1;galleryEntry.frame=mc>=10?"gold":mc>=5?"moon":mc>=3?"rare":"standard";galleryEntry.milestone=memeMilestone(mc);S.memeGallery.push(galleryEntry);S.memeTitle=memeMilestone(mc);if(mc===3||mc===5||mc===10)setTimeout(function(){toast("Meme gallery milestone: "+memeMilestone(mc)+" ("+mc+" memes)",3600);sfx("badge");},600);}
-  floater("+" + fmt(pay) + " Cash", "#7dff8a"); sfx("coin");
+  if(galleryEntry){S.memeGallery=S.memeGallery||[];var mc=S.memeGallery.length+1;galleryEntry.frame=mc>=10?"gold":mc>=5?"moon":mc>=3?"rare":"standard";galleryEntry.milestone=memeMilestone(mc);S.memeGallery.push(galleryEntry);S.memeTitle=memeMilestone(mc);if(mc===3||mc===5||mc===10)setTimeout(function(){toast("Meme gallery milestone: "+memeMilestone(mc)+" ("+mc+" memes)",3600);sfx("rareMeme");},600);}
+  floater("+" + fmt(pay) + " Cash", "#7dff8a"); sfx("gigSuccess"); sfx("energy"); sfx("cash", { coins: Math.max(1, Math.min(5, Math.round(pay))) }); sfx("receipt");
   toast("Receipt " + receipt.id + ": +" + fmt(pay) + " Cash, -" + receipt.energyCost + "% energy.");
   if (Math.random() < 0.35) changeRep(1);
   updateHUD();
@@ -1319,7 +1493,7 @@ function parcelRoute(gig) {
     setTimeout(function () {
       gig.parcelStops++; save();
       if (gig.parcelStops >= 3) { toast("All three parcels delivered. Collecting pay.", 2600); completeGig(gig, 1); }
-      else { toast("Parcel " + gig.parcelStops + " of 3 delivered.", 2400); parcelRoute(gig); }
+      else { sfx("parcel"); toast("Parcel " + gig.parcelStops + " of 3 delivered.", 2400); parcelRoute(gig); }
     }, 900);
   };
   card.appendChild(go);
@@ -1335,12 +1509,12 @@ function memeCaptionChoice(gig) {
  function render(template,caption){
   draft.template=template;draft.caption=caption;save();
   card.innerHTML="<h2>Create a meme</h2><p class='lede'>Choose the template, then match its caption. Wrong matches are free to retry.</p>";
-  choices.forEach((c,i)=>card.appendChild(actionBtn(c[2],"#ffb02e",(i===template?"Selected: ":"")+c[0],"Choose an illustration template.","",i===template,()=>render(i,-1))));
+  choices.forEach((c,i)=>card.appendChild(actionBtn(c[2],"#ffb02e",(i===template?"Selected: ":"")+c[0],"Choose an illustration template.","",i===template,()=>{sfx("shutter");render(i,-1);})));
   if(template>=0){var preview=document.createElement("div");preview.className="memePreview";preview.innerHTML="<span class='memeScene'>"+choices[template][2]+"</span><strong>"+(caption>=0?choices[caption][1]:"Choose a caption")+"</strong>";card.appendChild(preview);
     draft.order.forEach(i=>{var c=choices[i];card.appendChild(actionBtn("C","#1477d4",(i===caption?"Selected: ":"")+c[1],"Match your caption to the template.","",i===caption,()=>render(template,i)))});
     var submit=document.createElement("button");submit.className="bigBtn";submit.textContent="Submit meme";submit.disabled=caption<0;
-    submit.onclick=()=>{if(caption!==template){toast("That caption does not match. Try again; no energy used.");return;}if(S.energy<gig.cost||gig.done){toast("Not enough energy, or already paid.");return;}
-      closeModal();completeGig(gig,1,{day:S.day,jobId:gig.id,caption:choices[caption][1],template:choices[template][0],matched:true});};
+    submit.onclick=()=>{if(caption!==template){toast("That caption does not match. Try again; no energy used.");sfx("memeWrong");sfx("sad");return;}if(S.energy<gig.cost||gig.done){toast("Not enough energy, or already paid.");sfx("error");return;}
+      sfx("memeSuccess");closeModal();completeGig(gig,1,{day:S.day,jobId:gig.id,caption:choices[caption][1],template:choices[template][0],matched:true});};
     card.appendChild(submit);
   }
   var back=document.createElement("button");back.className="ghostBtn";back.textContent="Back";back.onclick=closeModal;card.appendChild(back);
@@ -1367,7 +1541,7 @@ function panelGigs(body) {
       gig.done ? "Done today. Board refreshes tomorrow." : locked ? "Needs reputation " + gig.repGate + ". " + gig.desc : (shady && shadyLocked()) ? "Locked today: Heat cooled you out of Shady Gigs." : gig.desc,
        '<span class="good">+' + fmt(gig.pay) + ' Cash</span>' + energyCost(gig.cost || 15),
       gig.done || locked || !!S.activeJob || (shady && shadyLocked()),
-      function () { S.activeJob = gig.id; toast("Accepted: " + gig.name + ". Take it to the appropriate destination."); save(); reopen("gigs"); });
+      function () { S.activeJob = gig.id; sfx("gigAccept"); toast("Accepted: " + gig.name + ". Take it to the appropriate destination."); save(); reopen("gigs"); });
     body.appendChild(btn);
   });
   if ((S.memeGallery||[]).length) {
@@ -1404,7 +1578,7 @@ function panelBank(body) {
       "Move it out of your wallet. Yield lands while you sleep.",
       energyCost(5), S.wallet < amt || S.energy < 5, function () {
         S.wallet = r2(S.wallet - amt); S.savings = r2(S.savings + amt);
-        spendEnergy(5); floater("Saved " + fmt(amt), "#7dff8a"); sfx("good");
+        spendEnergy(5); floater("Saved " + fmt(amt), "#7dff8a"); sfx("bankDeposit");
         toast("Saved " + fmt(amt) + " Cash. Future Yeti says thanks.");
         if (!afterAction()) reopen("bank");
       }));
@@ -1413,7 +1587,7 @@ function panelBank(body) {
     "Back to your wallet, ready to spend or trade. (" + fmt(S.savings) + " Cash)",
     energyCost(5), S.savings <= 0 || S.energy < 5, function () {
       var amt = S.savings; S.savings = 0; spendEnergy(5);
-      changeWallet(amt, "Withdrew " + fmt(amt) + " Cash");
+      sfx("bankWithdraw"); changeWallet(amt, "Withdrew " + fmt(amt) + " Cash");
       if (!afterAction()) reopen("bank");
     }));
   var lendAmt = r2(Math.min(2, Math.max(0.5, S.wallet * 0.3)));
@@ -1501,10 +1675,10 @@ function panelMarket(body) {
     body.appendChild(actionBtn("▲", "#0c9a44", "Buy " + fmt(amt) + " Cash of $YETI",
       "≈ " + fmt(amt / S.tokenPrice) + " tokens at today's price.",
       energyCost(10), tradingFrozen(S) || S.wallet < amt || S.energy < 10, function () {
-        if (tradingFrozen(S)) { toast("Trading Desk frozen today. No buys or sells.", 3000); return; }
+        if (tradingFrozen(S)) { toast("Trading Desk frozen today. No buys or sells.", 3000); sfx("tradeBlocked"); return; }
         S.wallet = r2(S.wallet - amt);
         S.tokenUnits = r2(S.tokenUnits + amt / S.tokenPrice);
-        S.stats.trades++; spendEnergy(10); sfx("coin");
+        S.stats.trades++; spendEnergy(10); sfx("marketBuy");
         floater("Bought $YETI", "#7dff8a");
         toast("Bought " + fmt(amt / S.tokenPrice) + " $YETI. Diamond paws.");
         updateHUD();
@@ -1515,9 +1689,9 @@ function panelMarket(body) {
   body.appendChild(actionBtn("▼", "#d63a4e", "Sell all $YETI",
     "Cash out " + fmt(S.tokenUnits) + " tokens for " + fmt(sellVal) + " Cash.",
     energyCost(10), tradingFrozen(S) || S.tokenUnits <= 0 || S.energy < 10, function () {
-      if (tradingFrozen(S)) { toast("Trading Desk frozen today. No buys or sells.", 3000); return; }
+      if (tradingFrozen(S)) { toast("Trading Desk frozen today. No buys or sells.", 3000); sfx("tradeBlocked"); return; }
       S.tokenUnits = 0; S.stats.trades++; spendEnergy(10);
-      changeWallet(sellVal, "Sold all $YETI for " + fmt(sellVal) + " Cash.");
+      sfx("marketSell"); changeWallet(sellVal, "Sold all $YETI for " + fmt(sellVal) + " Cash.");
       if (!afterAction()) reopen("market");
     }));
   var note = document.createElement("p"); note.className = "note";
@@ -1546,7 +1720,7 @@ function panelHangout(body) {
         S.wallet = r2(S.wallet - o.price);
         S.outfits.push(o.id); S.equipped.push(o.id);
         spendEnergy(5); refreshOutfitVisuals();
-        floater(o.name + "!", "#ff9ecb"); sfx("badge");
+        floater(o.name + "!", "#ff9ecb"); sfx("outfit");
         toast("Bought the " + o.name + ". Looking sharp, Yeti.");
         changeRep(o.rep);
         if (!afterAction()) reopen("hangout");
@@ -1563,7 +1737,7 @@ function panelHangout(body) {
         "Mo is saving for a hardware wallet. Smart Mo.",
         "Dana got airdropped something real for once."
       ];
-      toast(pick(tips), 3400); sfx("good");
+      toast(pick(tips), 3400); sfx("hangout");
       changeRep(4);
       if (Math.random() < 0.55) {
         var up = Math.random() < 0.5;
@@ -1580,16 +1754,16 @@ function panelHangout(body) {
     energyCost(15), workedToday || S.energy < 15, function () {
       if (!S.gym) S.gym = { sessions: 0, lastDay: 0, pumpedUntilDay: 0 };
       S.gym.sessions++; S.gym.lastDay = S.day; S.gym.pumpedUntilDay = S.day + 1;
-      spendEnergy(15); sfx("good"); addMoodlet("Pumped", 6, 1);
+      spendEnergy(15); sfx("gym"); sfx("pumped"); addMoodlet("Pumped", 6, 1);
       toast(gymLines[S.gym.sessions % gymLines.length] + " Level: " + gymLevel() + ".", 3400);
       if (!afterAction()) reopen("hangout");
     }));
   body.appendChild(actionBtn("⚽", "#0f766e", "Football lounge: watch the match",
     "Upstairs lounge, big screen, crew debate. +5 reputation, Hyped moodlet. No wagering.",
-    energyCost(10), S.energy < 10, function () { spendEnergy(10); S.stats.hangouts++; addMoodlet("Hyped",6,1); toast("Full time in the lounge. The crew argues about the lineup, nobody bets."); changeRep(5); if (!afterAction()) reopen("hangout"); }));
+    energyCost(10), S.energy < 10, function () { spendEnergy(10); S.stats.hangouts++; sfx("lounge"); addMoodlet("Hyped",6,1); toast("Full time in the lounge. The crew argues about the lineup, nobody bets."); changeRep(5); if (!afterAction()) reopen("hangout"); }));
   body.appendChild(actionBtn("🎲", "#b45309", "Games room: board game night",
     "Upstairs games room. Friendly rounds, no Cash stakes. +3 reputation.",
-    energyCost(10), S.energy < 10, function () { spendEnergy(10); S.stats.hangouts++; addMoodlet("Focused",4,1); toast("You win the last round by one point. Rematch tomorrow."); changeRep(3); if (!afterAction()) reopen("hangout"); }));
+    energyCost(10), S.energy < 10, function () { spendEnergy(10); S.stats.hangouts++; sfx("games"); addMoodlet("Focused",4,1); toast("You win the last round by one point. Rematch tomorrow."); changeRep(3); if (!afterAction()) reopen("hangout"); }));
   body.appendChild(actionBtn("☕", "#b97d00", "Buy the crew a round",
     "0.50 Cash of hot cocoa for everyone. +8 reputation, endless goodwill.",
     '<span class="bad">−0.50 Cash</span>' + energyCost(10),
@@ -1830,7 +2004,10 @@ function showEvent() {
           else { floater("−" + fmt(-out.sui) + " Cash", "#ff8a9a"); sfx("bad"); }
         }
         if (out.scam && out.sui < 0) S.stats.lostToScams = r2(S.stats.lostToScams - out.sui);
-        if (out.scamBeat) { S.stats.scamsBeat++; sfx("good"); }
+        if (out.scamBeat) { S.stats.scamsBeat++; sfx("storyGood"); }
+        else if (out.drained || out.scam) sfx("storyBad");
+        else sfx("storyGood");
+        sfx("storyChoice");
         if (out.energy) S.energy = clamp(S.energy + out.energy, 0, 100);
         if (out.heat) changeHeat(out.heat);
         if (out.mood) addMoodlet(out.mood, MOOD_DELTAS[out.mood] || 0, 2);
@@ -1858,9 +2035,10 @@ function showEvent() {
   var hint = document.createElement("p"); hint.className = "note"; hint.textContent = "Choose an outcome to continue. This story cannot be skipped.";
   card.appendChild(hint);
   $("modalScrim").classList.add("open");
-  sfx("pop");
+  sfx("phoneOpen");
+  if (ev0 && /scam|LOFI|whitelist|faucet|script/i.test(ev0.title + ev0.body)) sfx("scamPing");
 }
-function closeModal() { if ($("modalCard").dataset.locked) { toast("Finish this first: make a choice.", 2400); return; } $("modalCard").classList.remove("phoneCard"); $("modalScrim").classList.remove("open"); updateHUD(); }
+function closeModal() { if ($("modalCard").dataset.locked) { toast("Finish this first: make a choice.", 2400); return; } $("modalCard").classList.remove("phoneCard"); $("modalScrim").classList.remove("open"); sfx("close"); if (window.YetiAudio) YetiAudio.stopComputerHum(); updateHUD(); }
 
 /* ---------------- End of day / season ---------------- */
 function endDay() {
@@ -1883,7 +2061,7 @@ function endDay() {
     });
     return;
   }
-  sfx("sleep");
+  sfx("endDay"); sfx("sleep");
   var rows = [];
   // rent + food (savings auto-cover shortfall)
   var living = 0.4;
@@ -1957,6 +2135,7 @@ function endDay() {
     "Start day " + (wasDay + 1), function () {
       advanceToNextDay();
       closeModal();
+      sfx("wake");
       walkTo(0, 1.2, null);
       toast("Day " + S.day + ": 100% energy, " + S.weather + ". Make it count." + (S.eventPending ? " Burner Phone has a message." : ""), 3400);
     });
@@ -1978,7 +2157,7 @@ function showSummary(title, rows, btnText, fn) {
   var card = $("modalCard");
   card.innerHTML = "<h2>" + title + "</h2><div class='summaryRows'>" +
     rows.map(function (r) {
-      return "<div class='row'><span>" + r[0] + "</span><b class='" + (r[2] || "") + "'>" + r[1] + "</b></div>";
+      return "<div class='row pending'><span>" + r[0] + "</span><b class='" + (r[2] || "") + "'>" + r[1] + "</b></div>";
     }).join("") + "</div>";
   var btn = document.createElement("button");
   btn.className = "bigBtn pinkBtn"; btn.textContent = btnText;
@@ -1986,6 +2165,15 @@ function showSummary(title, rows, btnText, fn) {
   card.appendChild(btn);
   card.dataset.locked = "settlement";
   $("modalScrim").classList.add("open");
+  if (window.YetiAudio) YetiAudio.duck("settlement", 2400);
+  var rowEls = card.querySelectorAll(".summaryRows .row");
+  rowEls.forEach(function (row, i) {
+    setTimeout(function () {
+      row.classList.remove("pending");
+      sfx("settleTick", { row: i });
+      if (i === rowEls.length - 1) sfx(netWorth() >= 0 ? "settleGain" : "settleLoss");
+    }, reducedMotion ? 0 : i * 250);
+  });
 }
 function gradeFor(pts) {
   if (pts >= 1500) return ["S", "Town Legend. The whale asks YOU for tips now."];
@@ -2063,7 +2251,7 @@ function gameOver(finishedSeason) {
   });
   card.appendChild(share);
   $("modalScrim").classList.add("open");
-  sfx(finishedSeason ? "badge" : "bad");
+  sfx(finishedSeason ? "seasonWin" : "seasonLose");
 }
 
 /* ---------------- Help / start / boot ---------------- */
@@ -2071,8 +2259,18 @@ function showSettings(){
  var card=$("modalCard");card.innerHTML="<h2>Settings</h2><p class='lede'>Display, sound, and your local game.</p>";
  var prefs;try{prefs=JSON.parse(localStorage.getItem("yeti-display")||"{}")}catch(e){prefs={}}
  function item(title,detail,callback){card.appendChild(actionBtn("→","#103c40",title,detail,"",false,callback))}
- function persist(){localStorage.setItem("yeti-display",JSON.stringify(prefs));}
- item("Sound: "+(S.muted?"off":"on"),"Toggle game sounds",()=>{S.muted=!S.muted;updateHUD();showSettings()});
+ function persist(){var latest={};try{latest=JSON.parse(localStorage.getItem("yeti-display")||"{}")}catch(e){} prefs=Object.assign(latest, prefs); localStorage.setItem("yeti-display",JSON.stringify(prefs));}
+ item("Sound: "+(S.muted?"off":"on"),"Toggle game sounds",()=>{S.muted=!S.muted;if(window.YetiAudio)YetiAudio.setMuted(S.muted);updateHUD();showSettings()});
+ function slider(label, key){
+   var row=document.createElement("label"); row.className="audioSlider";
+   row.innerHTML="<span>"+label+"</span>";
+   var input=document.createElement("input"); input.type="range"; input.min="0"; input.max="100";
+   input.value=String((window.YetiAudio?YetiAudio.getPrefs()[key]:70));
+   input.setAttribute("aria-label", label+" volume");
+   input.addEventListener("input", function(){ if(window.YetiAudio){ YetiAudio.setBus(key, input.value); YetiAudio.sfx("slider"); } prefs[key]=+input.value; persist(); });
+   row.appendChild(input); card.appendChild(row);
+ }
+ slider("Music","music"); slider("Ambience","ambience"); slider("SFX","sfx");
  item("Graphics: "+(renderer.shadowMap.enabled?"high":"lite"),"Switch shadow rendering",()=>{renderer.shadowMap.enabled=!renderer.shadowMap.enabled;prefs.shadows=renderer.shadowMap.enabled;persist();showSettings()});
  item("Reduced motion: "+(reducedMotion?"on":"off"),"Reduce decorative animation",()=>{reducedMotion=!reducedMotion;prefs.motion=reducedMotion;persist();showSettings()});
  item("Camera: "+(window.__cameraZoom===.72?"close":window.__cameraZoom===1.26?"overview":"balanced"),"Cycle close, balanced and overview framing",()=>{window.__cameraZoom=window.__cameraZoom===.72?1:window.__cameraZoom===1.26?.72:1.26;prefs.camera=window.__cameraZoom;persist();resize();showSettings()});
@@ -2091,7 +2289,8 @@ function showHelp() {
     "<div class='row'><span><b>Shop + Hangout</b> - outfits &amp; crew, raise reputation</span><b>+rep</b></div>" +
     "<div class='row'><span><b>Home</b> - upgrades and your badges</span><b>flex</b></div>" +
     "</div>" +
-    "<p class='lede' style='color:#4a2a80'><b>One daily life event pops up after your first action each day</b> - a fake airdrop, an approval request, a friend in need. That's the game, not a glitch: choose well. Rent + food cost <b>0.40 Cash</b> a night. Score = net worth + reputation + badges + style. Go broke and it's back to the cave.</p>";
+    "<p class='lede' style='color:#4a2a80'><b>One daily life event pops up after your first action each day</b> - a fake airdrop, an approval request, a friend in need. That's the game, not a glitch: choose well. Rent + food cost <b>0.40 Cash</b> a night. Score = net worth + reputation + badges + style. Go broke and it's back to the cave.</p>" +
+    "<p class='note'>No sound? Check your silent switch. Music, ambience and SFX volumes live in Settings.</p>";
   var btn = document.createElement("button");
   btn.className = "bigBtn"; btn.textContent = "Got it - let's live";
   btn.addEventListener("click", closeModal);
@@ -2105,6 +2304,8 @@ function startGame(fresh) {
     S = freshState(); S.muted = muted;
     rollGigs();
   }
+  sfx("guest");
+  if (window.YetiAudio) { YetiAudio.setMuted(!!S.muted, false); YetiAudio.sfx("title"); }
   if (!S.gigs.length) rollGigs();
   playing = true;
   $("title").classList.add("hidden");
@@ -2115,7 +2316,8 @@ function startGame(fresh) {
   refreshOutfitVisuals();
   yeti.position.set(-8, 0, 0); facing = Math.PI / 4; walkTarget = null;
   updateHUD();
-  sfx("good");
+  sfx("wake");
+  if (fresh && S.day === 1 && camRig && !reducedMotion) { camRig.introActive = true; camRig.introT = 0; window.__cameraZoom = 1.26; resize(); }
   toast(fresh ? (S.startType === "airdrop" ? "Airdrop Baby! Start: 12.50 Cash, 100% energy. Tap the Gig Board!" : "Rekt Baby. Start: 7.50 Cash, 100% energy, but Pro in 2 gym sessions. Tap the Gig Board!") :
     "Welcome back - day " + S.day + ", " + S.energy + "% energy left.", 3600);
   refreshHomeVariant(); save();
@@ -2127,7 +2329,7 @@ function startGame(fresh) {
       if (!playing || !S.eventPending || S.phoneBuzzedDay === S.day) return;
       S.phoneBuzzedDay = S.day; save();
       if (navigator.vibrate) navigator.vibrate(120);
-      sfx("pop");
+      sfx("phone");
       toast("📱 Burner Phone buzzes. Tap the phone when ready.", 3600);
     }, 12000);
   }
@@ -2153,6 +2355,11 @@ function boot() {
     refreshOutfitVisuals();
   }
   updateHUD();
+  if (window.YetiAudio) {
+    var ap = YetiAudio.loadPrefs();
+    if (ap.muted) S.muted = true;
+    YetiAudio.setMuted(!!S.muted, false);
+  }
   $("playBtn").addEventListener("click", function () {
     if (saved && !S.over && S.day > 1 || saved && S.wallet !== 10) {
       if ($("playBtn").dataset.armed) { startGame(true); }
@@ -2184,7 +2391,7 @@ function boot() {
   });
   $("phoneBtn").addEventListener("click", function () {
     if (!playing || modalOpen()) return;
-    ensureAudio(); sfx("pop");
+    ensureAudio(); sfx("phoneOpen");
     if (S.eventPending) {
       S.eventPending = false; updateHUD();
       toast("Burner Phone buzzes.", 1200);
@@ -2194,11 +2401,17 @@ function boot() {
     }
   });
   $("endDayBtn").addEventListener("click", endDay);
-  $("helpBtn").textContent="⚙";$("helpBtn").setAttribute("aria-label","Settings");$("helpBtn").addEventListener("click", function () { ensureAudio(); showSettings(); });
+  $("helpBtn").textContent="⚙";$("helpBtn").setAttribute("aria-label","Settings");$("helpBtn").addEventListener("click", function () { ensureAudio(); sfx("settings"); showSettings(); });
   $("soundBtn").addEventListener("click", function () {
-    S.muted = !S.muted; updateHUD();
+    S.muted = !S.muted; if (window.YetiAudio) YetiAudio.setMuted(S.muted); updateHUD();
     toast(S.muted ? "Sound off" : "Sound on", 1200);
     if (!S.muted) sfx("pop");
+  });
+  document.addEventListener("pointerover", function (ev) {
+    if (ev.target && ev.target.closest && ev.target.closest("button")) sfx("hover");
+  });
+  document.addEventListener("focusin", function (ev) {
+    if (ev.target && ev.target.tagName === "BUTTON") sfx("hover");
   });
   $("panelScrim").addEventListener("click", function (ev) {
     if (ev.target === $("panelScrim")) closePanel();
