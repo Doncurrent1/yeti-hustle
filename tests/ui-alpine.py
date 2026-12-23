@@ -11,8 +11,10 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     for name in ("ui", "assets"):
         (root/name).symlink_to(Path(name).resolve(), target_is_directory=True)
     entry = root/"index.html"
-    entry.write_text(Path("index.html").read_text().replace(
-        "</body>", '<script src="ui/alpine.js"></script></body>'))
+    html = Path("index.html").read_text()
+    if 'src="ui/alpine.js"' not in html:
+        html = html.replace("</body>", '<script src="ui/alpine.js"></script></body>')
+    entry.write_text(html)
     browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM"),
                                 args=["--enable-unsafe-swiftshader"])
     page = browser.new_page(viewport={"width":1280,"height":800}, reduced_motion="reduce")

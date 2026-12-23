@@ -48,69 +48,11 @@
   }
 
   function alpineTown() {
-    const town = scene.children.find(group => group.isGroup && group.children[0]?.geometry?.parameters?.width === 21);
-    const palette = new Map([[0x4ecb5d,0xc3e2ee],[0x7a4a28,0x507594],[0x5d3820,0x294965],
-      [0xf2ead8,0x93b9ce],[0xa259e6,0x26677a],[0xf25ba4,0xdc6650]]);
-    town?.traverse(obj => {
-      const color = obj.material?.color;
-      if (color && palette.has(color.getHex())) color.setHex(palette.get(color.getHex()));
-    });
-    OUTLINE.opacity = .22;
-    // Snow caps and faceted ridges outside the playable island.
-    for (let i = -6; i <= 6; i++) {
-      const h = 6 + 2.7*Math.cos(i*4);
-      const x = i*3-13, z = -13-i*3;
-      scene.add(cone(6,h,i%2 ? 0xa2c4d9 : 0x89afcf,x,h/2-6,z,6),
-                cone(2.55,h*.42,0xf6fbff,x,h*.79-5.94,z,6));
-    }
-    for (const [x,z,h] of [[-9,-8,4],[-7,-9,3],[-9,4,3],[7,-9,4],[9,-8,2.6],[8,7,3],[-7,8,3.5],[6,9,2]]) {
-      scene.add(cone(.26,1.7,0x694e43,x,.7,z));
-      for (let j=0;j<2;j++) {
-        const r = h*(.3-j*.08), y = h*(.45+j*.23);
-        scene.add(cone(r,h*.54,0x1e6a66,x,y,z),cone(r*.78,h*.43,0xf2faff,x,y+h*.07,z));
-      }
-    }
-    // A separate depth pass keeps the animated rig and equipped items above roofs.
-    const front = new THREE.Scene();
-    const light = new THREE.DirectionalLight(0xfff6df,1.3);
-    light.position.set(5,10,8);
-    front.add(yeti, light, new THREE.HemisphereLight(0xebffff,0x587489,1.1));
-    yeti.scale.setScalar(1.13);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(1,1.09,36),new THREE.MeshBasicMaterial({color:0xffcf51}));
-    ring.rotation.x = -Math.PI/2;
-    front.add(ring);
-    // Clamp the projected player inside the clear area without moving any world targets.
-    const projected = new THREE.Vector3();
-    const chrome = {top:0,bottom:0};
-    const measure = new ResizeObserver(() => {
-      chrome.top = byId('hud').getBoundingClientRect().bottom;
-      chrome.bottom = byId('bottomBar').getBoundingClientRect().top;
-      document.documentElement.style.setProperty('--hud-bottom',chrome.top+'px');
-    });
-    for (const id of ['hud','bottomBar']) measure.observe(byId(id));
-    const render = renderer.render.bind(renderer);
-    renderer.render = (world, view) => {
-      if (world === scene && playing && chrome.bottom > chrome.top) {
-        view.updateMatrixWorld();
-        projected.copy(yeti.position).project(view);
-        const scale = innerHeight/(view.top-view.bottom);
-        const x = (1+projected.x)*innerWidth/2, y = (1-projected.y)*innerHeight/2;
-        const limit = 2*scale;
-        view.translateX((x-clamp(x,limit,innerWidth-limit))/scale);
-        view.translateY((clamp(y,chrome.top+5*scale,chrome.bottom-scale)-y)/scale);
-      }
-      render(world, view);
-      if (world !== scene) return;
-      ring.position.copy(yeti.position);
-      const clear = renderer.autoClear;
-      renderer.autoClear = false;
-      try { renderer.clearDepth(); render(front,view); }
-      finally { renderer.autoClear = clear; }
-    };
-    const sun = scene.children.find(o => o.isDirectionalLight);
-    return phase => {
-      sun.color.setHex({morning:0xfff3df,afternoon:0xffc087,night:0x82aaff}[phase]);
-      sun.intensity = phase === 'night' ? .43 : 1.25;
+    OUTLINE.opacity=0;
+    const sun=scene.children.find(o=>o.isDirectionalLight);
+    return phase=>{
+      sun.color.setHex({morning:0xfff1d5,afternoon:0xffc087,night:0x88aaff}[phase]);
+      sun.intensity=phase==='night'?.48:1.42;
     };
   }
 
