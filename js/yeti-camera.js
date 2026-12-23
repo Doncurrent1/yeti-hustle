@@ -115,6 +115,129 @@
     return { visible: true, x: cx, y: cy, angle: angle };
   }
 
+  // Allocate fixed-size, non-overlapping touch targets along the safe viewport perimeter.
+  // Stable IDs and nearest free slot selection prevent coincident corner targets.
+  function layoutDestinationChevrons(destinations, viewport, safe, opts) {
+    opts = opts || {};
+    var size = opts.size || 48, gap = opts.gap == null ? 8 : opts.gap;
+    var pad = size / 2 + 4, step = size + gap;
+    var left = pad, right = viewport.width - pad;
+    var top = (safe ? safe.top : 0) + pad;
+    var bottom = (safe ? safe.bottom : viewport.height) - pad;
+    var slots = [];
+    function axis(lo, hi) {
+      if (hi < lo) return [];
+      var count = Math.max(1, Math.floor((hi-lo)/step) + 1);
+      if (count === 1) return [(lo+hi)/2];
+      return Array.from({length: count}, function (_, i) { return lo+(hi-lo)*i/(count-1); });
+    }
+    axis(top,bottom).forEach(function(y) { slots.push({x:left,y:y},{x:right,y:y}); });
+    // Corners belong to the vertical edges so adjacent edge slots cannot overlap.
+    axis(left+step,right-step).forEach(function(x) { slots.push({x:x,y:top},{x:x,y:bottom}); });
+    var chosen = [];
+    var results = destinations.map(function(dest) {
+      var target = chevronForDestination(dest,viewport,safe,pad);
+      return {id:dest.id,visible:target.visible,x:target.x,y:target.y,angle:target.angle,dest:dest};
+    });
+    results.filter(function(v){return v.visible;}).sort(function(a,b){return String(a.id).localeCompare(String(b.id));}).forEach(function(v) {
+      var best = null, bestDist = Infinity;
+      slots.forEach(function(slot) {
+        if (chosen.some(function(other){return Math.abs(other.x-slot.x)<step-0.01 && Math.abs(other.y-slot.y)<step-0.01;})) return;
+        var d = (slot.x-v.x)*(slot.x-v.x) + (slot.y-v.y)*(slot.y-v.y);
+        if (d < bestDist) { bestDist=d; best=slot; }
+      });
+      if (!best) { v.visible=false; return; } // Never present an overlapping or untappable marker.
+      chosen.push(best); v.x=best.x; v.y=best.y;
+      v.angle=Math.atan2(v.dest.y-v.y,v.dest.x-v.x);
+    });
+    results.forEach(function(v){delete v.dest;});
+    return results;
+  }
+
+  function destinationIcon(id) {
+    var paths = {
+      home: '<path d="M3 10.5 12 3l9 7.5M5 9v12h5v-6h4v6h5V9"/>',
+      gigs: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M9 5V3h6v2M8 10h8M8 14h5"/>',
+      bank: '<path d="M3 9 12 4l9 5M3 10h18M5 12v6M9 12v6M15 12v6M19 12v6M3 20h18"/>',
+      market: '<path d="M3 10h18l-2-5H5l-2 5zM5 10v11h14V10M10 21v-6h4v6M3 10c0 2 4 2 4 0 0 2 5 2 5 0 0 2 5 2 5 0 0 2 4 2 4 0"/>',
+      hangout: '<path d="M7 7h10M5 9h14l-1 12H6L5 9zM9 9V6a3 3 0 0 1 6 0v3M9 14h6"/>'
+    };
+    return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(paths[id]||paths.home)+'</svg>';
+  }
+
+  // A group can contain shared/textured/transparent or multi-material meshes. Fade only
+  // private clones, retaining all original opacity values and restoring exact references.
+  function setOccluderOpacity(rec, opacity) {
+    opacity = clamp(opacity,0,1);
+    if (opacity >= .995) {
+      (rec._fadeMeshes||[]).forEach(function(m){m.mesh.material=m.original;m.clones.forEach(function(c){if(c && c !== m.original && c.dispose)c.dispose();});});
+      rec._fadeMeshes=null;
+      return;
+    }
+    if (!rec._fadeMeshes) {
+      rec._fadeMeshes=[];
+      rec.group.traverse(function(mesh){
+        if (!mesh.isMesh || !mesh.material) return;
+        var original=mesh.material, mats=Array.isArray(original)?original:[original];
+        if (mats.some(function(m){return !m||!m.clone;})) return;
+        var clones=mats.map(function(m){return m.clone();});
+        mesh.material=Array.isArray(original)?clones:clones[0];
+        rec._fadeMeshes.push({mesh:mesh,original:original,clones:clones,base:mats});
+      });
+    }
+    rec._fadeMeshes.forEach(function(m){m.clones.forEach(function(c,i){
+      var base=m.base[i], originalOpacity=base.opacity==null?1:base.opacity;
+      if(!c.transparent){c.transparent=true;c.needsUpdate=true;}
+      c.opacity=originalOpacity*opacity; c.depthWrite=false;
+    });});
+  }
+
+  // Test conservative canopy bounds on the finite camera-to-player segment. Forest
+  // batches retain GPU instancing; only the individual obstructing tree is split.
+  function occludedTreeIndices(origin,dest,positions) {
+    var dx=dest.x-origin.x,dy=dest.y-origin.y,dz=dest.z-origin.z;
+    var lengthSq=dx*dx+dy*dy+dz*dz;
+    if(lengthSq<.00001)return [];
+    var indices=[];
+    (positions||[]).forEach(function(p,i){
+      var ox=p.x-origin.x,oy=p.y-origin.y,oz=p.z-origin.z;
+      var t=(ox*dx+oy*dy+oz*dz)/lengthSq;
+      if(t<=0||t>=.985)return;
+      var sx=ox-dx*t,sy=oy-dy*t,sz=oz-dz*t;
+      var radius=p.r||.5;
+      if(sx*sx+sy*sy+sz*sz<radius*radius)indices.push(i);
+    });
+    return indices;
+  }
+
+  function setTreeOccluderOpacity(rec,opacity,batches,THREE) {
+    opacity=clamp(opacity,0,1);
+    if(opacity>=.995) {
+      (rec._treeParts||[]).forEach(function(p){
+        p.batch.setMatrixAt(rec.index,p.matrix);p.batch.instanceMatrix.needsUpdate=true;
+        p.batch.remove(p.ghost);p.ghost.material.dispose();
+      });
+      rec._treeParts=null;return;
+    }
+    if(!rec._treeParts) {
+      rec._treeParts=[];
+      (batches||[]).forEach(function(batch){
+        if(!batch||rec.index>=batch.count||!batch.material||Array.isArray(batch.material))return;
+        var matrix=new THREE.Matrix4();batch.getMatrixAt(rec.index,matrix);
+        var ghost=new THREE.Mesh(batch.geometry,batch.material.clone());
+        ghost.matrix.copy(matrix);ghost.matrixAutoUpdate=false;ghost.receiveShadow=batch.receiveShadow;
+        // The ghost is a child, so its local matrix is the original instance matrix.
+        batch.add(ghost);batch.setMatrixAt(rec.index,new THREE.Matrix4().makeScale(0,0,0));
+        batch.instanceMatrix.needsUpdate=true;
+        rec._treeParts.push({batch:batch,matrix:matrix,ghost:ghost});
+      });
+    }
+    rec._treeParts.forEach(function(p){
+      var m=p.ghost.material;if(!m.transparent){m.transparent=true;m.needsUpdate=true;}
+      m.opacity=(p.batch.material.opacity==null?1:p.batch.material.opacity)*opacity;m.depthWrite=false;
+    });
+  }
+
   function approachBias(yeti, loc, radiusPad) {
     if (!loc) return { active: false, zoom: 1, x: yeti.x, z: yeti.z };
     var dx = yeti.x - loc.door[0], dz = yeti.z - loc.door[1];
@@ -130,9 +253,24 @@
     };
   }
 
+  // Context changes only projection. The selected camera mode remains the baseline.
+  function contextualZoomTarget(opts) {
+    var portrait=!!opts.portrait,mode=opts.mode||1,room=opts.room||null;
+    var px=portrait?(mode<.9?53:mode>1.1?33:47):(mode<.9?74:mode>1.1?32:50);
+    if(room){px=portrait?(mode<.9?57:mode>1.1?42:53):(mode<.9?85:mode>1.1?46:70);
+      // The wider public rooms need slightly more context than the compact cabin.
+      if(room==='market')px*=.98;else if(room==='bank')px*=.97;else if(room==='hangout')px*=.94;
+    }
+    if(opts.reducedMotion||mode>1.1)return px; // Explicit overview stays broad; reduced motion has no automatic zoom.
+    // Travel pulls back smoothly; stationarity restores selected view. Use persistent intent at path waypoints.
+    if(opts.moving)px*=room?.87:.84;
+    else if(opts.approach&&!room)px*=Math.min(1.06,opts.approach.zoom||1);
+    else if(room&&opts.interacting)px*=1.04;
+    return px;
+  }
   function doorTiming(reducedMotion) {
     if (reducedMotion) return { fade: 0.12, hold: 0.04, total: 0.28 };
-    return { fade: 0.18, hold: 0.35, total: 0.53 };
+    return { fade: 0.18, hold: 0.12, total: 0.48 };
   }
 
   function createState() {
@@ -164,8 +302,8 @@
     var indoors = !!opts.indoors;
     var lead = { x: 0, z: 0 };
     if (!reduced && !indoors) lead = lookAhead(state.velX, state.velZ);
-    state.leadX = damp(state.leadX, lead.x, dt, LEAD_LAMBDA);
-    state.leadZ = damp(state.leadZ, lead.z, dt, LEAD_LAMBDA);
+    state.leadX = reduced || indoors ? 0 : damp(state.leadX, lead.x, dt, LEAD_LAMBDA);
+    state.leadZ = reduced || indoors ? 0 : damp(state.leadZ, lead.z, dt, LEAD_LAMBDA);
 
     var targetX = yetiX + state.leadX;
     var targetZ = yetiZ + state.leadZ;
@@ -212,8 +350,14 @@
     desiredYetiScreen: desiredYetiScreen,
     projectNdcToScreen: projectNdcToScreen,
     chevronForDestination: chevronForDestination,
+    layoutDestinationChevrons: layoutDestinationChevrons,
+    destinationIcon: destinationIcon,
+    setOccluderOpacity: setOccluderOpacity,
+    occludedTreeIndices: occludedTreeIndices,
+    setTreeOccluderOpacity: setTreeOccluderOpacity,
     approachBias: approachBias,
     doorTiming: doorTiming,
+    contextualZoomTarget: contextualZoomTarget,
     createState: createState,
     updateFollow: updateFollow
   };

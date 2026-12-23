@@ -160,3 +160,22 @@ body[data-room]:not([data-room=""]){background:radial-gradient(ellipse at 42% 40
 body[data-room]:not([data-room=""]) #bottomBar{visibility:hidden!important}body[data-room]:not([data-room=""]) #panelScrim.open{padding-bottom:12px}@media(max-width:767px){body[data-room]:not([data-room=""]) #panelScrim.open{padding-bottom:8px}#bottomBar{gap:5px}#navRow{padding:4px}#endDayBtn{min-height:38px;padding:6px 9px;font-size:12px}}
 
 #homeDock:not([hidden]){position:fixed;z-index:12;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:min(94%,560px);padding:7px;background:#153a3be8;border:1px solid #89a49c55;border-radius:18px}#homeDock button{border:0;background:#285b5c;color:#fff6e5;border-radius:12px;padding:10px 13px;font-weight:750;min-height:44px}#homeDock .primary{background:#ffb84c;color:#30271b;flex:1 0 52%}body[data-room]:not([data-room=""]) #homeDock:has(~#modalScrim.open){visibility:hidden}@media(max-width:767px){#homeDock:not([hidden]){bottom:9px;gap:4px;padding:6px}#homeDock button{font-size:12px;min-height:40px;padding:7px 10px}#homeDock .primary{flex-basis:100%}}
+
+/* Touch navigation: a stable 48px hit box; only the small direction glyph rotates. */
+#destChevrons .destChevron{width:48px;height:48px;margin:-24px 0 0 -24px;display:grid;place-items:center;padding:0;transform:none;touch-action:manipulation;color:var(--ink);background:var(--gold);border:2px solid #fff3cf;box-shadow:0 2px 5px #102c3960;cursor:pointer}
+#destChevrons .destChevron[hidden]{display:none!important}
+#destChevrons .destChevron .chevronIcon{display:grid;place-items:center;pointer-events:none;width:27px;height:27px;margin-top:-3px}
+#destChevrons .destChevron .chevronIcon svg{width:26px;height:26px}
+#destChevrons .destChevron .chevronArrow{position:absolute;right:3px;bottom:2px;font-size:11px;line-height:1;transform-origin:50% 50%;pointer-events:none}
+#modalCard.settingsCard{overflow-y:auto;overscroll-behavior:contain;max-height:88dvh;scroll-padding-top:60px}
+#modalCard .settingsHeader{position:sticky;top:-1px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:5;padding:0 0 8px;background:var(--snow);border-bottom:1px solid #d6e6dd;margin-bottom:10px}
+#modalCard .settingsHeader h2{margin:0;font-size:22px;line-height:1.2}
+#modalCard .settingsClose{flex:none;width:44px;height:44px;border:0;border-radius:13px;background:var(--pine);color:white;font-size:20px;font-weight:900;cursor:pointer}
+#modalCard .audioSlider{display:grid;grid-template-columns:minmax(70px,5.2em) minmax(0,1fr) 4ch;gap:10px;align-items:center;min-height:44px;margin:0 0 8px;color:var(--ink);font-size:14px;font-weight:800}
+#modalCard .audioSlider input{width:100%;min-width:0;margin:0;accent-color:#b97d00;cursor:pointer}
+#modalCard .audioSlider output{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;font-size:13px;min-width:0;color:var(--pine)}
+@media(max-width:390px){#modalCard .audioSlider{grid-template-columns:70px minmax(0,1fr) 4ch;gap:6px}}
+/* Manual in-game setting must take effect immediately, independent of OS preference. */
+body.reduced-motion #scene #alpineWeather,body.reduced-motion #endDayBtn.pulse,body.reduced-motion .card,body.reduced-motion .scrim.center .card{animation:none!important}
+body.reduced-motion #energyFill,body.reduced-motion .summaryRows .row{transition:none!important}
+body.reduced-motion #doorFade{transition-duration:.12s!important}

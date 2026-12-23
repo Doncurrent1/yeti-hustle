@@ -94,7 +94,11 @@
   var musicTimer = null;
   var musicStep = 0;
   var musicNext = 0;
-  var ambienceNodes = [];
+  var musicVoices = [];
+  var ambienceNodes = Object.create(null);
+  var resumePending = null;
+  var officialUrl = null;
+  var lifecycle = { unlocks: 0, loopStarts: 0, loopStops: 0, musicStarts: 0 };
   var weatherKind = "Snow";
   var indoors = false;
   var phase = "morning";
@@ -181,14 +185,20 @@
     var ambLp = audioCtx.createBiquadFilter();
     ambLp.type = "lowpass";
     ambLp.frequency.value = 5600;
+    // Environmental filtering/attenuation is independent of cue ducking.
+    var ambEnvironment = audioCtx.createGain();
+    ambEnvironment.gain.value = 1;
     ambHp.connect(ambLp);
-    ambLp.connect(ambience.gain);
+    ambLp.connect(ambEnvironment);
+    ambEnvironment.connect(ambience.gain);
 
     graph = {
       master: master, limiter: limiter, music: music, ambience: ambience, sfx: sfx, ui: ui,
-      musicIn: musicEq, ambIn: ambHp, ambLp: ambLp
+      musicIn: musicEq, ambIn: ambHp, ambLp: ambLp, ambEnvironment: ambEnvironment
     };
     applyBusGains(true);
+    applyDucks();
+    applyEnvironment();
     noiseBuf = makeNoise(audioCtx);
     return graph;
   }
@@ -201,6 +211,12 @@
     graph.ambience.gain.gain.setTargetAtTime(dbToGain(BUS_DB.ambience) * sliderToGain(prefs.ambience), t, fade);
     graph.sfx.gain.gain.setTargetAtTime(dbToGain(BUS_DB.sfx) * sliderToGain(prefs.sfx), t, fade);
     graph.master.gain.setTargetAtTime(muted ? 0 : 1, t, muted ? 0.03 : 0.05);
+  }
+
+  function applyEnvironment() {
+    if (!graph) return;
+    graph.ambLp.frequency.setTargetAtTime(indoors ? 800 : 5600, now(), 0.25);
+    graph.ambEnvironment.gain.setTargetAtTime(indoors ? dbToGain(-9) : 1, now(), 0.25);
   }
 
   function applyDucks() {
@@ -219,10 +235,13 @@
     applyDucks();
     clearTimeout(duck.timers && duck.timers[name]);
     duck.timers = duck.timers || {};
-    duck.timers[name] = setTimeout(function () {
-      delete activeDucks[name];
-      applyDucks();
-    }, holdMs || Math.round((spec.release + 0.2) * 1000));
+    if (holdMs === Infinity) return;
+    duck.timers[name] = setTimeout(function () { unduck(name); }, holdMs == null ? Math.round((spec.release + 0.2) * 1000) : holdMs);
+  }
+
+  function unduck(name) {
+    if (duck.timers) { clearTimeout(duck.timers[name]); delete duck.timers[name]; }
+    if (activeDucks[name]) { delete activeDucks[name]; applyDucks(); }
   }
 
   function stealVoice() {
@@ -371,7 +390,7 @@
     memeSuccess: function () { noiseBurst({ dur: 0.22, freq: 1400, vol: 0.04, bus: "ui", filter: "highpass" }); tone({ freq: 784, dur: 0.12, type: "sine", vol: 0.05, bus: "ui", delay: 0.18 }); tone({ freq: 1174, dur: 0.18, type: "sine", vol: 0.05, bus: "ui", delay: 0.28 }); },
     rareMeme: function () { chord([523, 659, 784, 1046], { dur: 0.7, vol: 0.08, bus: "ui" }); duck("badge", 900); },
     sleep: function () { duck("sleep", 2200); tone({ freq: 392, dur: 0.28, type: "sine", vol: 0.05, bus: "ui" }); tone({ freq: 330, dur: 0.32, type: "sine", vol: 0.05, bus: "ui", delay: 0.28 }); tone({ freq: 262, dur: 0.5, type: "sine", vol: 0.045, bus: "ui", delay: 0.58 }); noiseBurst({ dur: 0.3, freq: 500, vol: 0.025, delay: 0.2, filter: "lowpass" }); },
-    wake: function () { delete activeDucks.sleep; applyDucks(); tone({ freq: 523, dur: 0.2, type: "sine", vol: 0.05, bus: "ui" }); tone({ freq: 659, dur: 0.28, type: "sine", vol: 0.05, bus: "ui", delay: 0.16 }); noiseBurst({ dur: 0.35, freq: 700, vol: 0.02, delay: 0.1, filter: "lowpass" }); },
+    wake: function () { unduck("sleep"); tone({ freq: 523, dur: 0.2, type: "sine", vol: 0.05, bus: "ui" }); tone({ freq: 659, dur: 0.28, type: "sine", vol: 0.05, bus: "ui", delay: 0.16 }); noiseBurst({ dur: 0.35, freq: 700, vol: 0.02, delay: 0.1, filter: "lowpass" }); },
     gigBoard: function () { noiseBurst({ dur: 0.22, freq: 900, vol: 0.04, bus: "ui" }); },
     gigAccept: function () { noiseBurst({ dur: 0.1, freq: 280, vol: 0.06 }); tone({ freq: 659, dur: 0.16, type: "triangle", vol: 0.06, bus: "ui", delay: 0.08 }); },
     parcel: function () { noiseBurst({ dur: 0.1, freq: 500, vol: 0.04 }); tone({ freq: 740, dur: 0.08, type: "triangle", vol: 0.04, bus: "ui", delay: 0.08 }); },
@@ -451,7 +470,7 @@
     else { noiseBurst({ dur: 0.12, freq: 320, vol: 0.04 }); tone({ freq: 180, dur: 0.28, type: "triangle", vol: 0.035, slide: 140 }); }
   }
 
-  function startLoopNoise(opts) {
+  function startLoopNoise(key, opts) {
     if (!audioCtx || !graph || !noiseBuf) return null;
     var src = audioCtx.createBufferSource();
     src.buffer = noiseBuf; src.loop = true;
@@ -463,33 +482,41 @@
     g.gain.value = 0;
     src.connect(f); f.connect(g); g.connect(graph.ambIn);
     src.start();
+    lifecycle.loopStarts++;
     g.gain.setTargetAtTime(opts.vol || 0.04, now(), 0.4);
-    var node = { src: src, gain: g, filter: f, stop: function () { try { src.stop(); } catch (e) {} } };
-    ambienceNodes.push(node);
-    return node;
+    src.onended = function () {
+      try { src.disconnect(); f.disconnect(); g.disconnect(); } catch (e) {}
+    };
+    ambienceNodes[key] = { src: src, gain: g };
+    return ambienceNodes[key];
   }
 
-  function stopAmbience() {
-    ambienceNodes.forEach(function (n) { try { n.gain.gain.setTargetAtTime(0, now(), 0.15); n.src.stop(now() + 0.4); } catch (e) {} });
-    ambienceNodes = [];
+  function stopLoop(key) {
+    var n = ambienceNodes[key];
+    if (!n) return;
+    delete ambienceNodes[key];
+    lifecycle.loopStops++;
+    try { n.gain.gain.setTargetAtTime(0, now(), 0.1); n.src.stop(now() + 0.35); } catch (e) {}
   }
 
+  function stopAmbience() { Object.keys(ambienceNodes).forEach(stopLoop); }
+
+  // Reconcile layers by identity; HUD refreshes and unchanged states allocate nothing.
   function startAmbience() {
-    if (!audioCtx || !graph || !playingWorld) return;
-    stopAmbience();
-    startLoopNoise({ freq: 380, vol: 0.045, filter: "bandpass", q: 0.5 });
-    startLoopNoise({ freq: 720, vol: 0.02, filter: "highpass", q: 0.4 });
+    if (!audioCtx || !graph || !playingWorld || muted || !unlocked) return;
+    var desired = {
+      wind: { freq: 380, vol: 0.045, filter: "bandpass", q: 0.5 },
+      air: { freq: 720, vol: 0.02, filter: "highpass", q: 0.4 }
+    };
     if (!indoors) {
-      if (weatherKind === "Rain") startLoopNoise({ freq: 1800, vol: 0.05, filter: "highpass", q: 0.3 });
-      else if (weatherKind === "Snow") startLoopNoise({ freq: 2400, vol: 0.018, filter: "highpass", q: 0.4 });
-      else if (weatherKind === "Freezing") startLoopNoise({ freq: 1400, vol: 0.03, filter: "bandpass", q: 1.2 });
-      if (phase === "morning") startLoopNoise({ freq: 3200, vol: 0.012, filter: "bandpass", q: 2 });
-      if (phase === "night") startLoopNoise({ freq: 260, vol: 0.02, filter: "lowpass", q: 0.7 });
-    } else {
-      startLoopNoise({ freq: 500, vol: 0.015, filter: "lowpass", q: 0.5 });
-    }
-    if (graph.ambLp) graph.ambLp.frequency.setTargetAtTime(indoors ? 800 : 5600, now(), 0.25);
-    if (graph.ambience.gain) graph.ambience.duck.gain.setTargetAtTime(indoors ? dbToGain(-9) : 1, now(), 0.25);
+      if (weatherKind === "Rain") desired.rain = { freq: 1800, vol: 0.05, filter: "highpass", q: 0.3 };
+      else if (weatherKind === "Snow") desired.snow = { freq: 2400, vol: 0.018, filter: "highpass", q: 0.4 };
+      else if (weatherKind === "Freezing") desired.freezing = { freq: 1400, vol: 0.03, filter: "bandpass", q: 1.2 };
+      if (phase === "morning") desired.morning = { freq: 3200, vol: 0.012, filter: "bandpass", q: 2 };
+      if (phase === "night") desired.night = { freq: 260, vol: 0.02, filter: "lowpass", q: 0.7 };
+    } else desired.room = { freq: 500, vol: 0.015, filter: "lowpass", q: 0.5 };
+    Object.keys(ambienceNodes).forEach(function (key) { if (!desired[key]) stopLoop(key); });
+    Object.keys(desired).forEach(function (key) { if (!ambienceNodes[key]) startLoopNoise(key, desired[key]); });
   }
 
   function startComputerHum() {
@@ -522,11 +549,16 @@
   }
 
   function scheduleMusic() {
-    if (!audioCtx || !graph || muted || !unlocked) return;
+    if (!audioCtx || !graph || muted || !unlocked || !playingWorld || audioCtx.state !== "running" || isHidden()) return;
     var cfg = root.YETI_AUDIO_CONFIG || {};
     if (cfg.officialTrackUrl) return;
     var bpm = cfg.bpm || 82;
     var stepDur = 60 / bpm / 2;
+    // After a suspended/throttled tab, skip missed beats instead of playing a backlog.
+    if (musicNext < now() - stepDur) {
+      var missed = Math.floor((now() - musicNext) / stepDur) + 1;
+      musicStep += missed; musicNext += missed * stepDur;
+    }
     while (musicNext < now() + 0.18) {
       var bar = Math.floor(musicStep / 8) % 4;
       var step = musicStep % 8;
@@ -551,19 +583,27 @@
     }
   }
 
+  function trackMusicVoice(node) {
+    musicVoices.push(node);
+    node.onended = function () {
+      musicVoices = musicVoices.filter(function (n) { return n !== node; });
+      try { node.disconnect(); } catch (e) {}
+    };
+  }
+
   function drumHit(t, freq, vol, dur) {
     var o = audioCtx.createOscillator();
     o.type = "sine"; o.frequency.setValueAtTime(freq * 1.6, t); o.frequency.exponentialRampToValueAtTime(freq, t + 0.08);
     var g = audioCtx.createGain();
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(graph.musicIn); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(g); g.connect(graph.musicIn); trackMusicVoice(o); o.start(t); o.stop(t + dur + 0.02);
   }
   function noiseAt(t, freq, vol, dur) {
     var src = audioCtx.createBufferSource(); src.buffer = noiseBuf;
     var f = audioCtx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = freq;
     var g = audioCtx.createGain();
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(f); f.connect(g); g.connect(graph.musicIn); src.start(t); src.stop(t + dur + 0.02);
+    src.connect(f); f.connect(g); g.connect(graph.musicIn); trackMusicVoice(src); src.start(t); src.stop(t + dur + 0.02);
   }
   function keyNote(t, freq, vol, dur) {
     var o = audioCtx.createOscillator(); o.type = "triangle"; o.frequency.value = freq;
@@ -573,7 +613,7 @@
     g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); o2.connect(g); g.connect(graph.musicIn);
-    o.start(t); o2.start(t); o.stop(t + dur + 0.02); o2.stop(t + dur + 0.02);
+    trackMusicVoice(o); trackMusicVoice(o2); o.start(t); o2.start(t); o.stop(t + dur + 0.02); o2.stop(t + dur + 0.02);
   }
   function bassNote(t, freq, vol, dur) {
     var o = audioCtx.createOscillator(); o.type = "sine"; o.frequency.value = freq;
@@ -584,70 +624,97 @@
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     var hg = audioCtx.createGain(); hg.gain.value = 0.35;
     o.connect(g); h.connect(hg); hg.connect(g); g.connect(graph.musicIn);
-    o.start(t); h.start(t); o.stop(t + dur + 0.02); h.stop(t + dur + 0.02);
+    trackMusicVoice(o); trackMusicVoice(h); o.start(t); h.start(t); o.stop(t + dur + 0.02); h.stop(t + dur + 0.02);
   }
 
   function startOfficialTrack(url) {
-    if (!url || !audioCtx || !graph) return;
+    if (!url || !audioCtx || !graph || (officialEl && officialUrl === url)) return;
     stopOfficialTrack();
-    officialEl = new Audio(url);
-    officialEl.loop = true;
-    officialEl.crossOrigin = "anonymous";
     try {
+      officialEl = new root.Audio(url);
+      officialUrl = url;
+      officialEl.loop = true;
+      officialEl.crossOrigin = "anonymous";
       officialSrc = audioCtx.createMediaElementSource(officialEl);
       officialSrc.connect(graph.musicIn);
       officialEl.play().catch(function () {});
-    } catch (e) {}
+    } catch (e) { stopOfficialTrack(); }
   }
   function stopOfficialTrack() {
     if (officialEl) { try { officialEl.pause(); } catch (e) {} }
-    officialEl = null; officialSrc = null;
+    if (officialSrc) { try { officialSrc.disconnect(); } catch (e) {} }
+    officialEl = null; officialSrc = null; officialUrl = null;
   }
 
   function startMusic() {
     var cfg = root.YETI_AUDIO_CONFIG || {};
-    if (cfg.officialTrackUrl) { startOfficialTrack(cfg.officialTrackUrl); return; }
+    if (cfg.officialTrackUrl) {
+      if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+      startOfficialTrack(cfg.officialTrackUrl); return;
+    }
+    if (officialEl) stopOfficialTrack();
     if (musicTimer) return;
+    lifecycle.musicStarts++;
     musicNext = now() + 0.05;
     musicTimer = setInterval(scheduleMusic, 40);
   }
   function stopMusic() {
     if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+    musicVoices.splice(0).forEach(function (node) { try { node.stop(); } catch (e) {} });
     stopOfficialTrack();
   }
 
+  function isHidden() { return typeof document !== "undefined" && document.hidden; }
+  function reconcilePlayback() {
+    if (!unlocked || !audioCtx || !graph) return;
+    if (muted || !playingWorld) { stopMusic(); stopAmbience(); stopComputerHum(); return; }
+    if (isHidden() || audioCtx.state !== "running") return;
+    startMusic(); startAmbience();
+  }
+
+  // Only one initialization/priming source. Later gestures can retry a suspended
+  // context (e.g. Safari touchend) without rebuilding buses or restarting layers.
+  function resumeAudio(fromGesture) {
+    if (!unlocked || !audioCtx || isHidden()) return;
+    if (audioCtx.state === "running") { reconcilePlayback(); return; }
+    if (resumePending && !fromGesture) return;
+    try {
+      var pending = Promise.resolve(audioCtx.resume());
+      resumePending = pending;
+      pending.then(function () {
+        if (resumePending === pending) resumePending = null;
+        if (isHidden()) { audioCtx.suspend().catch(function () {}); return; }
+        reconcilePlayback();
+      }).catch(function () { if (resumePending === pending) resumePending = null; });
+    } catch (e) {}
+  }
   function unlock() {
+    if (isHidden()) return false;
     if (!audioCtx) {
       try { audioCtx = new (root.AudioContext || root.webkitAudioContext)(); } catch (e) { return false; }
     }
     ensureGraph();
-    var resume = audioCtx.state !== "running" ? audioCtx.resume() : Promise.resolve();
-    try {
-      var buf = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
-      var src = audioCtx.createBufferSource();
-      src.buffer = buf; src.connect(audioCtx.destination); src.start(0);
-    } catch (e) {}
-    unlocked = true;
-    resume.then(function () {
-      applyBusGains(true);
-      if (playingWorld && !muted) { startMusic(); startAmbience(); }
-    }).catch(function () {});
-    pushLog({ name: "unlock", bus: "master", time: now(), state: audioCtx.state });
+    if (!unlocked) {
+      unlocked = true;
+      lifecycle.unlocks++;
+      try {
+        var buf = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+        var src = audioCtx.createBufferSource();
+        src.buffer = buf; src.connect(audioCtx.destination); src.start(0);
+        src.onended = function () { try { src.disconnect(); } catch (e) {} };
+      } catch (e) {}
+      pushLog({ name: "unlock", bus: "master", time: now(), state: audioCtx.state });
+    }
+    resumeAudio(true);
     return true;
   }
-
-  function ensureAudio() {
-    if (!unlocked) return;
-    if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) {
-      audioCtx.resume().catch(function () {});
-    }
-  }
+  function ensureAudio() { resumeAudio(false); }
 
   function sfx(name, opts) {
     opts = opts || {};
     var cue = CUE_ALIAS[name] || name;
     if (name === "step" && opts.surface) cue = { snow: "stepSnow", stone: "stepStone", wood: "stepWood", slush: "stepSlush", ice: "stepIce" }[opts.surface] || "stepSnow";
-    if (!unlocked) return;
+    if (!unlocked || isHidden()) return;
     ensureAudio();
     if (!audioCtx || !graph || muted) {
       pushLog({ name: cue, bus: "sfx", time: now(), muted: true });
@@ -660,40 +727,42 @@
   }
 
   function setMuted(value, persist) {
-    muted = !!value;
-    if (persist !== false) saveAudioPrefs({ muted: muted });
+    var next = !!value, changed = next !== muted;
+    muted = next; prefs.muted = next;
+    if (persist !== false) saveAudioPrefs({ muted: next });
+    if (!changed) return;
     applyBusGains(false);
-    if (muted) { stopMusic(); stopAmbience(); stopComputerHum(); }
-    else if (playingWorld && unlocked) { startMusic(); startAmbience(); }
+    reconcilePlayback();
   }
 
   function setBus(name, value) {
-    prefs[name] = clamp(+value, 0, 100);
-    saveAudioPrefs(prefs);
+    if (["music", "ambience", "sfx"].indexOf(name) < 0 || !Number.isFinite(+value)) return;
+    var next = clamp(+value, 0, 100);
+    if (prefs[name] === next) return;
+    prefs[name] = next;
+    var partial = {}; partial[name] = next;
+    saveAudioPrefs(partial);
     applyBusGains(false);
   }
 
   function setWorld(state) {
     state = state || {};
-    var changed = false;
+    var changed = false, environmentChanged = false;
     if (state.weather && state.weather !== weatherKind) { weatherKind = state.weather; changed = true; }
     if (state.phase && state.phase !== phase) { phase = state.phase; changed = true; }
-    if (state.indoors != null && !!state.indoors !== indoors) { indoors = !!state.indoors; changed = true; }
-    if (state.playing != null) playingWorld = !!state.playing;
-    if (changed && unlocked && playingWorld && !muted) startAmbience();
-    if (playingWorld && unlocked && !muted) startMusic();
-    if (!playingWorld) { stopAmbience(); }
+    if (state.indoors != null && !!state.indoors !== indoors) { indoors = !!state.indoors; changed = true; environmentChanged = true; }
+    if (state.playing != null && !!state.playing !== playingWorld) { playingWorld = !!state.playing; changed = true; }
+    if (environmentChanged) applyEnvironment();
+    if (changed) reconcilePlayback();
   }
 
-  function setIndoors(value) {
-    setWorld({ indoors: value });
-  }
+  function setIndoors(value) { setWorld({ indoors: value }); }
 
   function onVisibility() {
-    if (!audioCtx) return;
-    if (document.hidden) {
-      audioCtx.suspend().catch(function () {});
-    }
+    if (!audioCtx || !unlocked) return;
+    if (isHidden()) {
+      audioCtx.suspend().then(function () { if (!isHidden()) resumeAudio(true); }).catch(function () {});
+    } else resumeAudio(true);
   }
 
   function meterPeak() {
@@ -744,6 +813,8 @@
     setWorld: setWorld,
     setIndoors: setIndoors,
     duck: duck,
+    unduck: unduck,
+    lifecycle: function () { return Object.assign({}, lifecycle, { activeLoops: Object.keys(ambienceNodes), musicScheduled: !!musicTimer }); },
     tick: tick,
     stopComputerHum: stopComputerHum,
     getPrefs: function () { return prefs; },
