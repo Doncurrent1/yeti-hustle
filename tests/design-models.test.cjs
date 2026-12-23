@@ -23,7 +23,7 @@ const town=ctx.window.__alpineTown;
 assert(town.visible);
 assert.equal(ctx.window.__homeModels.length,3);
 for(let i=0;i<3;i++)assert(ctx.window.__homeModels[i].children.length>10);
-assert.equal(ctx.terrainHeight(-12,-3),1.85);assert.equal(ctx.terrainHeight(-2,-15),2.5);assert.equal(ctx.terrainHeight(3,4),0);assert(ctx.terrainHeight(-7,-3)>0&&ctx.terrainHeight(-7,-3)<1.85);assert(ctx.groundMesh.geometry.attributes.position.count>1000);
+assert.equal(ctx.terrainHeight(-12,-3),1.85);assert.equal(ctx.terrainHeight(-2,-15),2.5);assert.equal(ctx.terrainHeight(3,4),0);assert(ctx.terrainHeight(-7,-3)>0&&ctx.terrainHeight(-7,-3)<1.85);assert(ctx.groundMesh.geometry.attributes.position.count>1000);assert(ctx.waterFlow.length>=50);assert(ctx.bridgeSurfaces.length>=1);assert(ctx.yetiParts.eyes.length===2);assert(ctx.yetiParts.mask.geometry.type==='ExtrudeGeometry');
 const before=hero.position.clone();
 for(const room of ['home','bank','market','hangout']){
  vm.runInContext('enterRoom('+JSON.stringify(room)+')',ctx);
