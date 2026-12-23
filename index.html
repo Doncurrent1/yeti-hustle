@@ -273,7 +273,7 @@
   <button class="iconBtn" id="helpBtn" aria-label="How to play">?</button>
 </div>
 
-<div id="labels"></div>
+<div id="labels"></div><div id="homeDock" hidden aria-label="Home interactions"></div>
 <div id="toast" role="status"></div>
 <div id="floaters"></div>
 
@@ -466,7 +466,12 @@ function sfx(name) {
 var scene, camera, renderer, clock;
 var yeti, yetiParts = {}, flame, flameSparkles, coins = [], clouds = [], npcs = [], lampGlows = [];
 var walkTarget = null, onArrive = null, walkTimer = 0, facing = Math.PI / 4, walkPhase = 0, stepTimer = 0;
-var camTarget = null;
+var camTarget = null, groundMesh=null, routeQueue=[];
+// Raised snowy terraces taper continuously into the valley so walking never floats.
+function terrainHeight(x,z){
+  function terrace(cx,cz,h,flat,edge){var r=Math.hypot(x-cx,z-cz),t=Math.max(0,Math.min(1,(edge-r)/(edge-flat)));return h*t*t*(3-2*t);}
+  return Math.max(terrace(-12,-3,1.85,3.6,6.8),terrace(-2,-15,2.5,3.7,7.2));
+}
 var LOCATIONS = [
  {id:"home",name:"Home",color:"#f6b649",pos:[-12,-3],door:[-9.5,-1.1],r:3.0,labelY:5.6},
  {id:"gigs",name:"Gig Board",color:"#ffb02e",pos:[-1,12],door:[-.2,9.6],r:2.1,labelY:3.9},
@@ -647,7 +652,13 @@ function buildTown() {
   function block(g,w,h,d,c,x,y,z,em){var o=box(w,h,d,c,x,y,z,{noOutline:true,emissive:em?c:0,emissiveIntensity:em||0});g.add(o);return o}
   function tr(x,z){return x*Math.sin(0.61)+z*.05}
   // Large continuous snowy terrain, with faceted variation and a flowing blue valley.
-  block(town,48,.50,48,snow,0,-.25,0);
+  block(town,48,.50,48,0x929cb2,0,-.29,0);
+  var geo=new THREE.PlaneGeometry(48,48,96,96);geo.rotateX(-Math.PI/2);
+  var pos=geo.attributes.position, colors=[];
+  for(var gidx=0;gidx<pos.count;gidx++){var x=pos.getX(gidx),z=pos.getZ(gidx),height=terrainHeight(x,z);pos.setY(gidx,height);var c=new THREE.Color(height>.55?0xd8e3ef:0xe7edf7);c.multiplyScalar(.96+.04*Math.sin(x*2.1+z*3.6));colors.push(c.r,c.g,c.b);}
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();groundMesh=new THREE.Mesh(geo,mat(0xffffff,{vertexColors:true,flatShading:true}));groundMesh.receiveShadow=true;town.add(groundMesh);
+  // Stone retaining terraces and snowy rock outcrops with traversable graded approaches.
+  [[-12,-3,1.85,3.6],[-2,-15,2.5,3.7]].forEach(function(t){for(var k=0;k<30;k++){var a=k/30*Math.PI*2;var x=t[0]+Math.cos(a)*t[3],z=t[1]+Math.sin(a)*t[3];if(Math.sin(a)>.25&&Math.cos(a)>-.15)continue;facet(town,0x9da7b9,x,terrainHeight(x,z)-.2,z,.46,.44,.46,0);}});
   var hillSeed=1234;
   function seeded(){hillSeed=(Math.imul(hillSeed,1664525)+1013904223)>>>0;return hillSeed/4294967296}
   for(var i=0;i<42;i++){
@@ -662,16 +673,16 @@ function buildTown() {
   function ribbon(points,width,c,y) {
     var curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],y,p[1])));
     var verts=[],idx=[];
-    for(var i=0;i<=96;i++){var v=curve.getPoint(i/96),d=curve.getTangent(i/96);verts.push(v.x-d.z*width/2,y,v.z+d.x*width/2,v.x+d.z*width/2,y,v.z-d.x*width/2);if(i){var k=i*2;idx.push(k-2,k-1,k,k-1,k+1,k)}}
+    for(var i=0;i<=96;i++){var v=curve.getPoint(i/96),d=curve.getTangent(i/96);var ax=v.x-d.z*width/2,az=v.z+d.x*width/2,bx=v.x+d.z*width/2,bz=v.z-d.x*width/2;verts.push(ax,terrainHeight(ax,az)+y,az,bx,terrainHeight(bx,bz)+y,bz);if(i){var k=i*2;idx.push(k-2,k-1,k,k-1,k+1,k)}}
     var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals();
     var mesh=new THREE.Mesh(geo,mat(c,{side:THREE.DoubleSide,roughness:.82}));mesh.receiveShadow=true;town.add(mesh);return mesh;
   }
   var riverPoints=[[-20,-25],[-15,-15],[-9,-9],[-6,1],[-10,10],[-6,24]];ribbon(riverPoints,1.9,0x51b9db,.025);
   ribbon([[-20,-25],[-15,-15],[-9,-9],[-6,1],[-10,10],[-6,24]],.22,0xb4ecf4,.039);
-  var hub=[3,4], trails=[]; LOCATIONS.forEach(function(loc,i){var path=[hub,[hub[0]+(loc.door[0]-hub[0])*.43+(i%2?1:-1),hub[1]+(loc.door[1]-hub[1])*.48],loc.door];trails.push(path);ribbon(path,1.23,0xe1c2a4,.037);});
+  var hub=[3,4], trails=[]; LOCATIONS.forEach(function(loc,i){var path=[hub,[hub[0]+(loc.door[0]-hub[0])*.43+(i%2?1:-1),hub[1]+(loc.door[1]-hub[1])*.48],loc.door];trails.push(path);ribbon(path,1.23,0xe1c2a4,.10);});
   var lake=new THREE.Mesh(new THREE.CircleGeometry(3.7,30),mat(0x69b9df,{roughness:.22,side:THREE.DoubleSide}));lake.rotation.x=-Math.PI/2;lake.position.set(12,.045,-7);lake.scale.y=.75;town.add(lake);
   for(i=0;i<10;i++)block(town,.04,.01,2.4,0xabdbeb,10+seeded()*4,.058,-8+seeded()*2).rotation.y=seeded()*3;
-  function bridge(x,z,angle){var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=angle||0;town.add(g);for(var j=0;j<12;j++)block(g,.31,.24,1.6,wood,-1.7+j*.31,.26,0);[-.8,.8].forEach(function(zz){for(var j=-1;j<=1;j++)block(g,.13,.72,.13,dark,j*1.6,.57,zz);block(g,3.65,.13,.13,wood,0,.86,zz)});}
+  function bridge(x,z,angle){var g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);g.rotation.y=angle||0;town.add(g);for(var j=0;j<12;j++)block(g,.31,.24,1.6,wood,-1.7+j*.31,.26,0);[-.8,.8].forEach(function(zz){for(var j=-1;j<=1;j++)block(g,.13,.72,.13,dark,j*1.6,.57,zz);block(g,3.65,.13,.13,wood,0,.86,zz)});}
   var waterCurve=new THREE.CatmullRomCurve3(riverPoints.map(p=>new THREE.Vector3(p[0],0,p[1])));var crossings=[];
   trails.forEach(path=>{
     var pathCurve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(p[0],0,p[1])));
@@ -696,14 +707,14 @@ function buildTown() {
     if(kind===2){windowpane(g,0,3.03,d/2+.08,1.55,.88);block(g,w*.9,.22,.93,wood,0,2.38,d/2+.36);}
     return g;
   }
-  var home=new THREE.Group();home.position.set(-12,0,-3);home.rotation.y=.79;town.add(home);window.__homeGroup=home;window.__homeModels=[0,1,2].map(cabin);window.__homeModels.forEach((m,i)=>{m.visible=i===0;home.add(m)});
+  var home=new THREE.Group();home.position.set(-12,terrainHeight(-12,-3),-3);home.rotation.y=.79;town.add(home);window.__homeGroup=home;window.__homeModels=[0,1,2].map(cabin);window.__homeModels.forEach((m,i)=>{m.visible=i===0;home.add(m)});
   // Wooden notice board with shelter and pinned jobs.
   var gigs=new THREE.Group();gigs.position.set(-1,0,12);gigs.rotation.y=.78;town.add(gigs);
   [-1.6,1.6].forEach(x=>block(gigs,.24,2.8,.24,dark,x,1.4,0));block(gigs,3.35,1.88,.26,wood,0,1.75,0);gable(gigs,3.7,.84,2.76,.65);
   for(i=0;i<3;i++){block(gigs,.8,1.15,.07,0xffe9c6,-1.05+i*1.05,1.78,.18);for(var j=0;j<3;j++)block(gigs,.55,.04,.045,0x8a6d54,-1.05+i*1.05,1.98-j*.22,.23)}
   var label=signPlane("GIG BOARD","#563222","#fff0ce",2.4,.51);label.position.set(0,2.78,.48);gigs.add(label);
   // Stone and timber Alpine Reserve with columned vestibule, gold medallion.
-  var bank=new THREE.Group();bank.position.set(-2,0,-15);bank.rotation.y=.65;town.add(bank);
+  var bank=new THREE.Group();bank.position.set(-2,terrainHeight(-2,-15),-15);bank.rotation.y=.65;town.add(bank);
   block(bank,4.8,.55,3.8,stone,0,.275,0);block(bank,4.35,2.7,3.2,0xd8c8b9,0,1.9,0);gable(bank,4.75,3.7,3.25,1.35);
   [-1.68,-.62,.62,1.68].forEach(x=>{block(bank,.42,.22,.45,0xe7e1e7,x,.66,1.87);var col=new THREE.Mesh(new THREE.CylinderGeometry(.18,.22,2.45,10),mat(0xded6db));col.position.set(x,1.95,1.87);bank.add(col);block(bank,.46,.20,.48,0xede7eb,x,3.19,1.87)});
   windowpane(bank,-1.3,1.87,1.62,.7,.91);windowpane(bank,1.3,1.87,1.62,.7,.91);block(bank,.8,1.7,.12,0x8b642c,0,1.45,1.64);
@@ -725,24 +736,35 @@ function buildTown() {
   // Snow-laden pines and faceted boulders distributed outside destination footprints.
   var forest=[];
   for(i=0;i<215;i++){var x=(seeded()-.5)*42,z=(seeded()-.5)*42;if(LOCATIONS.some(l=>Math.hypot(l.pos[0]-x,l.pos[1]-z)<3.8)||Math.hypot(x-hub[0],z-hub[1])<3||trails.some(path=>path.some((p,k)=>k>0&&new THREE.Line3(new THREE.Vector3(...[path[k-1][0],0,path[k-1][1]]),new THREE.Vector3(p[0],0,p[1])).closestPointToPoint(new THREE.Vector3(x,0,z),true,new THREE.Vector3()).distanceTo(new THREE.Vector3(x,0,z))<1.35))||Math.abs(x-(-10+4*Math.sin(z/6)))<1.4||Math.hypot(x-12,z+7)<4)continue;
-    if(i%4===0){facet(town,0x9f9db9,x,.28,z,.62,.48,.53,0);facet(town,0xf0ecff,x,.62,z,.44,.22,.37,0);continue}
+    if(i%4===0){facet(town,0x9f9db9,x,terrainHeight(x,z)+.28,z,.62,.48,.53,0);facet(town,0xf0ecff,x,terrainHeight(x,z)+.62,z,.44,.22,.37,0);continue}
     forest.push({x,z,fact:.36+seeded()*.45});
   }
   var dummy=new THREE.Object3D();
   function forestBatch(geo,color,height){
     var inst=new THREE.InstancedMesh(geo,mat(color,{flatShading:true}),forest.length);
-    forest.forEach((p,i)=>{dummy.position.set(p.x,height*p.fact,p.z);dummy.scale.setScalar(p.fact);dummy.rotation.set(0,0,0);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);});
+    forest.forEach((p,i)=>{dummy.position.set(p.x,terrainHeight(p.x,p.z)+height*p.fact,p.z);dummy.scale.setScalar(p.fact);dummy.rotation.set(0,0,0);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);});
     inst.castShadow=true;inst.receiveShadow=true;town.add(inst);
   }
   forestBatch(new THREE.BoxGeometry(.21,.8,.21),dark,.4);
   [1.05,.77,.51].forEach((r,j)=>{var yy=1.2+j*.72;forestBatch(new THREE.ConeGeometry(r,1.42,7),0x375e57,yy);forestBatch(new THREE.ConeGeometry(r*.74,1.05,7),0xf7f4ff,yy+.19)});
 
-  [[-9,-1],[1,9],[5,-8],[8,3],[-5,10]].forEach(p=>town.add(lamp(p[0],p[1])));
+  [[-9,-1],[1,9],[5,-8],[8,3],[-5,10]].forEach(p=>{var l=lamp(p[0],p[1]);l.position.y+=terrainHeight(p[0],p[1]);town.add(l)});
   // Actual animated player rig within the 3D world.
   var hero=buildYeti(1);yeti=hero.group;yetiParts=hero.parts;flame=yetiParts.flame;flameSparkles=yetiParts.sparks;
   yeti.position.set(-8,0,0);yeti.rotation.y=facing;scene.add(yeti);refreshOutfitVisuals();
 }
 var activeRoom=null, roomHeroPosition=null;
+function roomWalk(x,z,fn){if(!activeRoom)return;walkTo(activeRoom.position.x+x,activeRoom.position.z+z,fn);}
+function hideHomeDock(){var d=document.getElementById('homeDock');if(d)d.hidden=true;}
+function homeContext(){
+  var d=$('homeDock');d.hidden=false;d.innerHTML='';
+  var job=S.gigs.find(g=>g.id===S.activeJob&&!g.done);
+  function add(label,cls,fn){var b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;d.appendChild(b);}
+  add(job?'Use computer: '+job.name:'Use computer','primary',()=>roomWalk(2.1,-.65,()=>{facing=Math.PI;if(job&&!job.done){if(S.energy<job.cost){toast('Not enough energy.');return;}if(job.name==='Create a meme')memeCaptionChoice(job);else completeGig(job,1);}else toast('Accept a gig at the Gig Board first.');}));
+  add('Sleep','',()=>roomWalk(-2.9,1.55,()=>{closePanel();endDay();}));
+  add('Home info','',()=>{hideHomeDock();openPanel('home',true);});
+  add('Exit','',()=>roomWalk(.5,3.0,()=>closePanel()));
+}
 function enterRoom(id){
   if(id==='gigs'||id==='stadium'){leaveRoom();return;}
   if(activeRoom&&activeRoom.userData.id===id)return;
@@ -783,10 +805,11 @@ function enterRoom(id){
     light(-3.69,-1.28);light(3.69,-1.28);
   }
   // Interior is a live cutaway around the player, not a screenshot, with same rig.
-  yeti.position.set(room.position.x+.5,0,room.position.z+1.4);facing=Math.PI;
+  yeti.position.set(room.position.x+.5,0,room.position.z+2.6);facing=.38;
 }
 function leaveRoom(){
   if(!activeRoom)return;
+  if(typeof document.getElementById==='function')hideHomeDock();walkTarget=null;onArrive=null;routeQueue=[];
   scene.remove(activeRoom);
   activeRoom.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose();}});
   activeRoom=null;window.__alpineTown.visible=true;
@@ -837,12 +860,12 @@ function onGroundTap(ev) {
   var plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   var hit = new THREE.Vector3();
   if (raycaster.ray.intersectPlane(plane, hit)) {
-    walkTo(clamp(hit.x, -18, 18), clamp(hit.z, -18, 18), null);
+    if(activeRoom){roomWalk(clamp(hit.x-activeRoom.position.x,-4,4),clamp(hit.z-activeRoom.position.z,-2.5,3.1),null);}else{var hits=groundMesh?raycaster.intersectObject(groundMesh):[];if(hits.length)hit.copy(hits[0].point);walkTo(clamp(hit.x,-18,18),clamp(hit.z,-18,18),null);}
     sfx("pop");
   }
 }
 function walkTo(x, z, arriveFn) {
-  walkTarget = { x: x, z: z }; walkTimer = 0;
+  routeQueue=[];walkTarget = { x: x, z: z }; walkTimer = 0;
   onArrive = arriveFn || null;
 }
 var BUILDING_R = 2.35;
@@ -859,15 +882,14 @@ function animate() {
       walkTimer += dt;
       if (dist < 0.38 || walkTimer > 12) {
         walkTarget = null;
-        var fn = onArrive; onArrive = null;
-        if (fn) fn();
+        if(routeQueue.length){walkTarget=routeQueue.shift();walkTimer=0;}else{var fn=onArrive;onArrive=null;if(fn)fn();}
       } else {
         moving = true;
         var speed = 6.4, step = Math.min(dist, speed * dt);
         yeti.position.x += dx / dist * step;
         yeti.position.z += dz / dist * step;
         // keep out of buildings
-        LOCATIONS.forEach(function (loc) {
+        if(!activeRoom)LOCATIONS.forEach(function (loc) {
           var bx = yeti.position.x - loc.pos[0], bz = yeti.position.z - loc.pos[1];
           var bd = Math.hypot(bx, bz), br = loc.r || BUILDING_R;
           if (bd < br && bd > 0.001) {
@@ -887,7 +909,7 @@ function animate() {
     }
     yeti.rotation.y = facing;
     var bob = moving ? Math.abs(Math.sin(walkPhase)) * 0.30 : Math.sin(t * 2.2) * 0.035;
-    yeti.position.y = reducedMotion ? 0 : bob;
+    yeti.position.y = (activeRoom?0:terrainHeight(yeti.position.x,yeti.position.z))+(reducedMotion ? 0 : bob);
     var swing = moving ? Math.sin(walkPhase) * 0.65 : Math.sin(t * 2.2) * 0.06;
     yetiParts.armL.rotation.x = swing; yetiParts.armR.rotation.x = -swing;
     yetiParts.legL.rotation.x = moving ? -swing * 0.8 : 0;
@@ -926,8 +948,8 @@ function animate() {
     var tz = activeRoom?activeRoom.position.z:clamp(yeti.position.z * pan, -16, 16);
     camTarget.x += (tx - camTarget.x) * Math.min(1, dt * 3);
     camTarget.z += (tz - camTarget.z) * Math.min(1, dt * 3);
-    if(activeRoom){camera.position.set(camTarget.x+9,9.8,camTarget.z+18);camera.lookAt(camTarget.x+(aspect>1?1.8:0),1.05,camTarget.z-(aspect>1?1.0:0));}else{camera.position.set(camTarget.x + 19, 19.5, camTarget.z + 19);camera.lookAt(camTarget.x, 0.6, camTarget.z);}
-    var desiredZoom=activeRoom?(aspect>1?1.85:1.4):1; camera.zoom += (desiredZoom-camera.zoom)*Math.min(1,dt*4);camera.updateProjectionMatrix();
+    if(activeRoom){camera.position.set(camTarget.x+9,9.8,camTarget.z+18);camera.lookAt(camTarget.x,1.0,camTarget.z);}else{camera.position.set(camTarget.x + 19, 19.5, camTarget.z + 19);camera.lookAt(camTarget.x, 0.6, camTarget.z);}
+    var desiredZoom=activeRoom?(aspect>1?2.4:1.75):1; camera.zoom += (desiredZoom-camera.zoom)*Math.min(1,dt*4);camera.updateProjectionMatrix();
     renderer.render(scene, camera);
     positionLabels();
     updateNpcBubbles(t);
@@ -1026,7 +1048,7 @@ function positionLabels() {
   $("labels").style.display = "";
   LOCATIONS.forEach(function (loc) {
     var el = labelEls[loc.id]; if (!el) return;
-    var v = new THREE.Vector3(loc.pos[0], loc.labelY, loc.pos[1]).project(camera);
+    var v = new THREE.Vector3(loc.pos[0], loc.labelY+terrainHeight(...loc.pos), loc.pos[1]).project(camera);
     var x = (v.x * 0.5 + 0.5) * window.innerWidth;
     var y = (-v.y * 0.5 + 0.5) * window.innerHeight;
     var halfW = (el.offsetWidth || 110) / 2 + 4;
@@ -1045,7 +1067,10 @@ function goToLocation(id) {
   var dist = Math.hypot(yeti.position.x - loc.door[0], yeti.position.z - loc.door[1]);
   if (dist < 0.6) { openPanel(id); return; }
   toast("Walking to " + loc.name + "…", 1400);
-  walkTo(loc.door[0], loc.door[1], function () { openPanel(id); });
+  // Walk the shared plaza and the graded approach instead of clipping across façades.
+  var hub=[3,4],i=LOCATIONS.indexOf(loc),mid=[hub[0]+(loc.door[0]-hub[0])*.43+(i%2?1:-1),hub[1]+(loc.door[1]-hub[1])*.48];
+  if(Math.hypot(yeti.position.x-hub[0],yeti.position.z-hub[1])<2){walkTo(mid[0],mid[1],()=>openPanel(id));routeQueue=[{x:loc.door[0],z:loc.door[1]}];}
+  else{walkTo(hub[0],hub[1],()=>openPanel(id));routeQueue=[{x:mid[0],z:mid[1]},{x:loc.door[0],z:loc.door[1]}];}
 }
 
 /* ---------------- Economy helpers ---------------- */
@@ -1127,21 +1152,22 @@ function actionBtn(icon, color, title, desc, costHtml, disabled, fn) {
   return b;
 }
 function energyCost(n) { return "<small>COST</small>⚡ " + (n || 5) + "% energy"; }
-function openPanel(id) {
+function openPanel(id,details) {
   enterRoom(id);
   document.body.dataset.room=activeRoom?id:"";
+  if(id==='home'&&!details){$('panelScrim').classList.remove('open');homeContext();updateHUD();return;}
   var card = $("panelCard");
   card.innerHTML = "";
   var close = document.createElement("button");
   close.className = "closeX"; close.textContent = "✕"; close.setAttribute("aria-label", "Close");
-  close.addEventListener("click", closePanel);
+  close.addEventListener("click",id==='home'?()=>{$('panelScrim').classList.remove('open');homeContext();}:closePanel);
   card.appendChild(close);
   var body = document.createElement("div"); card.appendChild(body);
   ({ home: panelHome, gigs: panelGigs, bank: panelBank, market: panelMarket, hangout: panelHangout, stadium: panelStadium })[id](body);
   $("panelScrim").classList.add("open");
   updateHUD();
 }
-function closePanel() { $("panelScrim").classList.remove("open"); leaveRoom(); document.body.dataset.room=""; updateHUD(); }
+function closePanel() { $("panelScrim").classList.remove("open"); hideHomeDock(); leaveRoom(); document.body.dataset.room=""; updateHUD(); }
 function reopen(id) { if ($("panelScrim").classList.contains("open")) openPanel(id); }
 
 var GIG_POOL = [
@@ -1186,7 +1212,7 @@ function completeGig(gig, captionBonus, galleryEntry) {
   toast("Receipt " + receipt.id + ": +" + fmt(pay) + " Cash, -" + receipt.energyCost + "% energy.");
   if (Math.random() < 0.35) changeRep(1);
   updateHUD();
-  if (!afterAction()) reopen(activeRoom?.userData.id||"gigs");
+  if (!afterAction()){if(activeRoom?.userData.id==='home')homeContext();else reopen(activeRoom?.userData.id||"gigs");}
   return true;
 }
 function memeCaptionChoice(gig) {
@@ -2051,8 +2077,8 @@ function boot() {
     if (!playing) return;
     if(ev.key==="Escape"){closeModal();closePanel();return;}
     if(modalOpen())return;
-    var delta={w:[0,-2],a:[-2,0],s:[0,2],d:[2,0]}[ev.key.toLowerCase()];if(delta){walkTo(clamp(yeti.position.x+delta[0],-18,18),clamp(yeti.position.z+delta[1],-18,18),null);return;}
-    if(ev.key.toLowerCase()==="e"){var nearest=LOCATIONS.find(l=>Math.hypot(yeti.position.x-l.door[0],yeti.position.z-l.door[1])<2.5);if(nearest)goToLocation(nearest.id);return;}
+    var delta={w:[0,-2],a:[-2,0],s:[0,2],d:[2,0]}[ev.key.toLowerCase()];if(delta){if(activeRoom)roomWalk(clamp(yeti.position.x-activeRoom.position.x+delta[0],-4,4),clamp(yeti.position.z-activeRoom.position.z+delta[1],-2.5,3.1),null);else walkTo(clamp(yeti.position.x+delta[0],-18,18),clamp(yeti.position.z+delta[1],-18,18),null);return;}
+    if(ev.key.toLowerCase()==="e"){if(activeRoom?.userData.id==='home'){$('homeDock').querySelector('.primary').click();return;}var nearest=LOCATIONS.find(l=>Math.hypot(yeti.position.x-l.door[0],yeti.position.z-l.door[1])<2.5);if(nearest)goToLocation(nearest.id);return;}
     if(ev.key.toLowerCase()==="p"){$("phoneBtn").click();return;}
     var keys = { "1": "home", "2": "gigs", "3": "bank", "4": "market", "5": "hangout" };
     if (keys[ev.key]) goToLocation(keys[ev.key]);

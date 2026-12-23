@@ -15,8 +15,8 @@ with sync_playwright() as pw:
   page.locator('#panelScrim.open').wait_for(timeout=25000)
   page.locator('#panelCard button').filter(has_text='Accept: Create a meme').click();assert page.evaluate('S.energy')==100
   page.screenshot(path=str(SHOTS/f'gigs-{w}.png'))
-  page.locator('#panelCard button').filter(has_text='Go to home computer').click();page.locator('#panelCard button').filter(has_text='Use computer: Create a meme').wait_for(timeout=30000)
-  page.screenshot(path=str(SHOTS/f'home-{w}.png'));page.locator('#panelCard button').filter(has_text='Use computer: Create a meme').click()
+  page.locator('#panelCard button').filter(has_text='Go to home computer').click();page.locator('#homeDock button').filter(has_text='Use computer: Create a meme').wait_for(timeout=30000)
+  page.wait_for_timeout(1000); page.screenshot(path=str(SHOTS/f'home-{w}.png'));initial=page.evaluate('yeti.position.z');page.keyboard.press('w');page.wait_for_timeout(800);assert page.evaluate('yeti.position.z') < initial and page.evaluate('S.energy') == 100; page.locator('#homeDock button').filter(has_text='Use computer: Create a meme').click()
   page.locator('#modalCard button').filter(has_text='Moon pose').click();page.locator('#modalCard button').filter(has_text='I bought the dip. It dipped again.').click();page.locator('#modalCard button').filter(has_text='Submit meme').click(); assert page.evaluate('S.energy===100&&S.receipts.length===0')
   page.locator('#modalCard button').filter(has_text='Wen moon?').click();page.locator('#modalCard button').filter(has_text='Submit meme').click(); page.wait_for_timeout(600);assert page.evaluate('S.energy===80&&S.receipts.length===1&&S.memeGallery.length===1')
   print('PASS',w,h,'no energy for travel/accept/retry; 20% charge once; one receipt/gallery', 'errors',errors,flush=True)
