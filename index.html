@@ -42,7 +42,7 @@
   .stat .sub { display: block; font-size: 10px; font-weight: 800; color: #9fd8ff; line-height: 1.1; }
   #statWallet .v { color: #ffd23c; }
   #statRep .v { color: #ff9ecb; }
-  #energyPips { display: flex; gap: 3px; justify-content: center; padding-top: 3px; }
+  #energyPips { display:flex; align-items:center; gap:6px; justify-content:center; padding-top:3px; } #energyBar{width:74px;height:10px;border-radius:99px;background:#2c1a55;border:1px solid rgba(255,255,255,.35);overflow:hidden;display:block} #energyFill{display:block;height:100%;background:linear-gradient(90deg,#64e6bf,#ffd16a);width:100%} #energyPct{font-size:12px}
   #energyPips i { width: 16px; height: 16px; border-radius: 5px; background: #2c1a55; border: 2px solid rgba(255,255,255,.25); display: block; }
   #energyPips i.on { background: linear-gradient(180deg,#ffe45c,#ffb02e); border-color: #fff3b0; box-shadow: 0 0 8px rgba(255,200,60,.8); }
   .iconBtn {
@@ -268,7 +268,7 @@
   <div class="stat" id="statMood"><span class="k">Mood</span><span class="v" id="hudMood">◉ 60</span></div>
   <div class="stat" id="statHeat"><span class="k">Heat</span><span class="v" id="hudHeat">○○○○○</span></div>
   <button class="iconBtn" id="phoneBtn" aria-label="Burner Phone">📱<span id="phoneDot" hidden>●</span></button>
-  <div class="stat" id="statEnergy"><span class="k">Energy</span><span id="energyPips"><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+  <div class="stat" id="statEnergy"><span class="k">Energy</span><span id="energyPips"><span id="energyBar"><i id="energyFill"></i></span><b id="energyPct">100%</b></span></div>
   <button class="iconBtn" id="soundBtn" aria-label="Toggle sound">♪</button>
   <button class="iconBtn" id="helpBtn" aria-label="How to play">?</button>
 </div>
@@ -290,7 +290,7 @@
   <div class="titleCard">
     <h1>YETI <span class="life">HUSTLE</span></h1>
     <p class="tag">One blocky Yeti. One crypto town on Sui. Thirty days to make it.</p>
-    <p class="how">Each day you get 3 energy: take gigs, save, lend, trade, shop and hang out. One life event pops up every day - dodge the scams, choose well. Grow your wallet and reputation before the season ends. Go broke and it's back to the cave.</p>
+    <p class="how">Each day you get 100% energy: take gigs, save, lend, trade, shop and hang out. One life event pops up every day - dodge the scams, choose well. Grow your wallet and reputation before the season ends. Go broke and it's back to the cave.</p>
   </div>
   <div class="btnCol">
     <button id="continueBtn" hidden>Continue Season</button>
@@ -314,8 +314,33 @@ var rand = function (a, b) { return a + Math.random() * (b - a); };
 var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------------- State ---------------- */
-var SAVE_KEY = "yeti-hustle-v1";
+var SAVE_KEY = "yeti-hustle-v2";
+var V1_SAVE_KEY = "yeti-hustle-v1";
 var LEGACY_SAVE_KEY = "yeti-life-v1"; /* pre-rename key, migrated on load */
+var SAVE_BACKUP_KEY = "yeti-hustle-v1-backup";
+var ENERGY_COSTS = { bank: 5, shop: 5, trade: 10, hangout: 10, upgrade: 10, gym: 15, afterDark: 20, phone: 10 };
+/*CORE-START*/
+function phaseForEnergy(e) { return e <= 30 ? "night" : (e <= 65 ? "afternoon" : "morning"); }
+function migrateEnergyV1(e) { return [0, 33, 67, 100][Math.max(0, Math.min(3, Math.round(e || 0)))]; }
+function migrateSaveV2(s) {
+  if (!s || typeof s !== "object") return s;
+  if (s.version === 2) { s.energy = Math.max(0, Math.min(100, Math.round(s.energy == null ? 100 : s.energy))); return s; }
+  s.energy = migrateEnergyV1(s.energy); s.version = 2; return s;
+}
+function jobReceiptId(day, name) { return "job:d" + day + ":" + String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
+function applyJobPayment(state, gig, pay) {
+  var id = gig.id || jobReceiptId(state.day, gig.name), cost = gig.cost || 15;
+  state.receipts = state.receipts || [];
+  if (gig.done || state.receipts.some(function (r) { return r.id === id; })) return null;
+  if (state.energy < cost) return null;
+  state.energy -= cost; state.wallet = Math.round((state.wallet + pay) * 100) / 100;
+  state.stats.gigs++; state.stats.earned = Math.round((state.stats.earned + pay) * 100) / 100;
+  gig.done = true;
+  var receipt = { id: id, day: state.day, name: gig.name, pay: pay, energyCost: cost, energyAfter: state.energy, walletAfter: state.wallet };
+  state.receipts.push(receipt); return receipt;
+}
+function settlementAlreadyApplied(state, day) { return !!(state.settlements && state.settlements[day]); }
+/*CORE-END*/
 /* zkLogin config: fill after Google OAuth client + Enoki/prover setup.
    Empty values keep guest play fully open and show honest badge previews. */
 var ZK_CONFIG = { googleClientId: "", enokiApiKey: "", badgePackageId: "", badgeRegistryId: "", network: "testnet" };
@@ -349,7 +374,7 @@ var BADGES = [
 function freshState() {
   var startType = Math.random() < 0.5 ? "airdrop" : "rekt";
   return {
-    day: 1, wallet: startType === "airdrop" ? 12.5 : 7.5, startType: startType, savings: 0, rep: 50, energy: 3,
+    version: 2, runId: "run-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1e6).toString(36), weather: pick(["Rain", "Snow", "Freezing"]), receipts: [], settlements: {}, day: 1, wallet: startType === "airdrop" ? 12.5 : 7.5, startType: startType, savings: 0, rep: 50, energy: 100,
     tokenPrice: 0.5, tokenUnits: 0, priceHistory: [0.34, 0.41, 0.37, 0.45, 0.42, 0.5, 0.46, 0.53, 0.48, 0.5],
     outfits: [], equipped: [], homeTier: 0,
     loan: 0, lentOut: null, alphaHint: null,
@@ -359,25 +384,39 @@ function freshState() {
   };
 }
 var S = freshState();
+var saveFailedOnce = false;
 function save() {
-  if (!playing && !S.over) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* private mode */ }
+  if (!playing && !S.over) return true;
+  try {
+    var raw = JSON.stringify(S);
+    localStorage.setItem(SAVE_KEY + ".tmp", raw);
+    JSON.parse(localStorage.getItem(SAVE_KEY + ".tmp"));
+    localStorage.setItem(SAVE_KEY, raw);
+    localStorage.removeItem(SAVE_KEY + ".tmp");
+    return true;
+  } catch (e) {
+    if (!saveFailedOnce) { saveFailedOnce = true; try { toast("Progress not saved. Free browser storage, then keep playing to retry.", 4200); } catch (_) {} }
+    return false;
+  }
 }
 function loadSave() {
   try {
-    var raw = localStorage.getItem(SAVE_KEY);
+    var raw = localStorage.getItem(SAVE_KEY), migrated = false;
     if (!raw) {
-      var legacy = localStorage.getItem(LEGACY_SAVE_KEY);
-      if (legacy) {
-        try { localStorage.setItem(SAVE_KEY, legacy); localStorage.removeItem(LEGACY_SAVE_KEY); } catch (e) { /* keep legacy if copy fails */ }
-        raw = legacy;
+      raw = localStorage.getItem(V1_SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY);
+      if (raw) {
+        migrated = true;
+        try { if (!localStorage.getItem(SAVE_BACKUP_KEY)) localStorage.setItem(SAVE_BACKUP_KEY, raw); } catch (e) {}
       }
     }
     if (!raw) return null;
     var s = JSON.parse(raw);
     if (!s || typeof s.day !== "number" || s.over) return null;
+    if (migrated || s.version !== 2) s = migrateSaveV2(s);
     var base = freshState();
     for (var k in base) if (s[k] === undefined) s[k] = base[k];
+    s.energy = Math.max(0, Math.min(100, Math.round(s.energy)));
+    if (migrated) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
     return s;
   } catch (e) { return null; }
 }
@@ -1039,11 +1078,11 @@ function updateHUD() {
   $("hudMood").textContent = "◉ " + moodScore();
   $("hudHeat").textContent = "●".repeat(S.heat || 0) + "○".repeat(5 - (S.heat || 0));
   $("phoneDot").hidden = !S.eventPending;
-  document.body.classList.toggle("night", S.energy === 0);
-  document.body.classList.toggle("dusk", S.energy === 1);
-  var pips = $("energyPips").children;
-  for (var i = 0; i < 3; i++) pips[i].className = i < S.energy ? "on" : "";
-  $("endDayBtn").classList.toggle("pulse", playing && S.energy === 0 && !modalOpen());
+  document.body.classList.toggle("night", phaseForEnergy(S.energy) === "night");
+  document.body.classList.toggle("dusk", phaseForEnergy(S.energy) === "afternoon");
+  $("energyFill").style.width = S.energy + "%";
+  $("energyPct").textContent = S.energy + "%";
+  $("endDayBtn").classList.toggle("pulse", playing && S.energy < 5 && !modalOpen());
   $("endDayBtn").textContent = S.day >= 30 ? "End Season → Results" : "End Day " + S.day + " → Sleep";
   $("soundBtn").textContent = S.muted ? "✕" : "♪";
   save();
@@ -1149,8 +1188,9 @@ function gymLevel() {
 }
 function pumpedBonus() { return S.gym && S.gym.pumpedUntilDay >= S.day ? 1.10 : 1; }
 function spendEnergy(n) {
-  S.energy = Math.max(0, S.energy - (n || 1));
-  updateHUD();
+  n = n || 5;
+  if (S.energy < n) { toast("Need " + n + "% energy. You have " + S.energy + "%.", 2600); return false; }
+  S.energy -= n; updateHUD(); return true;
 }
 function checkBadges() {
   if (S.savings > 0) grantBadge("firstSave");
@@ -1170,7 +1210,7 @@ function afterAction() {
     setTimeout(showEvent, 1250);
     return true;
   }
-  if (S.energy === 0) toast("Out of energy - End Day when you're ready.", 3000);
+  if (S.energy < 5) toast("Out of energy - End Day when you're ready.", 3000);
   return false;
 }
 function checkBroke() {
@@ -1188,7 +1228,7 @@ function actionBtn(icon, color, title, desc, costHtml, disabled, fn) {
   b.addEventListener("click", function () { ensureAudio(); fn(); });
   return b;
 }
-function energyCost() { return '<small>COST</small>⚡ 1 energy'; }
+function energyCost(n) { return "<small>COST</small>⚡ " + (n || 5) + "% energy"; }
 function openPanel(id) {
   var card = $("panelCard");
   card.innerHTML = "";
@@ -1205,58 +1245,67 @@ function closePanel() { $("panelScrim").classList.remove("open"); updateHUD(); }
 function reopen(id) { if ($("panelScrim").classList.contains("open")) openPanel(id); }
 
 var GIG_POOL = [
-  { name: "Deliver ice parcels", desc: "Three stops, one very cold backpack.", base: 0.9 },
-  { name: "Moderate a Discord", desc: "Delete spam. Ban one (1) bot named xX_Support_Xx.", base: 1.1 },
-  { name: "Test a new dApp", desc: "Click everything. Report what breaks.", base: 1.3 },
-  { name: "Shovel the plaza", desc: "Honest work. Sore paws.", base: 0.8 },
-  { name: "Write a thread for a project", desc: "1/ A thread about threads. Engagement farming, but make it fashion.", base: 1.5, repGate: 55 },
-  { name: "Audit a meme coin's vibes", desc: "Read the contract. Trust nothing.", base: 1.9, repGate: 65 },
-  { name: "Host a town AMA", desc: "The crew asks. You answer. Mostly.", base: 1.7, repGate: 60 },
-  { name: "Walk a whale's pet rock", desc: "It does not move. Easy money.", base: 1.0 },
-  { name: "QA a wallet update", desc: "Send test Cash to yourself. Feel rich briefly.", base: 1.4 },
-  { name: "Design a sticker pack", desc: "Your face, twelve emotions. Mostly dollar eyes.", base: 1.6, repGate: 50 }
+  { name: "Deliver ice parcels", desc: "Three stops, one very cold backpack.", base: 0.9, cost: 15 },
+  { name: "Moderate a Discord", desc: "Delete spam. Ban one (1) bot named xX_Support_Xx.", base: 1.1, cost: 20 },
+  { name: "Test a new dApp", desc: "Click everything. Report what breaks.", base: 1.3, cost: 20 },
+  { name: "Shovel the plaza", desc: "Honest work. Sore paws.", base: 0.8, cost: 15 },
+  { name: "Write a thread for a project", desc: "1/ A thread about threads. Engagement farming, but make it fashion.", base: 1.5, repGate: 55, cost: 20 },
+  { name: "Audit a meme coin's vibes", desc: "Read the contract. Trust nothing.", base: 1.9, repGate: 65, cost: 25 },
+  { name: "Host a town AMA", desc: "The crew asks. You answer. Mostly.", base: 1.7, repGate: 60, cost: 25 },
+  { name: "Walk a whale's pet rock", desc: "It does not move. Easy money.", base: 1.0, cost: 15 },
+  { name: "QA a wallet update", desc: "Send test Cash to yourself. Feel rich briefly.", base: 1.4, cost: 20 },
+  { name: "Create a meme", desc: "Match the template to the caption. Submit once, collect the receipt.", base: 1.2, cost: 20 },
+  { name: "Design a sticker pack", desc: "Your face, twelve emotions. Mostly dollar eyes.", base: 1.6, repGate: 50, cost: 25 }
 ];
 function rollGigs() {
   var pool = GIG_POOL.slice();
   S.gigs = [];
-  for (var i = 0; i < 3 && pool.length; i++) {
+  if (S.day === 1) {
+    var meme = pool.filter(function (g) { return g.name === "Create a meme"; })[0];
+    pool.splice(pool.indexOf(meme), 1);
+    S.gigs.push({ id: jobReceiptId(1, meme.name), name: meme.name, desc: meme.desc, cost: meme.cost, pay: r2(meme.base * rand(0.9, 1.25) * (1 + Math.max(0, S.rep - 50) / 250)), repGate: 0, done: false });
+  }
+  for (var i = S.gigs.length; i < 3 && pool.length; i++) {
     // first two gigs are always ones the player can actually take
     var eligible = pool.filter(function (g) { return !g.repGate || S.rep >= g.repGate; });
     var from = (i < 2 && eligible.length) ? eligible : pool;
     var g = from[Math.floor(Math.random() * from.length)];
     pool.splice(pool.indexOf(g), 1);
     var pay = r2(g.base * rand(0.9, 1.25) * (1 + Math.max(0, S.rep - 50) / 250));
-    S.gigs.push({ name: g.name, desc: g.desc, pay: pay, repGate: g.repGate || 0, done: false });
+    S.gigs.push({ id: jobReceiptId(S.day, g.name), name: g.name, desc: g.desc, cost: g.cost || 15, pay: pay, repGate: g.repGate || 0, done: false });
   }
 }
 function panelGigs(body) {
-  body.innerHTML = "<h2>Gig Board</h2><p class='lede'>Honest work, paid in Cash. Better reputation unlocks better-paying gigs. Energy left today: <b>" + S.energy + "</b>.</p>";
+  body.innerHTML = "<h2>Gig Board</h2><p class='lede'>Honest work, paid in Cash. Better reputation unlocks better-paying gigs. Energy left today: <b>" + S.energy + "%</b>.</p>";
   if (!S.gigs.length) rollGigs();
   S.gigs.forEach(function (gig) {
     var locked = S.rep < gig.repGate;
     var btn = actionBtn("G", "#ffb02e", gig.name,
       gig.done ? "Done today. The board refreshes tomorrow." :
         locked ? "Needs reputation " + gig.repGate + " (you have " + Math.round(S.rep) + "). " + gig.desc : gig.desc,
-      '<span class="good">+' + fmt(gig.pay) + ' Cash</span>' + energyCost(),
-      gig.done || locked || S.energy === 0,
+       '<span class="good">+' + fmt(gig.pay) + ' Cash</span>' + energyCost(gig.cost || 15),
+      gig.done || locked || S.energy < (gig.cost || 15),
       function () {
-        gig.done = true; spendEnergy(1); S.stats.gigs++;
         var pay = r2(gig.pay * pumpedBonus());
+        var receipt = applyJobPayment(S, gig, pay);
+        if (!receipt) { toast("Already paid or not enough energy. No second payout.", 3000); reopen("gigs"); return; }
         if (pumpedBonus() > 1) { S.gym.pumpedUntilDay = 0; toast("Pumped bonus used: +10% gig pay.", 2200); }
-        changeWallet(pay, gig.name + " done - +" + fmt(pay) + " Cash");
+        floater("+" + fmt(pay) + " Cash", "#7dff8a"); sfx("coin");
+        toast("Receipt " + receipt.id + ": +" + fmt(pay) + " Cash, -" + receipt.energyCost + "% energy.");
         if (Math.random() < 0.35) changeRep(1);
+        updateHUD();
         if (!afterAction()) reopen("gigs");
       });
     body.appendChild(btn);
   });
-  if (S.energy <= 1) {
+  if (S.energy <= 30) {
     body.appendChild(actionBtn("☾", "#5b2ea6", "After Dark: guard the plaza",
       "One quiet night shift. Better pay, colder paws, +Heat risk if trouble finds you.",
-      '<span class="good">+1.80 Cash</span>' + energyCost(), S.energy === 0, function () {
-        spendEnergy(1); S.stats.gigs++;
+       '<span class="good">+1.80 Cash</span>' + energyCost(20), S.energy < 20 || (S.receipts || []).some(function(r){return r.id===jobReceiptId(S.day,'After Dark');}), function () {
+        var adGig={id:jobReceiptId(S.day,'After Dark'),name:'After Dark',cost:20,done:false}; var adPay0=r2(1.8*pumpedBonus()); if(!applyJobPayment(S,adGig,adPay0)){toast('Already paid or not enough energy.',2600);return;}
         if (Math.random() < 0.3) changeHeat(1);
         addMoodlet("Night owl", 4, 1);
-        var adPay = r2(1.8 * pumpedBonus()); if (pumpedBonus() > 1) S.gym.pumpedUntilDay = 0; changeWallet(adPay, "After Dark shift done: +" + fmt(adPay) + " Cash");
+        if (pumpedBonus() > 1) S.gym.pumpedUntilDay = 0; floater("+" + fmt(adPay0) + " Cash", "#7dff8a"); toast("After Dark receipt: +" + fmt(adPay0) + " Cash."); updateHUD();
         if (!afterAction()) reopen("gigs");
       }));
   }
@@ -1272,17 +1321,17 @@ function panelBank(body) {
   [1, 2.5].forEach(function (amt) {
     body.appendChild(actionBtn("S", "#0c9a44", "Save " + fmt(amt) + " Cash",
       "Move it out of your wallet. Yield lands while you sleep.",
-      energyCost(), S.wallet < amt || S.energy === 0, function () {
+      energyCost(5), S.wallet < amt || S.energy < 5, function () {
         S.wallet = r2(S.wallet - amt); S.savings = r2(S.savings + amt);
-        spendEnergy(1); floater("Saved " + fmt(amt), "#7dff8a"); sfx("good");
+        spendEnergy(5); floater("Saved " + fmt(amt), "#7dff8a"); sfx("good");
         toast("Saved " + fmt(amt) + " Cash. Future Yeti says thanks.");
         if (!afterAction()) reopen("bank");
       }));
   });
   body.appendChild(actionBtn("W", "#2ea6ff", "Withdraw all savings",
     "Back to your wallet, ready to spend or trade. (" + fmt(S.savings) + " Cash)",
-    energyCost(), S.savings <= 0 || S.energy === 0, function () {
-      var amt = S.savings; S.savings = 0; spendEnergy(1);
+    energyCost(5), S.savings <= 0 || S.energy < 5, function () {
+      var amt = S.savings; S.savings = 0; spendEnergy(5);
       changeWallet(amt, "Withdrew " + fmt(amt) + " Cash");
       if (!afterAction()) reopen("bank");
     }));
@@ -1290,10 +1339,10 @@ function panelBank(body) {
   var borrower = pick(["Pawtato Pete", "Fuddie Fran", "Machin Mo", "DeSui Dana", "Mystic Mina"]);
   body.appendChild(actionBtn("L", "#b97d00", "Lend " + fmt(lendAmt) + " Cash to " + borrower,
     "They repay " + fmt(lendAmt * 1.3) + " Cash tonight if all goes well. ~80% of the time, it does.",
-    energyCost(), S.wallet < lendAmt || S.energy === 0 || !!S.lentOut, function () {
+    energyCost(5), S.wallet < lendAmt || S.energy < 5 || !!S.lentOut, function () {
       S.wallet = r2(S.wallet - lendAmt);
       S.lentOut = { amount: lendAmt, who: borrower };
-      spendEnergy(1); sfx("pop");
+      spendEnergy(5); sfx("pop");
       toast("Lent " + fmt(lendAmt) + " Cash to " + borrower + ". Fingers crossed.");
       updateHUD();
       if (!afterAction()) reopen("bank");
@@ -1302,9 +1351,9 @@ function panelBank(body) {
     var repay = r2(Math.min(S.loan, S.wallet));
     body.appendChild(actionBtn("R", "#d63a4e", "Repay loan (" + fmt(repay) + " Cash)",
       "Interest adds 0.10 Cash every night you owe. Clear it fast.",
-      energyCost(), S.wallet <= 0 || S.energy === 0, function () {
+      energyCost(5), S.wallet <= 0 || S.energy < 5, function () {
         S.wallet = r2(S.wallet - repay); S.loan = r2(S.loan - repay);
-        spendEnergy(1); sfx("good");
+        spendEnergy(5); sfx("good");
         toast(S.loan <= 0 ? "Loan cleared. Debt-free Yeti!" : "Paid " + fmt(repay) + " Cash. Still owe " + fmt(S.loan) + ".");
         if (S.loan <= 0) changeRep(3);
         updateHUD();
@@ -1313,8 +1362,8 @@ function panelBank(body) {
   } else {
     body.appendChild(actionBtn("$", "#8a5fd0", "Take a 3.00 Cash loan",
       "Instant cash, 0.10 Cash interest per night until repaid. For emergencies and opportunities.",
-      energyCost(), S.energy === 0 || S.rep < 35, function () {
-        S.loan = r2(S.loan + 3); spendEnergy(1);
+      energyCost(5), S.energy < 5 || S.rep < 35, function () {
+        S.loan = r2(S.loan + 3); spendEnergy(5);
         changeWallet(3, "Loan received: +3.00 Cash. Spend it wisely.");
         if (!afterAction()) reopen("bank");
       }));
@@ -1370,10 +1419,10 @@ function panelMarket(body) {
   [1, 2.5].forEach(function (amt) {
     body.appendChild(actionBtn("▲", "#0c9a44", "Buy " + fmt(amt) + " Cash of $YETI",
       "≈ " + fmt(amt / S.tokenPrice) + " tokens at today's price.",
-      energyCost(), S.wallet < amt || S.energy === 0, function () {
+      energyCost(10), S.wallet < amt || S.energy < 10, function () {
         S.wallet = r2(S.wallet - amt);
         S.tokenUnits = r2(S.tokenUnits + amt / S.tokenPrice);
-        S.stats.trades++; spendEnergy(1); sfx("coin");
+        S.stats.trades++; spendEnergy(10); sfx("coin");
         floater("Bought $YETI", "#7dff8a");
         toast("Bought " + fmt(amt / S.tokenPrice) + " $YETI. Diamond paws.");
         updateHUD();
@@ -1383,8 +1432,8 @@ function panelMarket(body) {
   var sellVal = r2(S.tokenUnits * S.tokenPrice);
   body.appendChild(actionBtn("▼", "#d63a4e", "Sell all $YETI",
     "Cash out " + fmt(S.tokenUnits) + " tokens for " + fmt(sellVal) + " Cash.",
-    energyCost(), S.tokenUnits <= 0 || S.energy === 0, function () {
-      S.tokenUnits = 0; S.stats.trades++; spendEnergy(1);
+    energyCost(10), S.tokenUnits <= 0 || S.energy < 10, function () {
+      S.tokenUnits = 0; S.stats.trades++; spendEnergy(10);
       changeWallet(sellVal, "Sold all $YETI for " + fmt(sellVal) + " Cash.");
       if (!afterAction()) reopen("market");
     }));
@@ -1402,8 +1451,8 @@ function panelHangout(body) {
       o.name + (owned ? (equipped ? " - wearing" : " - owned") : ""),
       o.desc + (owned ? "" : " +" + o.rep + " reputation."),
       owned ? "<small>TAP TO</small>" + (equipped ? "Remove" : "Wear") :
-        '<span class="gold">' + fmt(o.price) + ' Cash</span>' + energyCost(),
-      !owned && (S.wallet < o.price || S.energy === 0),
+        '<span class="gold">' + fmt(o.price) + ' Cash</span>' + energyCost(5),
+      !owned && (S.wallet < o.price || S.energy < 5),
       function () {
         if (owned) {
           if (equipped) S.equipped = S.equipped.filter(function (x) { return x !== o.id; });
@@ -1413,7 +1462,7 @@ function panelHangout(body) {
         }
         S.wallet = r2(S.wallet - o.price);
         S.outfits.push(o.id); S.equipped.push(o.id);
-        spendEnergy(1); refreshOutfitVisuals();
+        spendEnergy(5); refreshOutfitVisuals();
         floater(o.name + "!", "#ff9ecb"); sfx("badge");
         toast("Bought the " + o.name + ". Looking sharp, Yeti.");
         changeRep(o.rep);
@@ -1422,8 +1471,8 @@ function panelHangout(body) {
   });
   body.appendChild(actionBtn("♥", "#f25ba4", "Hang out with the crew",
     "Stories, memes, and someone always has alpha. +4 reputation.",
-    energyCost(), S.energy === 0, function () {
-      spendEnergy(1); S.stats.hangouts++;
+    energyCost(10), S.energy < 10, function () {
+      spendEnergy(10); S.stats.hangouts++;
       var tips = [
         "Mina swears $YETI is about to move. Direction unclear.",
         "Pete lost money on a token called $TRUSTME. Lesson learned.",
@@ -1445,18 +1494,18 @@ function panelHangout(body) {
   body.appendChild(actionBtn("🏋", "#0ea5e9", "Gym: work out (" + gymLevel() + ", " + ((S.gym && S.gym.sessions) || 0) + " sessions)",
     workedToday ? "Done today. Come back tomorrow. Pumped gives +10% on your next gig, today or tomorrow, then expires." :
       gymLines[S.day % gymLines.length] + " Pumped: +10% pay on your next gig, today or tomorrow, then it expires. No stacking.",
-    energyCost(), workedToday || S.energy === 0, function () {
+    energyCost(15), workedToday || S.energy < 15, function () {
       if (!S.gym) S.gym = { sessions: 0, lastDay: 0, pumpedUntilDay: 0 };
       S.gym.sessions++; S.gym.lastDay = S.day; S.gym.pumpedUntilDay = S.day + 1;
-      spendEnergy(1); sfx("good"); addMoodlet("Pumped", 6, 1);
+      spendEnergy(15); sfx("good"); addMoodlet("Pumped", 6, 1);
       toast(gymLines[S.gym.sessions % gymLines.length] + " Level: " + gymLevel() + ".", 3400);
       if (!afterAction()) reopen("hangout");
     }));
   body.appendChild(actionBtn("☕", "#b97d00", "Buy the crew a round",
     "0.50 Cash of hot cocoa for everyone. +8 reputation, endless goodwill.",
-    '<span class="bad">−0.50 Cash</span>' + energyCost(),
-    S.wallet < 0.5 || S.energy === 0, function () {
-      S.wallet = r2(S.wallet - 0.5); spendEnergy(1); S.stats.hangouts++;
+    '<span class="bad">−0.50 Cash</span>' + energyCost(10),
+    S.wallet < 0.5 || S.energy < 10, function () {
+      S.wallet = r2(S.wallet - 0.5); spendEnergy(10); S.stats.hangouts++;
       sfx("good"); toast("The crew cheers. You're town royalty now.");
       changeRep(8);
       if (!afterAction()) reopen("hangout");
@@ -1472,10 +1521,10 @@ function panelHome(body) {
   if (next) {
     body.appendChild(actionBtn("⌂", "#a259e6", "Upgrade: " + next.name,
       "A nicer home, +" + next.rep + " reputation, and it counts toward your score.",
-      '<span class="gold">' + fmt(next.cost) + ' Cash</span>' + energyCost(),
-      S.wallet < next.cost || S.energy === 0, function () {
+      '<span class="gold">' + fmt(next.cost) + ' Cash</span>' + energyCost(10),
+      S.wallet < next.cost || S.energy < 10, function () {
         S.wallet = r2(S.wallet - next.cost); S.homeTier++;
-        spendEnergy(1); sfx("badge");
+        spendEnergy(10); sfx("badge");
         toast("Home upgraded: " + next.name + "!");
         changeRep(next.rep);
         if (!afterAction()) reopen("home");
@@ -1522,9 +1571,9 @@ var PHONE_SCRIPTS = [
       text:"DRAINED / REKT. The approval emptied your wallet to 10%. A neighbour sends a care package of +0.50 Cash so the run continues.",
       teach:"If a claim needs ALL ASSETS, it is not a claim. It is a robbery with a button." } ] },
  { id:"noGasPanic", day:4, tab:"MESSAGES", title:"No-Gas Panic",
-   body:"You are stranded mid-mint with <b>0.001 SUI</b> for gas. A Yeti fren offers to spot you. A sketchy gas faucet also pops up, promising instant gas.",
+   body:"You are stranded mid-mint with <b>0.001 Cash</b> for gas. A Yeti fren offers to spot you. A sketchy gas faucet also pops up, promising instant gas.",
    choices:[
-    { label:"Borrow gas from Yeti fren", cash:0, energy:-1, heat:0, mood:"Focused", rep:2,
+    { label:"Borrow gas from Yeti fren", cash:0, energy:-10, heat:0, mood:"Focused", rep:2,
       text:"Your fren spots the gas. Mint saved, dignity intact, one Energy spent sorting it.",
       teach:"Keep a little gas spare, and borrow from people you trust, not random faucets." },
     { label:"Use the sketchy gas faucet", cash:-0.40, energy:0, heat:1, mood:"Paranoid", rep:-2, scam:true,
@@ -1533,7 +1582,7 @@ var PHONE_SCRIPTS = [
  { id:"alphaLounge", day:6, tab:"MESSAGES", title:"Alpha Lounge Tip",
    body:"Alpha Lounge is whispering about Popkins and Claynosaurz collector rumours. The tip could pay. Or it could be exit liquidity wearing a suit.",
    choices:[
-    { label:"Verify on-chain first", cash:0.35, energy:-1, heat:0, mood:"Focused", rep:3,
+    { label:"Verify on-chain first", cash:0.35, energy:-10, heat:0, mood:"Focused", rep:3,
       text:"You check the chain before the chat. The rumour had legs: +0.35 Cash.",
       teach:"Verify on-chain first. Chat alpha is a rumour until the chain agrees." },
     { label:"Ape blind", cash:-0.50, energy:0, heat:0, mood:"FOMO", rep:-2,
@@ -1542,16 +1591,16 @@ var PHONE_SCRIPTS = [
  { id:"backroomOtc", day:8, tab:"SHADY GIGS (After Dark)", title:"Backroom OTC Flip",
    body:"After Dark: <b>ANON_OTC</b> offers a backroom flip tied to a Pawtato Heroes plot rumour. Clean money is on the table. Leveraged money is under it.",
    choices:[
-    { label:"Clean flip", cash:0.45, energy:-1, heat:0, mood:"Focused", rep:2,
+    { label:"Clean flip", cash:0.45, energy:-10, heat:0, mood:"Focused", rep:2,
       text:"Clean flip, clean conscience: +0.45 Cash.",
       teach:"A clean smaller win beats a leveraged story you cannot explain." },
-    { label:"Leveraged shady gig", cash:1.40, energy:-1, heat:2, mood:"Reckless", rep:-3,
+    { label:"Leveraged shady gig", cash:1.40, energy:-10, heat:2, mood:"Reckless", rep:-3,
       text:"It pays +1.40 Cash, but Heat jumps +2. Town moderators notice patterns.",
       teach:"Leverage plus shady counterparties is how Heat finds you." } ] },
  { id:"fakeCollab", day:10, tab:"MESSAGES", title:"Fake Collab Whitelist DM",
    body:"<b>SPLASH_WlNNER_BOT</b> says you won a collab whitelist for a hero mint. Link: <b>suuuiplash-clalm.xyz</b>. Look closely at that spelling.",
    choices:[
-    { label:"Double-check official link", cash:0, energy:-1, heat:0, mood:"Focused", rep:4, scamBeat:true,
+    { label:"Double-check official link", cash:0, energy:-10, heat:0, mood:"Focused", rep:4, scamBeat:true,
       text:"Official channels say no such mint. You report the bot and keep your Cash.",
       teach:"Type official links yourself. One swapped letter is a whole scam." },
     { label:"Click fast, whitelist is rare", cash:-0.90, energy:0, heat:1, mood:"Paranoid", rep:-3, scam:true,
@@ -1560,7 +1609,7 @@ var PHONE_SCRIPTS = [
  { id:"botTrader", day:12, tab:"SHADY GIGS", title:"Bot-Trader Arbitrage Offer",
    body:"A Prime Machin-style robot trader offers you its arbitrage script. Run it, it says. Do not read it, it implies.",
    choices:[
-    { label:"Audit the script first", cash:0.30, energy:-1, heat:0, mood:"Focused", rep:3,
+    { label:"Audit the script first", cash:0.30, energy:-10, heat:0, mood:"Focused", rep:3,
       text:"You audit first, strip the dodgy approval, and the clean version earns +0.30 Cash.",
       teach:"Never run code that can sign for you until you have read it." },
     { label:"Run unverified script", cash:-0.70, energy:0, heat:1, mood:"Reckless", rep:-3, scam:true,
@@ -1578,7 +1627,7 @@ var PHONE_SCRIPTS = [
  { id:"mysteryEgg", day:16, tab:"MESSAGES", title:"Mystery Egg Drop",
    body:"Plaza collector hype: a Mystery Egg drop has the whole town refreshing. Floor is moving. Nobody knows what hatches.",
    choices:[
-    { label:"Buy the floor", cash:0.25, energy:-1, heat:0, mood:"Hyped", rep:2,
+    { label:"Buy the floor", cash:0.25, energy:-10, heat:0, mood:"Hyped", rep:2,
       text:"The floor pops and you flip for +0.25 Cash. Hype paid, this time.",
       teach:"Hype flips work until they do not. Take profit while it is loud." },
     { label:"Hold Cash, stay liquid", cash:0.10, energy:0, heat:0, mood:"Focused", rep:3, badge:"iceCold",
@@ -1587,10 +1636,10 @@ var PHONE_SCRIPTS = [
  { id:"rootletsRaid", day:18, tab:"MESSAGES", title:"Rootlets Community Raid",
    body:"Rootlets and Mystic Yetis crews are raiding with community art. Join the timeline party or grind solo in the quiet.",
    choices:[
-    { label:"Join the raid", cash:0.20, energy:-1, heat:-1, mood:"Hyped", rep:5,
+    { label:"Join the raid", cash:0.20, energy:-10, heat:-1, mood:"Hyped", rep:5,
       text:"Art everywhere, vibes immaculate: +0.20 Cash and Heat cools.",
       teach:"Community is distribution. Showing up compounds." },
-    { label:"Grind solo", cash:0.12, energy:-1, heat:0, mood:"Focused", rep:1,
+    { label:"Grind solo", cash:0.12, energy:-10, heat:0, mood:"Focused", rep:1,
       text:"Quiet grind: +0.12 Cash, no drama.",
       teach:"Solo grinding is fine. Just know what the room is worth." } ] },
  { id:"rugPull", day:20, tab:"MESSAGES", title:"Rug Pull Alert",
@@ -1599,7 +1648,7 @@ var PHONE_SCRIPTS = [
     { label:"Cut the loss", cash:-0.60, energy:0, heat:0, mood:"Focused", rep:2,
       text:"You cut at -0.60 Cash and walk away with the lesson.",
       teach:"Cutting a rug early is the whole skill. Hope is not a strategy." },
-    { label:"Average down", cash:-1.60, energy:-1, heat:0, mood:"Burned Out", rep:-3,
+    { label:"Average down", cash:-1.60, energy:-10, heat:0, mood:"Burned Out", rep:-3,
       text:"You average down into a rug: -1.60 Cash. The dev wallet thanks you.",
       teach:"Never average down into anonymous rugs. Liquidity can vanish." } ] },
  { id:"dooniesRing", day:22, tab:"SHADY GIGS (After Dark)", title:"Doonies Late-Night Flipping Ring",
@@ -1608,7 +1657,7 @@ var PHONE_SCRIPTS = [
     { label:"Skip and cool Heat", cash:0, energy:0, heat:-2, mood:"Diamond Hands", rep:4, badge:"afterDark",
       text:"You skip the ring, Heat cools by 2, and you sleep like a legend. After Dark Survivor earned.",
       teach:"Knowing which rooms to skip is the real alpha." },
-    { label:"Join the sweep", cash:1.50, energy:-1, heat:2, mood:"Reckless", rep:-3,
+    { label:"Join the sweep", cash:1.50, energy:-10, heat:2, mood:"Reckless", rep:-3,
       text:"The sweep pays +1.50 Cash. Heat +2. Someone screenshots everything.",
       teach:"Ring money leaves ring evidence. Heat always collects." } ] },
  { id:"bullEuphoria", day:24, tab:"MESSAGES", title:"Bull Euphoria Spike",
@@ -1617,7 +1666,7 @@ var PHONE_SCRIPTS = [
     { label:"Take profit into stables", cash:0.90, energy:0, heat:0, mood:"Diamond Hands", rep:4,
       text:"You bank +0.90 Cash into stables while the timeline screams. Textbook.",
       teach:"Euphoria is for selling into. Stables are how wins stay wins." },
-    { label:"10x leverage FOMO", cash:2.50, energy:-1, heat:1, mood:"FOMO", rep:-2, special:"bullWick",
+    { label:"10x leverage FOMO", cash:2.50, energy:-10, heat:1, mood:"FOMO", rep:-2, special:"bullWick",
       text:"+2.50 Cash on paper. But leveraged positions can wick hard before Day 26. Watch the phone.",
       teach:"Leverage in euphoria turns a win into a liquidation lottery." } ] },
  { id:"heatAudit", day:27, tab:"Wallet & Badges", title:"Heat Check / Protocol Audit",
@@ -1629,7 +1678,7 @@ var PHONE_SCRIPTS = [
     { label:"Lock in safe win", cash:1.20, energy:0, heat:0, mood:"Diamond Hands", rep:4,
       text:"Safe win locked: +1.20 Cash. The Mugshot Card will look calm and rich.",
       teach:"At the finale, protecting the bag is the play." },
-    { label:"Leaderboard glory", cash:3.00, energy:-1, heat:1, mood:"Hyped", rep:2, special:"finaleGlory",
+    { label:"Leaderboard glory", cash:3.00, energy:-10, heat:1, mood:"Hyped", rep:2, special:"finaleGlory",
       text:"Glory run pays +3.00 Cash. Finish Day 30 with Heat 2 or lower and SUI OG is yours.",
       teach:"Glory is fine when the downside cannot erase the season." } ] }
 ];
@@ -1669,7 +1718,7 @@ function showEvent() {
   S.usedEvents.push(ev0.id);
   if (ev0.id === "lofiTrap") S.trapDone = true;
   var ev = { id: ev0.id, tag: ev0.tab, title: ev0.title, body: ev0.body,
-    choices: scriptChoices(ev0).map(function (c) { return { label: c.label, run: runScriptChoice(c) }; }) };
+    choices: scriptChoices(ev0).map(function (c) { return { label: c.label + (c.energy ? " (" + c.energy + "% energy)" : ""), can: !(c.energy < 0 && S.energy < -c.energy), run: runScriptChoice(c) }; }) };
   var card = $("modalCard");
   card.classList.add("phoneCard");
   card.innerHTML = '<div class="phoneHead">📱 BURNER PHONE</div><span class="eventTag' + (ev.nice ? " nice" : "") + '">Daily event · ' + ev.tag + ' · Day ' + S.day + '</span>' +
@@ -1685,7 +1734,7 @@ function showEvent() {
         }
         if (out.scam && out.sui < 0) S.stats.lostToScams = r2(S.stats.lostToScams - out.sui);
         if (out.scamBeat) { S.stats.scamsBeat++; sfx("good"); }
-        if (out.energy) S.energy = clamp(S.energy + out.energy, 0, 3);
+        if (out.energy) S.energy = clamp(S.energy + out.energy, 0, 100);
         if (out.heat) changeHeat(out.heat);
         if (out.mood) addMoodlet(out.mood, MOOD_DELTAS[out.mood] || 0, 2);
         if (out.rep) changeRep(out.rep);
@@ -1701,7 +1750,7 @@ function showEvent() {
         cont.className = "bigBtn"; cont.textContent = S.energy > 0 ? "Back to town" : "Back to town - then sleep";
         cont.addEventListener("click", function () {
           closeModal();
-          if (!checkBroke() && S.energy === 0) toast("Out of energy - End Day when you're ready.", 3000);
+          if (!checkBroke() && S.energy < 5) toast("Out of energy - End Day when you're ready.", 3000);
         });
         card.appendChild(cont);
       });
@@ -1721,6 +1770,14 @@ function endDay() {
     S.eventPending = false;
     toast("☀ Daily life event - before bed, life happens…", 1500);
     setTimeout(showEvent, 1250);
+    return;
+  }
+  if (settlementAlreadyApplied(S, S.day)) {
+    var prior = S.settlements[S.day];
+    S.pendingNextDay = S.day < 30;
+    showSummary(prior.title, prior.rows, S.day >= 30 ? "See final results" : "Start day " + (S.day + 1), function () {
+      if (S.day >= 30) { gameOver(true); } else { advanceToNextDay(); closeModal(); }
+    });
     return;
   }
   sfx("sleep");
@@ -1776,6 +1833,9 @@ function endDay() {
   rows.push(["Net worth", fmt(netWorth()) + " Cash · rep " + Math.round(S.rep), ""]);
 
   var wasDay = S.day;
+  S.settlements = S.settlements || {};
+  S.settlements[wasDay] = { title: wasDay >= 30 ? "Season complete!" : "Day " + wasDay + " done - sleep tight", rows: rows, walletAfter: S.wallet, savingsAfter: S.savings };
+  save();
   if (S.day >= 30) {
     grantBadge("survivor");
     showSummary("Season complete!", rows, "See final results", function () { gameOver(true); });
@@ -1792,13 +1852,13 @@ function endDay() {
       advanceToNextDay();
       closeModal();
       walkTo(0, 1.2, null);
-      toast("Day " + S.day + ": 3 fresh energy. Make it count. One daily life event will pop up after your first action.", 3400);
+      toast("Day " + S.day + ": 100% energy, " + S.weather + ". Make it count. One daily life event will pop up after your first action.", 3400);
     });
 }
 function advanceToNextDay() {
   if (!S.pendingNextDay) return;
   S.pendingNextDay = false;
-  S.day++; S.energy = 3; S.eventPending = true; rollGigs();
+  S.day++; S.energy = 100; S.weather = pick(["Rain", "Snow", "Freezing"]); S.eventPending = true; rollGigs();
   if (S.wickPending && S.day >= 26) { S.wickPending = false;
     if (Math.random() < 0.4) { var wick = Math.min(3, Math.max(0, S.wallet)); S.wallet = r2(S.wallet - wick);
       toast("Leverage wick! -" + fmt(wick) + " Cash before Day 26, as warned.", 4200); addMoodlet("Burned Out", -12, 2); }
@@ -1848,10 +1908,10 @@ function gameOver(finishedSeason) {
     "<div class='pts'>" + pts + " points</div></div>" +
     "<div class='summaryRows'>" +
     "<div class='row'><span>Days survived</span><b>" + S.day + " / 30</b></div>" +
-    "<div class='row'><span>Net worth</span><b>" + fmt(netWorth()) + " SUI</b></div>" +
+    "<div class='row'><span>Net worth</span><b>" + fmt(netWorth()) + " Cash</b></div>" +
     "<div class='row'><span>Reputation</span><b>" + Math.round(S.rep) + "</b></div>" +
     "<div class='row'><span>Gigs done · scams beaten</span><b>" + S.stats.gigs + " · " + S.stats.scamsBeat + "</b></div>" +
-    "<div class='row'><span>Lost to scams</span><b class='" + (S.stats.lostToScams > 0 ? "bad" : "good") + "'>" + fmt(S.stats.lostToScams) + " SUI</b></div>" +
+    "<div class='row'><span>Lost to scams</span><b class='" + (S.stats.lostToScams > 0 ? "bad" : "good") + "'>" + fmt(S.stats.lostToScams) + " Cash</b></div>" +
     "<div class='row'><span>Badges</span><b>" + S.badges.length + " / " + BADGES.length + "</b></div>" +
     "</div><h2 style='font-size:20px'>Town leaderboard</h2>" +
     board.map(function (r, i) {
@@ -1903,7 +1963,7 @@ function gameOver(finishedSeason) {
 function showHelp() {
   var card = $("modalCard");
   card.innerHTML = "<h2>How to play</h2>" +
-    "<p class='lede' style='color:#4a2a80'>You have <b>30 days</b>, <b>10 Cash</b> and <b>3 energy a day</b>. Tap a place (or tap the ground to walk) and spend energy:</p>" +
+    "<p class='lede' style='color:#4a2a80'>You have <b>30 days</b>, <b>12.50 or 7.50 Cash</b> and <b>100% energy a day</b>. Tap a place (or tap the ground to walk) and spend energy:</p>" +
     "<div class='summaryRows'>" +
     "<div class='row'><span><b>Gig Board</b> - earn Cash</span><b>steady</b></div>" +
     "<div class='row'><span><b>Bank</b> - save for 2% nightly yield, lend, borrow</span><b>safe-ish</b></div>" +
@@ -1936,8 +1996,8 @@ function startGame(fresh) {
   yeti.position.set(0, 0, 1.2); facing = Math.PI / 4; walkTarget = null;
   updateHUD();
   sfx("good");
-  toast(fresh ? (S.startType === "airdrop" ? "Airdrop Baby! Start: 12.50 Cash, 3 energy. Tap the Gig Board!" : "Rekt Baby. Start: 7.50 Cash, 3 energy, but Pro in 2 gym sessions. Tap the Gig Board!") :
-    "Welcome back - day " + S.day + ", " + S.energy + " energy left.", 3600);
+  toast(fresh ? (S.startType === "airdrop" ? "Airdrop Baby! Start: 12.50 Cash, 100% energy. Tap the Gig Board!" : "Rekt Baby. Start: 7.50 Cash, 100% energy, but Pro in 2 gym sessions. Tap the Gig Board!") :
+    "Welcome back - day " + S.day + ", " + S.energy + "% energy left.", 3600);
   save();
   if (S.day === 1 && S.phoneBuzzedDay !== 1) {
     setTimeout(function () {
