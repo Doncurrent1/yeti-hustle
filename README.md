@@ -62,3 +62,18 @@ Blocky, toy-like styling is inspired by the genre; the character and world are o
 ## Playtest slice
 
 Active-job accept/complete/cancel, meme caption matching + gallery, desk routes, Burner Phone quiet no-message days, double-Sleep guard, SUI OG decided at finale choice (Reckless moodlet if Heat too high), Heat 5 locks Shady Gigs 1 day and cools to 3, Heat as 5 blue flames, Survival Card 1600x900, badge previews labelled earned/locked. See `PLAYTEST.md` for the 2-minute test.
+
+## Living World development candidate (local review)
+- Public release remains the guest-mode 1.2 main build. This candidate adds a local, single-player populated world: NPC routes, role-specific clothing/props, shop/market/bank attendants, café guests, gym and lounge activity. NPCs are simulated, not other players.
+- Tap a visible attendant/terminal or use the existing contextual action buttons. Close enough to a nearby pedestrian, tap to greet for free. Free travel and existing economy remain unchanged.
+- Gym offers strength and treadmill choices; both award the existing once-daily 15% energy workout/Pumped benefit only after the activity finishes. Cancel or reload before completion without charging. Weather effects are visual only, with the same persisted daily weather and energy-driven phases.
+- Adaptive NPC quality reduces population/render work on slower devices; reduced motion suppresses large weather effects/decorative animation. Physical device FPS and subjective audio remain unverified.
+- No new wallet, real-money trade, wagering, zkLogin, badge minting or Walrus deployment is included.
+- Verify: all `tests/*.test.cjs`, `sh scripts/build-dist.sh`, and `tests/living-world-browser.py` / `tests/living-world-visual-browser.py` with a Chromium executable. Weather visual fixtures are not progression evidence.
+- Indoor visitors now follow bounded furniture-safe itineraries: entries, browsing, queues, visual counter visits, seated café/lounge rotation and departure/return. These are NPC animations, not transactions. Low-end caps preserve core attendants and a visitor instead of a crowd.
+- Physical seats/benches can be occupied or temporarily reserved. Players can sit and stand for free; the computer and bed now have actual seated/lie-down poses. Bed cancellation does not settle a day. Existing job and sleep settlement logic remains authoritative.
+- Tap physical furniture for the corresponding existing action; visual football display contains no betting or playable match. Indoor routing prefers clear NPC paths but never blocks essential free navigation on account of an NPC.
+
+### Master prop implementation
+The private approved 1.2 archive (Master pp24–41 / art/04–21) was inspected as reference data; no source PDFs or reference plates are distributed. The outdoor prop module adds all 29 of its tracked decorative categories using seven instanced batches with deterministic spacing around existing roads, doors, seats, water, and buildings. Room prop module adds tier-specific/interior furniture, accessories and approved action surfaces in all seven room/home-tier variants. The existing functional doors, computer, bed, benches, seats, trading/bank desks, gym, lounge and games use real geometry and unchanged gameplay. Arched bridge walking follows deck height.
+Decorative objects are not new mechanics: campfire, fishing gear, crate, chest, logs, signs and like objects do not introduce rewards, wagering or real financial activity. Full new floorplan/Retreat loft, second gym machine where it would obstruct the existing reserved routes, freestanding kiosks in narrow halls, complete vegetation age/cover atlas, dynamic lake freezing and unsupported stadium/real multiplayer are not claimed complete.

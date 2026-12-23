@@ -22,6 +22,11 @@ with sync_playwright() as pw:
   assert dist<.6,dist
  nav('Gig Board');panel('Accept: Deliver ice parcels');panel('Complete active job: Deliver ice parcels')
  modal('Deliver to Home porch');p.wait_for_timeout(500);unpaid(0)
+ # Deliberate watchdog fixture: the actual live delivery arrival callback is armed,
+ # then a timeout is injected while still distant. No delivery credit or payout.
+ p.evaluate('walkTimer=12.1');wait('!walkTarget');unpaid(0)
+ nav('Gig Board');wait("document.querySelector('#panelScrim').classList.contains('open')");panel('Complete active job: Deliver ice parcels')
+ modal('Deliver to Home porch');p.wait_for_timeout(300);unpaid(0)
  # A new destination replaces the route and its pending arrival callback.
  nav('Gig Board');wait("document.querySelector('#panelScrim').classList.contains('open')");unpaid(0);panel('Complete active job: Deliver ice parcels')
  modal('Deliver to Home porch');delivered(1,'home');unpaid(1)
