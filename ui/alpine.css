@@ -150,3 +150,9 @@ body[data-room]:not([data-room=""]) #panelScrim.open { background:transparent;ba
 body[data-room]:not([data-room=""]) #panelScrim .card{width:min(390px,42vw);max-height:72dvh;background:#fff9e9f5}
 body[data-room]:not([data-room=""]) #labels{visibility:hidden!important}
 @media(max-width:767px){body[data-room]:not([data-room=""]) #panelScrim.open{padding:0 8px 74px;align-items:flex-end;justify-content:center}body[data-room]:not([data-room=""]) #panelScrim .card{width:100%;max-height:42dvh;padding:12px}#hud{padding:5px;gap:2px}#hud .v{font-size:14px}#navRow button{font-size:10px;padding:4px 3px}#navRow svg{width:14px;height:14px}}
+
+.memePreview{display:grid;gap:3px;place-items:center;background:linear-gradient(145deg,#153b4e,#32777f);color:#fff4d7;min-height:100px;border-radius:12px;padding:12px;margin:8px 0;text-align:center}.memeScene{font-size:40px;line-height:1}
+
+body[data-room]:not([data-room=""]){background:radial-gradient(ellipse at 42% 40%,#b57a50 0%,#533a36 50%,#142d36 100%)!important}body[data-room]:not([data-room=""]) #alpineWeather{display:none!important}
+
+body[data-room]:not([data-room=""]) #bottomBar{visibility:hidden!important}body[data-room]:not([data-room=""]) #panelScrim.open{padding-bottom:12px}@media(max-width:767px){body[data-room]:not([data-room=""]) #panelScrim.open{padding-bottom:8px}#bottomBar{gap:5px}#navRow{padding:4px}#endDayBtn{min-height:38px;padding:6px 9px;font-size:12px}}
