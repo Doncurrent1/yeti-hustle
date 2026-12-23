@@ -5,7 +5,7 @@
 
   var PREFS_KEY = "yeti-display";
   var DEFAULTS = { music: 70, ambience: 60, sfx: 80, muted: false };
-  var LIMITER = { threshold: -3, knee: 0, ratio: 20, attack: 0.003, release: 0.12 };
+  var LIMITER = { threshold: -3, ceiling: -1, knee: 0, ratio: 20, attack: 0.003, release: 0.12 };
   var BUS_DB = { music: -14, ambience: -18, sfx: -8, ui: -10 };
   var MUST_CUES = [
     "title", "unlock", "guest", "select", "open", "close", "confirm", "error", "slider",
@@ -17,6 +17,42 @@
     "phone", "phoneOpen", "storyChoice", "storyGood", "storyBad",
     "lowEnergy", "endDay", "settleTick", "settleGain", "settleLoss", "seasonWin", "seasonLose"
   ];
+  // Normalize the authored procedural sources, not the master or bus trims. Filtered
+  // noise needs more source gain than a tonal oscillator; incidental UI sounds
+  // stay quieter than confirmations, phone warnings, and reward stingers.
+  var CUE_LEVELS = {
+    subtle: { tone: 5, noise: 8 }, interaction: { tone: 8, noise: 13 },
+    foot: { tone: 8, noise: 18 }, feedback: { tone: 9.5, noise: 16 },
+    reward: { tone: 10.5, noise: 16 }
+  };
+  var CUE_GROUP = {
+    hover: "subtle", slider: "subtle", proximity: "subtle", paper: "subtle", type: "subtle", snowPat: "subtle", settleTick: "subtle",
+    stepSnow: "foot", stepStone: "foot", stepWood: "foot", stepSlush: "foot", stepIce: "foot", stairs: "foot",
+    confirm: "feedback", error: "feedback", gigFail: "feedback", memeWrong: "feedback", tradeBlocked: "feedback", phone: "feedback", scamPing: "feedback", storyBad: "feedback", lowEnergy: "feedback", settleLoss: "feedback", seasonLose: "feedback",
+    guest: "reward", cash: "reward", receipt: "reward", gigSuccess: "reward", memeSuccess: "reward", rareMeme: "reward", storyGood: "reward", badge: "reward", settleGain: "reward", seasonWin: "reward"
+  };
+  var AMBIENCE_SOURCE_GAIN = { wind: 0.82, air: 0.48, rain: 0.74, snow: 0.55, freezing: 0.78, morning: 0.42, night: 0.62, room: 0.42 };
+  var MUSIC_SOURCE_GAIN = { kick: 0.72, snare: 0.58, hat: 0.24, keys: 0.21, bass: 0.54, motif: 0.16, texture: 0.14 };
+  var SOURCE_MAX = 0.88;
+  var activeCue = "";
+  function cappedSourceGain(value) { return clamp(Number.isFinite(value) ? value : 0, 0, SOURCE_MAX); }
+  function cueSourceGain(cue, kind, value, variation) {
+    var levels = CUE_LEVELS[CUE_GROUP[cue] || "interaction"];
+    return cappedSourceGain(value * levels[kind === "noise" ? "noise" : "tone"] * (variation == null ? 1 : variation));
+  }
+  // The compressor is retained at the approved trims. A post-compressor soft
+  // sample ceiling is transparent below -3 dBFS and only catches excursions.
+  function ceilingSample(sample) {
+    var knee = dbToGain(LIMITER.threshold), max = dbToGain(LIMITER.ceiling), magnitude = Math.abs(sample);
+    if (magnitude <= knee) return sample;
+    var limited = knee + (max - knee) * Math.tanh((magnitude - knee) / (max - knee));
+    return Math.sign(sample) * Math.min(max, limited);
+  }
+  function makeCeilingCurve() {
+    var curve = new Float32Array(4097);
+    for (var i = 0; i < curve.length; i++) curve[i] = ceilingSample(2 * i / (curve.length - 1) - 1);
+    return curve;
+  }
   var CUE_ALIAS = {
     coin: "cash", good: "confirm", bad: "error", pop: "select",
     step: "stepSnow", sleep: "sleep", badge: "badge"
@@ -143,7 +179,13 @@
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 256;
     master.connect(limiter);
-    limiter.connect(analyser);
+    var ceiling = null;
+    if (audioCtx.createWaveShaper) {
+      ceiling = audioCtx.createWaveShaper();
+      ceiling.curve = makeCeilingCurve();
+      ceiling.oversample = "none";
+      limiter.connect(ceiling); ceiling.connect(analyser);
+    } else limiter.connect(analyser);
     analyser.connect(audioCtx.destination);
 
     function bus(db) {
@@ -193,7 +235,7 @@
     ambEnvironment.connect(ambience.gain);
 
     graph = {
-      master: master, limiter: limiter, music: music, ambience: ambience, sfx: sfx, ui: ui,
+      master: master, limiter: limiter, ceiling: ceiling, music: music, ambience: ambience, sfx: sfx, ui: ui,
       musicIn: musicEq, ambIn: ambHp, ambLp: ambLp, ambEnvironment: ambEnvironment
     };
     applyBusGains(true);
@@ -278,9 +320,11 @@
   }
 
   function envGain(vol, t0, dur) {
-    var g = audioCtx.createGain();
+    var g = audioCtx.createGain(), attack = Math.min(0.012, dur * 0.2), hold = dur * 0.35;
+    vol = Math.max(0.0002, cappedSourceGain(vol));
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(vol * 0.68, t0 + hold);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     return g;
   }
@@ -296,11 +340,12 @@
     var hp = audioCtx.createBiquadFilter();
     hp.type = "highpass";
     hp.frequency.value = opts.hp || 180;
-    var g = envGain((opts.vol || 0.08) * gainJitter(), t0, dur);
+    var level = cueSourceGain(activeCue, "tone", opts.vol == null ? 0.08 : opts.vol, gainJitter());
+    var g = envGain(level, t0, dur);
     o.connect(hp); hp.connect(g);
     connectOut(g, opts.bus || "sfx", opts.pan);
     o.start(t0); o.stop(t0 + dur + 0.03);
-    trackVoice(o, opts.vol || 0.08, dur, opts.cat || "ui");
+    trackVoice(o, level, dur + (opts.delay || 0), opts.cat || "ui");
   }
 
   function noiseBurst(opts) {
@@ -315,11 +360,12 @@
     f.type = opts.filter || "bandpass";
     f.frequency.value = (opts.freq || 1200) * jitter(0.04);
     f.Q.value = opts.q || 0.8;
-    var g = envGain((opts.vol || 0.05) * gainJitter(), t0, dur);
+    var level = cueSourceGain(activeCue, "noise", opts.vol == null ? 0.05 : opts.vol, gainJitter());
+    var g = envGain(level, t0, dur);
     src.connect(f); f.connect(g);
     connectOut(g, opts.bus || "sfx", opts.pan);
     src.start(t0); src.stop(t0 + dur + 0.03);
-    trackVoice(src, opts.vol || 0.05, dur, opts.cat || "sfx");
+    trackVoice(src, level, dur + (opts.delay || 0), opts.cat || "sfx");
   }
 
   function chord(freqs, opts) {
@@ -483,7 +529,7 @@
     src.connect(f); f.connect(g); g.connect(graph.ambIn);
     src.start();
     lifecycle.loopStarts++;
-    g.gain.setTargetAtTime(opts.vol || 0.04, now(), 0.4);
+    g.gain.setTargetAtTime(cappedSourceGain(AMBIENCE_SOURCE_GAIN[key] || opts.vol || 0.04), now(), 0.4);
     src.onended = function () {
       try { src.disconnect(); f.disconnect(); g.disconnect(); } catch (e) {}
     };
@@ -524,7 +570,7 @@
     if (!audioCtx || !graph) return;
     var o = audioCtx.createOscillator();
     o.type = "sine"; o.frequency.value = 92;
-    var g = audioCtx.createGain(); g.gain.value = 0.015;
+    var g = audioCtx.createGain(); g.gain.value = 0.052;
     o.connect(g); g.connect(graph.sfx.gain); o.start();
     computerHum = { o: o, g: g };
   }
@@ -565,19 +611,19 @@
       var t = musicNext;
       var indoorMul = indoors ? 0.45 : 1;
       if (step === 0 || step === 4) {
-        drumHit(t, 70, 0.09 * layerGain("drums") * indoorMul, 0.16);
+        drumHit(t, 70, MUSIC_SOURCE_GAIN.kick * layerGain("drums") * indoorMul, 0.21);
       }
-      if (step === 2 || step === 6) noiseAt(t, 1800, 0.03 * layerGain("drums") * indoorMul, 0.08);
-      if (step % 2 === 1) noiseAt(t, 6000, 0.012 * layerGain("drums") * indoorMul, 0.04);
+      if (step === 2 || step === 6) noiseAt(t, 1800, MUSIC_SOURCE_GAIN.snare * layerGain("drums") * indoorMul, 0.11);
+      if (step % 2 === 1) noiseAt(t, 6000, MUSIC_SOURCE_GAIN.hat * layerGain("drums") * indoorMul, 0.06);
       if (step === 0) {
         CHORDS[bar].forEach(function (f, i) {
-          keyNote(t, f, 0.035 * layerGain("keys") * (indoors ? 1.15 : 1), 1.4, i);
+          keyNote(t, f, MUSIC_SOURCE_GAIN.keys * layerGain("keys") * (indoors ? 1.15 : 1), stepDur * 7.75, i);
         });
-        bassNote(t, BASS[bar], 0.06 * layerGain("bass"), 1.5);
+        bassNote(t, BASS[bar], MUSIC_SOURCE_GAIN.bass * layerGain("bass"), stepDur * 7.75);
       }
-      if (phase === "morning" && step === 3) keyNote(t, CHORDS[bar][3] * 2, 0.02 * layerGain("texture"), 0.3, 0);
-      if (phase === "night" && step === 0) keyNote(t, CHORDS[bar][0] * 0.5, 0.03 * layerGain("texture"), 1.8, 0);
-      if (step === 7) noiseAt(t, 4000, 0.008 * layerGain("texture"), 0.05);
+      if (phase === "morning" && step === 3) keyNote(t, CHORDS[bar][3] * 2, MUSIC_SOURCE_GAIN.motif * layerGain("texture"), 0.45, 0);
+      if (phase === "night" && step === 0) keyNote(t, CHORDS[bar][0] * 0.5, MUSIC_SOURCE_GAIN.motif * layerGain("texture"), 1.8, 0);
+      if (step === 7) noiseAt(t, 4000, MUSIC_SOURCE_GAIN.texture * layerGain("texture"), 0.08);
       musicStep++;
       musicNext += stepDur;
     }
@@ -595,33 +641,37 @@
     var o = audioCtx.createOscillator();
     o.type = "sine"; o.frequency.setValueAtTime(freq * 1.6, t); o.frequency.exponentialRampToValueAtTime(freq, t + 0.08);
     var g = audioCtx.createGain();
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.setValueAtTime(cappedSourceGain(vol), t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(graph.musicIn); trackMusicVoice(o); o.start(t); o.stop(t + dur + 0.02);
   }
   function noiseAt(t, freq, vol, dur) {
     var src = audioCtx.createBufferSource(); src.buffer = noiseBuf;
     var f = audioCtx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = freq;
     var g = audioCtx.createGain();
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.setValueAtTime(cappedSourceGain(vol), t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f); f.connect(g); g.connect(graph.musicIn); trackMusicVoice(src); src.start(t); src.stop(t + dur + 0.02);
+  }
+  function sustainedMusicGain(vol, t, dur, attack, sustain) {
+    var g = audioCtx.createGain();
+    vol = Math.max(0.0002, cappedSourceGain(vol));
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + Math.min(attack, dur * 0.2));
+    g.gain.exponentialRampToValueAtTime(vol * sustain, t + dur * 0.70);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    return g;
   }
   function keyNote(t, freq, vol, dur) {
     var o = audioCtx.createOscillator(); o.type = "triangle"; o.frequency.value = freq;
     var o2 = audioCtx.createOscillator(); o2.type = "sine"; o2.frequency.value = freq * 2.01;
-    var g = audioCtx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); o2.connect(g); g.connect(graph.musicIn);
+    var g = sustainedMusicGain(vol, t, dur, 0.03, 0.42);
+    var harmonic = audioCtx.createGain(); harmonic.gain.value = 0.30;
+    o.connect(g); o2.connect(harmonic); harmonic.connect(g); g.connect(graph.musicIn);
     trackMusicVoice(o); trackMusicVoice(o2); o.start(t); o2.start(t); o.stop(t + dur + 0.02); o2.stop(t + dur + 0.02);
   }
   function bassNote(t, freq, vol, dur) {
     var o = audioCtx.createOscillator(); o.type = "sine"; o.frequency.value = freq;
     var h = audioCtx.createOscillator(); h.type = "sine"; h.frequency.value = freq * 2;
-    var g = audioCtx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.04);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    var g = sustainedMusicGain(vol, t, dur, 0.04, 0.55);
     var hg = audioCtx.createGain(); hg.gain.value = 0.35;
     o.connect(g); h.connect(hg); hg.connect(g); g.connect(graph.musicIn);
     trackMusicVoice(o); trackMusicVoice(h); o.start(t); h.start(t); o.stop(t + dur + 0.02); h.stop(t + dur + 0.02);
@@ -722,7 +772,8 @@
     }
     var recipe = RECIPES[cue] || RECIPES[name];
     if (!recipe) return;
-    recipe(opts);
+    var previousCue = activeCue; activeCue = cue;
+    try { recipe(opts); } finally { activeCue = previousCue; }
     pushLog({ name: cue, bus: cue.indexOf("step") === 0 ? "sfx" : "ui", time: now(), voices: voices.length });
   }
 
@@ -793,6 +844,14 @@
     DEFAULTS: DEFAULTS,
     LIMITER: LIMITER,
     BUS_DB: BUS_DB,
+    SOURCE_MAX: SOURCE_MAX,
+    CUE_LEVELS: CUE_LEVELS,
+    AMBIENCE_SOURCE_GAIN: AMBIENCE_SOURCE_GAIN,
+    MUSIC_SOURCE_GAIN: MUSIC_SOURCE_GAIN,
+    cueSourceGain: cueSourceGain,
+    cappedSourceGain: cappedSourceGain,
+    ceilingSample: ceilingSample,
+    makeCeilingCurve: makeCeilingCurve,
     MUST_CUES: MUST_CUES,
     CUE_ALIAS: CUE_ALIAS,
     DUCKS: DUCKS,

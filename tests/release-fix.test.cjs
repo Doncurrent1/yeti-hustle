@@ -53,7 +53,8 @@ assert.ok(html.includes("No pay until all three"));
 
 // meme milestones
 assert.strictEqual(memeMilestone(3), "Rare frame");
-assert.strictEqual(memeMilestone(5), "Moon Rider");
+assert.strictEqual(memeMilestone(5), "Rare frame");
+assert.strictEqual(memeMilestone(6), "Moon Rider");
 assert.strictEqual(memeMilestone(10), "Meme Lord");
 assert.ok(html.includes("not a scored badge"));
 
