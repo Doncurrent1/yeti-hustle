@@ -261,7 +261,7 @@
       // The wider public rooms need slightly more context than the compact cabin.
       if(room==='market')px*=.98;else if(room==='bank')px*=.97;else if(room==='hangout')px*=.94;
     }
-    if(opts.reducedMotion||mode>1.1)return px; // Explicit overview stays broad; reduced motion has no automatic zoom.
+    if(opts.stableTravel||opts.reducedMotion||mode>1.1)return px; // Explicit overview stays broad; reduced motion has no automatic zoom.
     // Travel pulls back smoothly; stationarity restores selected view. Use persistent intent at path waypoints.
     if(opts.moving)px*=room?.87:.84;
     else if(opts.approach&&!room)px*=Math.min(1.06,opts.approach.zoom||1);

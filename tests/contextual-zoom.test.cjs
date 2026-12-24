@@ -10,3 +10,6 @@ for(const portrait of [true,false])for(const mode of [.72,1,1.26])for(const room
 assert(C.contextualZoomTarget({portrait:true,room:'home',mode:1})>C.contextualZoomTarget({portrait:true,room:'hangout',mode:1}));
 assert(C.contextualZoomTarget({portrait:true,mode:1,approach:{zoom:1.12}})>C.contextualZoomTarget({portrait:true,mode:1}));
 console.log('Contextual camera: movement pullback, stationary recovery, room context, fixed overview, reduced motion and no overshoot PASS');
+
+for (const room of [null,'home','market','bank','hangout']) {const opt={portrait:true,mode:1,room,stableTravel:true};assert.equal(C.contextualZoomTarget(opt),C.contextualZoomTarget({...opt,moving:true,approach:{zoom:1.12},interacting:true}));}
+console.log('Alpha stable travel: projection unchanged across waypoint/approach and movement transitions PASS');

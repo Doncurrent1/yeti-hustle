@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yeti Hustle • Decor module QA fixture</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui,sans-serif;background:#0d252e;color:#f2f8f7}
+*{box-sizing:border-box}body{margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh}
+header{padding:12px 18px;background:#173742;border-bottom:1px solid #6bd2d044;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:18px;margin:0}header span{font-size:12px;color:#c1dbd7}#view{min-height:160px;flex:1;position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#controls{flex-shrink:0;padding:12px 18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#173742;line-height:1.4}
+button{min-height:42px;border:1px solid #72bdbe66;border-radius:8px;padding:8px 12px;color:#f2f8f7;background:#235763;font-weight:650}button:focus-visible{outline:3px solid #ffc96a;outline-offset:2px}button.primary{background:#ffca79;color:#263438}#status{font-size:13px;padding:8px 18px;color:#d7eeec;margin:0;min-height:44px;flex-shrink:0}
+</style>
+<body>
+<header><h1>Home decor / seasonal foundation</h1><span>Isolated 3D QA fixture · no game saves or transactions</span></header>
+<div id="view" aria-label="Three-dimensional view of the actual Home cutaway and decoration models"></div>
+<div id="controls">
+<button class="primary" id="place">Place plant and lamp</button><button id="rotate">Rotate plant</button><button id="holiday">Toggle garland</button><button id="tree">Place festive tree</button><button id="block">Test blocked doorway</button><button id="reload">JSON round-trip</button><button id="clear">Remove all</button>
+</div>
+<p role="status" aria-live="polite" id="status">Starter Home. No decorations placed.</p>
+<script src="../assets/three.min.js"></script>
+<script src="../js/yeti-room-home-commercial.js"></script>
+<script src="../js/yeti-product-content.js"></script>
+<script src="../js/yeti-decor-model.js"></script>
+<script src="../js/yeti-decor-render.js"></script>
+<script>
+'use strict';
+const C=YetiProductContent,M=YetiDecorModel,R=YetiDecorRender,view=document.getElementById('view'),status=document.getElementById('status');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x112c36);
+const room=new THREE.Group();room.userData={id:'home',sx:.82,sz:.84,obstacles:[],seats:[]};room.scale.set(.82,1,.84);
+YetiRoomHomeCommercial.build({THREE,room,id:'home',homeTier:0});scene.add(room);
+scene.add(new THREE.HemisphereLight(0xf0f1f9,0x8d7a74,2.1));const light=new THREE.DirectionalLight(0xffd7a0,2);light.position.set(2,8,6);scene.add(light);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(1.5,window.devicePixelRatio||1));view.appendChild(renderer.domElement);
+const camera=new THREE.PerspectiveCamera(46,1,.1,100);camera.position.set(8.5,8.5,12.5);camera.lookAt(0,1.2,0);
+function draw(){const width=view.clientWidth,height=view.clientHeight;renderer.setSize(width,height,false);camera.aspect=width/height;camera.fov=width<550?62:42;camera.updateProjectionMatrix();renderer.render(scene,camera);}
+window.addEventListener('resize',draw);
+let state=C.empty(),mount=null;
+for(const id of ['alpine-plant','amber-floor-lamp','festive-evergreen'])state=C.acceptEntitlement(state,'decor',id).state;
+const baseObstacleCount=room.userData.obstacles.length;
+function update(next,label){const r=R.mount({THREE,room,state:next});if(!r.ok){status.textContent='Rejected: '+r.reason;return false;}mount=r;state=next;status.textContent=label+' · '+r.placed.length+' decor pieces · '+r.meshCount+' draw groups';draw();return true;}
+function placeAll(){let next={...state,placements:[]},l=R.layoutForEdit(room).layout;for(const p of [{id:'plant',item:'alpine-plant',x:4,z:-.5,turn:0},{id:'lamp',item:'amber-floor-lamp',x:-4,z:3,turn:0}]){let r=M.place(next,l,p);if(!r.ok){status.textContent='Rejected: '+r.reason;return;}next=r.state;}update(next,'Safe positions confirmed');}
+document.getElementById('place').onclick=placeAll;
+document.getElementById('rotate').onclick=()=>{const p=state.placements.find(p=>p.id==='plant');if(!p)return;const r=M.place(state,R.layoutForEdit(room).layout,{...p,turn:(p.turn+1)%4});if(r.ok)update(r.state,'Rotation accepted');};
+document.getElementById('holiday').onclick=()=>update(C.setSeason(state,state.season==='none'?'winter-holiday':'none').state,'Season selection updated');
+document.getElementById('tree').onclick=()=>{const r=M.place(state,R.layoutForEdit(room).layout,{id:'tree',item:'festive-evergreen',x:3.75,z:2.5,turn:0});if(r.ok)update(r.state,'Festive tree placed at a safe position');else status.textContent='Rejected: '+r.reason;};
+document.getElementById('block').onclick=()=>{const before=JSON.stringify(state),r=M.place(state,R.layoutForEdit(room).layout,{id:'plant',item:'alpine-plant',x:.5,z:3,turn:0});status.textContent=(r.ok?'Unexpected acceptance':'Rejected doorway: '+r.reason)+' · state '+(before===JSON.stringify(state)?'unchanged':'changed');};
+document.getElementById('reload').onclick=()=>{const s=C.serialize(state),r=C.deserialize(s.json);if(r.ok)update(r.state,'JSON restored, no browser storage touched');};
+document.getElementById('clear').onclick=()=>update({...state,placements:[],season:'none'},'Decor removed; original room intact');
+window.fixtureSnapshot=()=>({state:JSON.parse(JSON.stringify(state)),baseObstacleCount,obstacles:room.userData.obstacles.length,drawGroups:mount?.meshCount||0,sceneGroups:room.children.filter(c=>c.userData.decorInstance||c.userData.decorCosmetic).length,rendererCalls:renderer.info.render.calls});
+draw();
+</script>
+</body>
+</html>
