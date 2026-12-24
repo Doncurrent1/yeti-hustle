@@ -301,7 +301,7 @@
   <div class="revealIcon" aria-hidden="true"><img src="assets/design/concept-c-approved-entry.webp" alt="" width="58" height="58"></div>
   <p class="revealEyebrow">LOFI WELCOMES YOU TO ALPINE VALLEY</p><h2 id="revealTitle"></h2>
   <p id="revealTag"></p><div class="revealStats"><span><small>STARTING CASH</small><b id="revealCash"></b></span><span><small>ENERGY</small><b>100%</b></span><span><small>GOAL</small><b>30 days</b></span></div>
-  <p class="revealMission">Welcome, hustler! Walk to the Gig Board, accept a free job, then use your Home computer to earn. Survive 30 days.</p>
+  <p class="revealMission">Hey, I’m Lofi! Let’s get your first paycheck. Visit the Gig Board, accept a free job, and use your Home computer to earn. Your map keeps track of each step. Survive 30 days.</p>
   <button id="revealFirstGig" type="button">Guide me to my first gig</button>
   <button id="revealDismiss" type="button">Let's hustle</button>
 </section>
@@ -346,7 +346,10 @@
 <script src="js/yeti-world-interactions.js"></script>
 <script src="js/yeti-context-runtime.js"></script>
 <script src="js/yeti-save-store.js"></script>
+<script src="js/yeti-market-reference.js"></script>
+<script src="js/yeti-market-reference-ui.js"></script>
 <link rel="stylesheet" href="ui/navigation.css">
+<link rel="stylesheet" href="ui/market-reference.css">
 <script>
 "use strict";
 /* ============================== YETI HUSTLE ============================== */
@@ -1377,7 +1380,7 @@ function updateRouteIndicator(){
 }
 function gameNavigationState(){
  var job=S.gigs?.find(g=>g.id===S.activeJob);if(job){var poi=job.name==="Deliver ice parcels"?["home","bank","hangout"][Math.min(2,job.parcelStops||0)]:job.name==="Create a meme"?"home":"gigs";job=Object.assign({},job,{poi,location:poi});}
- return {playing:playing&&!S.over,room:activeRoom?.userData.id||null,firstGig:S.day===1&&!S.activeJob&&!S.gigs?.some(g=>g.done),guideStage:S.day===1?(S.activeJob&&job?.name==="Create a meme"?"meme":S.gigs?.some(g=>g.done)?"rest":!S.activeJob?"gig":null):S.day===2&&S.eventPending?"phone":null,newGigs:gigBoardSeenRun!==S.runId||gigBoardSeenDay!==S.day,noWebGL:!!window.__noWebGL,blocked:gameModalOpen()||doorTransitionActive||!!gymActivity||!!sleepActivity||!!startRevealActive,player:yeti?{x:yeti.position.x,z:yeti.position.z,facing}:null,locations:LOCATIONS,riverSamples:riverWaterSamples,bridges:bridgeSurfaces,paths:window.__navPaths||LOCATIONS.map(locationPath),route:[walkTarget,...routeQueue].filter(Boolean),activeJob:S.activeJob,job,energy:S.energy,day:S.day,mode:movementMode,manual:manualVector};
+ var firstReceipt=(S.receipts||[])[0]||null;return {runId:S.runId,firstPaid:!!firstReceipt,firstReceipt,weather:S.weather,firstDaySettled:!!S.settlements?.[1],firstMessageRead:!!S.usedEvents?.includes("lofiTrap"),playing:playing&&!S.over,room:activeRoom?.userData.id||null,firstGig:S.day===1&&!S.activeJob&&!S.gigs?.some(g=>g.done),guideStage:S.day===1?(S.activeJob&&job?.name==="Create a meme"?"meme":S.gigs?.some(g=>g.done)?"rest":!S.activeJob?"gig":null):S.day===2&&S.eventPending?"phone":null,newGigs:gigBoardSeenRun!==S.runId||gigBoardSeenDay!==S.day,noWebGL:!!window.__noWebGL,blocked:gameModalOpen()||doorTransitionActive||!!gymActivity||!!sleepActivity||!!startRevealActive,player:yeti?{x:yeti.position.x,z:yeti.position.z,facing}:null,locations:LOCATIONS,riverSamples:riverWaterSamples,bridges:bridgeSurfaces,paths:window.__navPaths||LOCATIONS.map(locationPath),route:[walkTarget,...routeQueue].filter(Boolean),activeJob:S.activeJob,job,energy:S.energy,day:S.day,mode:movementMode,manual:manualVector};
 }
 function navigateMapDestination(id){goToLocation(id);}
 function navigateMapWaypoint(x,z){if(window.__noWebGL)return;if(activeRoom)closePanel(()=>walkTo(x,z,null));else walkTo(x,z,null);}
@@ -1492,13 +1495,21 @@ function floater(text, color) {
   $("floaters").appendChild(el);
   setTimeout(function () { el.remove(); }, 1550);
 }
+function updateGigReminder(){
+  var unseen=gigBoardSeenRun!==S.runId||gigBoardSeenDay!==S.day;
+  [labelEls.gigs,$("navRow")?.querySelector('[data-loc="gigs"]')].filter(Boolean).forEach(el=>{
+    el.classList.toggle("newGigNotice",unseen);
+    el.setAttribute("aria-label","Go to Gig Board"+(unseen?" · new gigs available":""));
+  });
+}
 function updateHUD() {
+  updateGigReminder();
   $("hudDay").textContent = S.day + "/30";
   $("hudWallet").textContent = fmt(S.wallet);
   $("hudSavings").textContent = "Cash · saved " + fmt(S.savings) +
     (S.tokenUnits > 0 ? " · $LOFI " + fmt(S.tokenUnits * S.tokenPrice) : "");
-  $("hudMood").textContent = "◉ " + moodScore(); $("hudMood").title="Mood "+moodScore()+"/100 · affected by rest, jobs, activities and phone choices";
-  $("hudHeat").innerHTML = "<span style=\"filter:hue-rotate(170deg) saturate(2)\">"+("🔥".repeat(S.heat||0))+"</span>"+"○".repeat(5-(S.heat||0)); $("hudHeat").title="Heat "+(S.heat||0)+"/5 blue flames";
+  $("hudMood").textContent = moodScore()+"/100"; $("hudMood").title="Mood "+moodScore()+"/100 · wellbeing changes with activities and phone choices";$("statMood").setAttribute("aria-label",$("hudMood").title);
+  $("hudHeat").textContent=(S.heat||0)+"/5";$("hudHeat").title="Heat "+(S.heat||0)+"/5 · risky choices and shady gigs raise Heat";$("statHeat").setAttribute("aria-label",$("hudHeat").title);
   $("phoneDot").hidden = !S.eventPending; $("phoneBtn").setAttribute("aria-label",S.eventPending?"Burner Phone · new message":"Burner Phone · no new messages");
   document.body.classList.toggle("night", phaseForEnergy(S.energy) === "night");
   document.body.classList.toggle("dusk", phaseForEnergy(S.energy) === "afternoon");
@@ -1528,7 +1539,7 @@ function buildLabelsAndNav() {
     b.addEventListener("click", function () { goToLocation(loc.id); });
     wrap.appendChild(b); labelEls[loc.id] = b;
     var n = document.createElement("button");
-    n.className = "navBtn"; n.textContent = loc.shortName||loc.name; n.title=loc.name;n.setAttribute("aria-label","Go to "+loc.name);
+    n.className = "navBtn"; n.dataset.loc=loc.id; n.textContent = loc.shortName||loc.name; n.title=loc.name;n.setAttribute("aria-label","Go to "+loc.name);
     n.addEventListener("click", function () { goToLocation(loc.id); });
     nav.appendChild(n);
   });
@@ -1818,7 +1829,7 @@ function memeCaptionChoice(gig) {
  render(draft.template,draft.caption);$("modalScrim").classList.add("open");
 }
 function panelGigs(body) {
-  gigBoardSeenDay=S.day;gigBoardSeenRun=S.runId;try{var prefs=JSON.parse(localStorage.getItem("yeti-display")||"{}");prefs.gigBoardSeen={day:S.day,run:S.runId};localStorage.setItem("yeti-display",JSON.stringify(prefs));}catch(e){}
+  gigBoardSeenDay=S.day;gigBoardSeenRun=S.runId;updateGigReminder();try{var prefs=JSON.parse(localStorage.getItem("yeti-display")||"{}");prefs.gigBoardSeen={day:S.day,run:S.runId};localStorage.setItem("yeti-display",JSON.stringify(prefs));}catch(e){}
   body.innerHTML = "<h2>Gig Board</h2><p class='lede'>Accept one active job, then complete or cancel it. Energy: <b>" + S.energy + "%</b>." + (shadyLocked() ? " <b class='bad'>Shady Gigs locked today (Heat).</b>" : "") + "</p>";
   if (!S.gigs.length) rollGigs();
   if (S.activeJob) {
@@ -1867,12 +1878,16 @@ function panelGigs(body) {
 }
 
 function panelBank(body) {
-  body.innerHTML = "<h2>Frosty Finance Bank</h2><p class='lede'>Savings earn <b>2% yield every night</b> (game rules - real life is stingier). Lend to townsfolk for more, with risk. Saved: <b>" + fmt(S.savings) + " Cash</b>" +
-    (S.loan > 0 ? " · Loan owed: <b class='bad'>" + fmt(S.loan) + " Cash</b>" : "") +
-    (S.lentOut ? " · Lent out: <b>" + fmt(S.lentOut.amount) + " Cash</b> to " + S.lentOut.who + ", due tonight" : "") + "</p>";
+  body.innerHTML = "<h2>Frosty Finance Bank</h2><p class='lede'>Your simulated account. Deposit, withdraw, lend or borrow using the existing game rules. Savings earn 2% each night; loans cost 0.10 Cash per night. These are not real financial products.</p>";
+  var accounts=document.createElement("dl");accounts.className="bankAccountSummary";accounts.setAttribute("aria-label","Current simulated account balances");
+  [["Wallet available",S.wallet],["Savings balance",S.savings],["Outstanding loan",S.loan],["Lent to townsfolk",S.lentOut?.amount||0]].forEach(pair=>{
+    var cell=document.createElement("div"),term=document.createElement("dt"),value=document.createElement("dd");
+    term.textContent=pair[0];value.textContent=fmt(pair[1])+" Cash";cell.append(term,value);accounts.appendChild(cell);
+  });body.appendChild(accounts);
+  if(S.lentOut){var due=document.createElement("p");due.className="note";due.textContent="Pending repayment from "+S.lentOut.who+": due tonight; repayment is not guaranteed.";body.appendChild(due);}
   [1, 2.5].forEach(function (amt) {
     body.appendChild(actionBtn("S", "#0c9a44", "Save " + fmt(amt) + " Cash",
-      "Move it out of your wallet. Yield lands while you sleep.",
+      "Deposit from your wallet into savings. Yield lands while you sleep.",
       energyCost(5), S.wallet < amt || S.energy < 5, function () {
         S.wallet = r2(S.wallet - amt); S.savings = r2(S.savings + amt);
         spendEnergy(5); floater("Saved " + fmt(amt), "#7dff8a"); sfx("bankDeposit");
@@ -1994,6 +2009,7 @@ function panelMarket(body) {
   var note = document.createElement("p"); note.className = "note";
   note.textContent = "Prices move overnight, sometimes hard. Never trade rent money.";
   body.appendChild(note);
+  window.YetiMarketReferenceUI?.mount(body);
 }
 
 // Strength activity from approved Gym sheet: approach the free weight station,
@@ -2572,6 +2588,12 @@ function showSummary(title, rows, btnText, fn) {
   if(playAudio){settlement.audioPresented=true;save();}
   function resultCue(){if(!playAudio||resultPlayed)return;resultPlayed=true;if(settlement.worthDelta>0)sfx('settleGain');else if(settlement.worthDelta<0)sfx('settleLoss');else sfx('confirm');}
   card.innerHTML="<h2>"+title+"</h2><div class='summaryRows'>"+rows.map(r=>"<div class='row"+(playAudio&&!reducedMotion?" pending":"")+"'><span>"+String(r[0]).replace(/\$YETI/g,"$LOFI")+"</span><b class='"+(r[2]||"")+"'>"+String(r[1]).replace(/\$YETI/g,"$LOFI")+"</b></div>").join("")+"</div>";
+  if(/^Start day \d+$/.test(btnText)){
+    var nextDay=S.day+1,preview=document.createElement("section");preview.className="nightPreview";preview.setAttribute("aria-label","Tomorrow in Alpine Valley");
+    var heading=document.createElement("strong");heading.textContent="Tomorrow · Day "+nextDay;preview.appendChild(heading);
+    var note=document.createElement("p"),due=PHONE_SCRIPTS.some(ev=>ev.day===nextDay&&!S.usedEvents.includes(ev.id));
+    note.textContent="100% energy when you wake · fresh gigs. "+(due?"Burner Phone: a new story awaits. ":"") +"Weather is revealed in the morning. No extra cost to start the next day.";preview.appendChild(note);card.appendChild(preview);
+  }
   var btn=document.createElement('button');btn.className='bigBtn pinkBtn';btn.textContent=btnText;
   btn.addEventListener('click',()=>{if(generation!==summaryGeneration)return;ensureAudio();cancelSummaryTimers();resultCue();delete card.dataset.locked;fn();},{once:true});
   card.appendChild(btn);card.dataset.locked = "settlement";$('modalScrim').classList.add('open');
@@ -2706,8 +2728,8 @@ function showHelp() {
     "<div class='row'><span><b>Shop + Hangout</b> - outfits &amp; crew, raise reputation</span><b>+rep</b></div>" +
     "<div class='row'><span><b>Home</b> - upgrades and your badges</span><b>flex</b></div>" +
     "</div>" +
-    "<p class='lede' style='color:#4a2a80'><b>One daily life event pops up after your first action each day</b> - a fake airdrop, an approval request, a friend in need. That's the game, not a glitch: choose well. Rent + food cost <b>0.40 Cash</b> a night. Score = net worth + reputation + badges + style. Go broke and it's back to the cave.</p>" +
-    "<p class='note'>No sound? Check your silent switch. Music, ambience and SFX volumes live in Settings.</p>";
+    "<p class='lede' style='color:#4a2a80'><b>On scheduled days, a life event may pop up after your first action</b> - a fake airdrop, an approval request, a friend in need. That's the game, not a glitch: choose well. Rent + food cost <b>0.40 Cash</b> a night. Score = net worth + reputation + badges + style. Go broke and it's back to the cave.</p>" +
+    "<p class='note'>Mood shows wellbeing out of 100; phone choices and activities can change it. Heat is risk out of 5; shady gigs can be locked when risk builds. Energy sets the phase (100–66 morning, 65–31 afternoon, 30–0 night); walking and acceptance are free.</p><p class='note'>No sound? Check your silent switch. Music, ambience and SFX volumes live in Settings.</p>";
   var btn = document.createElement("button");
   btn.className = "bigBtn"; btn.textContent = "Got it - let's live";
   btn.addEventListener("click", closeModal);
@@ -2907,7 +2929,7 @@ function boot() {
     openService:(room,section)=>{hideHomeDock();openPanel(room,true,section);},
     changeFloor:floor=>{sfx("stairs");enterRoom("hangout",floor);roomContext();}
   });
-  if(window.YetiNavigationUI){navigationUI=YetiNavigationUI.mount({getState:gameNavigationState,onDestination:navigateMapDestination,onWaypoint:navigateMapWaypoint,onJoystick:(x,z)=>setManualVector(x,z,"joystick"),onMode:setMovementMode,onGuideAction:stage=>{if(stage==="gig")goToLocation("gigs");else if(stage==="meme"){if(activeRoom?.userData.id==="home")$("homeDock").querySelector(".primary")?.click();else goToLocation("home");}else if(stage==="rest"){if(activeRoom?.userData.id==="home")toast("Use the bed or End Day to sleep. Nightly living costs 0.40 Cash.");else goToLocation("home");}else if(stage==="phone")$("phoneBtn").click();}});if(window.__noWebGL)setInterval(()=>navigationUI?.update(.2),200);}
+  if(window.YetiNavigationUI){navigationUI=YetiNavigationUI.mount({getState:gameNavigationState,onDestination:navigateMapDestination,onWaypoint:navigateMapWaypoint,onJoystick:(x,z)=>setManualVector(x,z,"joystick"),onMode:setMovementMode,onGuideAction:stage=>{if(stage==="gig"||stage==="job")goToLocation("gigs");else if(stage==="meme"){if(activeRoom?.userData.id==="home")$("homeDock").querySelector(".primary")?.click();else goToLocation("home");}else if(stage==="rest"){if(activeRoom?.userData.id==="home")Array.from($("homeDock").querySelectorAll("button")).find(b=>b.textContent==="Sleep")?.click();else goToLocation("home");}else if(stage==="phone")$("phoneBtn").click();}});if(window.__noWebGL)setInterval(()=>navigationUI?.update(.2),200);}
   // idle title stroll: Yeti wanders the plaza behind the title card
   setInterval(function () {
     if (!playing && !walkTarget) {

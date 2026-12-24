@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sui Market Reference • QA fixture</title>
+<link rel="stylesheet" href="../ui/market-reference.css">
+<style>
+:root{color-scheme:dark;font:15px system-ui,sans-serif;background:#0c2730;color:#eff7f5}*{box-sizing:border-box}body{margin:0;padding:16px}main{max-width:520px;margin:auto;background:#153b46;border:1px solid #79b6b2;border-radius:17px;padding:14px;min-width:0}h1{margin:0 0 8px;font-size:20px}p{line-height:1.5}#simulation{background:#18343e;border-radius:8px;padding:10px;font-size:13px}.qa{color:#c5dddd;font-size:12px}
+</style>
+<main id="market">
+<h1>Market reference QA</h1><p class="qa">Isolated panel test. Not a playable market or live release.</p>
+<div id="simulation">Simulated $LOFI example only · no game actions in this fixture.</div>
+</main>
+<script src="../js/yeti-market-reference.js"></script><script src="../js/yeti-market-reference-ui.js"></script>
+<script>
+const parent=document.querySelector('#market');
+const gameFixture=Object.freeze({wallet:12.5,energy:100,tokenPrice:.5,tokenUnits:0,homeTier:0});
+window.fixtureSnapshot=()=>({game:gameFixture,storageKeys:localStorage.length,market:YetiMarketReference.service.getState()});
+window.fixtureMount=()=>YetiMarketReferenceUI.mount(parent);
+window.fixtureMount();
+</script></html>

@@ -110,8 +110,8 @@ with sync_playwright() as pw:
  pre=snapshot(p);out=phone_choice(p,'REJECT and block')
  assert out['wallet']==pre['wallet'] and out['energy']==100 and out['heat']==0 and out['stats']['scamsBeat']==1
  assert out['badges'].count('scamDodger')==1 and out['usedEvents']==['lofiTrap']
- assert p.locator('#hudMood').inner_text().endswith('68')
- reload_guest(p);assert snapshot(p)['usedEvents']==['lofiTrap'] and p.locator('#hudMood').inner_text().endswith('68')
+ assert p.locator('#hudMood').inner_text()== '68/100'
+ reload_guest(p);assert snapshot(p)['usedEvents']==['lofiTrap'] and p.locator('#hudMood').inner_text()== '68/100'
  p.locator('#phoneBtn').click();p.wait_for_timeout(700);assert not p.locator('#modalCard[data-locked=phone]').count()
  print('PASS Day2 before/after mood 60→68, local badge once, no external link/approval, replay prevented after reload',flush=True)
  # Settings persistence exercise at 375px.
@@ -137,7 +137,7 @@ with sync_playwright() as pw:
  p.close()
  FAST_UI=False
  p,errors=guest(b,1280,800)
- assert settle(p);bad=phone_choice(p,'APPROVE unlimited');assert bad['heat']==1 and p.locator('#hudMood').inner_text().endswith('48')
+ assert settle(p);bad=phone_choice(p,'APPROVE unlimited');assert bad['heat']==1 and p.locator('#hudMood').inner_text()== '48/100'
  assert 'scamDodger' not in bad['badges'] and bad['stats']['lostToScams']>0
  FAST_UI=os.getenv('FAST_SEASON')=='1'
  # Intentionally refuse to earn Cash; choose unaffordable risks and rent drains in the existing production rules.

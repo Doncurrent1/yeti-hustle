@@ -77,3 +77,32 @@
 .ynav-tools .ynav-firstgig:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 .ynav-tools .ynav-guide[hidden]{display:none!important}
+/* A journal lives inside the existing map dialog, never over the 3D actor. */
+.ynav-journal{display:grid;gap:5px;background:#163d49;border:1px solid #a5e9cf55;border-radius:12px;padding:9px}
+.ynav-journal-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.ynav-journal-toggle{min-height:32px!important;font-size:11px}
+.ynav-journal h3,.ynav-journal p{margin:0}
+.ynav-journal h3{font:850 15px/1.2 system-ui;color:#fff4ca}
+.ynav-journal>p{font-size:12px;line-height:1.35}
+.ynav-journey-progress{display:grid;grid-template-columns:repeat(4,1fr);list-style:none;margin:0;padding:0;gap:4px}
+.ynav-journey-progress li{border:1px solid #9ce5d84a;padding:4px;text-align:center;border-radius:7px;font-size:10px;font-weight:750}
+.ynav-journey-progress li.done{background:#a8ecce;color:#123441}
+.ynav-journey-progress li.done::before{content:"✓ "}
+.ynav-journey-progress li.current{border-color:#ffce59;color:#ffce59}
+.ynav-journey-progress li.done.current{color:#123441}
+.ynav-journey-action{min-height:36px!important}
+.ynav-journey-action[hidden],.ynav-journal [hidden]{display:none!important}
+.nightPreview{background:#e2f2e9;color:#103441;border:1px solid #bad6cd;border-radius:12px;padding:10px 12px;margin:12px 0}
+.nightPreview p{font-size:13px;line-height:1.4;margin:4px 0 0}
+#hud #hudMood,#hud #hudHeat{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:clamp(11px,3.1vw,15px);letter-spacing:0}
+@media(max-height:690px){.ynav-journal{gap:3px;padding:6px}.ynav-journal-toggle{min-height:28px!important}}
+@media(max-height:520px) and (orientation:landscape){.ynav-dialog:not(.ynav-guidepanel) .ynav-journal{grid-column:1/-1}.ynav-dialog:not(.ynav-guidepanel) .ynav-largecanvas{grid-row:2/6}}
+/* Keep the existing close target reachable when a short viewport scrolls the map. */
+.ynav-dialogheader{position:sticky;top:-1px;background:#153f4b;z-index:2;padding:3px 0;border-bottom:1px solid #a5e9cf22}
+/* A non-interactive cue on the existing board labels; no extra overlay or control. */
+#navRow .navBtn.newGigNotice{position:relative}
+#navRow .navBtn.newGigNotice::after,#labels .placeLabel.newGigNotice::after{content:"";position:absolute;right:1px;top:1px;width:8px;height:8px;border-radius:50%;background:#ffce59;border:1px solid #103441;pointer-events:none}
+.bankAccountSummary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 12px}
+.bankAccountSummary>div{padding:8px;border:1px solid #bad6cd;background:#e7f3ed;border-radius:10px;min-width:0}
+.bankAccountSummary dt{font:750 11px/1.3 system-ui;color:#31535a}
+.bankAccountSummary dd{font:850 14px/1.3 system-ui;color:#103441;margin:4px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
