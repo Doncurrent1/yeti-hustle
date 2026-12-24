@@ -391,6 +391,17 @@ function stateNetWorth(state,outfitDefs,homeDefs) {
 function bankrupt(state,outfitDefs,homeDefs){return state.wallet<=.02&&stateNetWorth(state,outfitDefs,homeDefs)<=.02;}
 function solvent(state) {return !bankrupt(state);}
 function memeMilestone(count) { return count >= 10 ? "Meme Lord" : count >= 6 ? "Moon Rider" : count >= 3 ? "Rare frame" : count >= 1 ? "First frame" : ""; }
+function receiptForGig(state, gig) {
+  if (!state || !gig) return null;
+  var id = gig.id || jobReceiptId(state.day, gig.name);
+  return (state.receipts || []).filter(function (r) { return r.id === id; })[0] || null;
+}
+function humanReceiptText(receipt) {
+  if (!receipt) return "";
+  var pay = (Math.round(receipt.pay * 100) / 100).toFixed(2);
+  var wallet = receipt.walletAfter == null ? "" : " Wallet: " + (Math.round(receipt.walletAfter * 100) / 100).toFixed(2) + " Cash.";
+  return "Paid: " + receipt.name + " +" + pay + " Cash, -" + receipt.energyCost + "% energy." + wallet + " Receipt saved for Day " + receipt.day + ".";
+}
 /*CORE-END*/
 /* zkLogin config: fill after Google OAuth client + Enoki/prover setup.
    Empty values keep guest play fully open and show honest badge previews. */
@@ -1707,7 +1718,7 @@ function rollGigs() {
     S.gigs.push({ id: jobReceiptId(S.day, g.name), name: g.name, desc: g.desc, cost: g.cost || 15, pay: pay, repGate: g.repGate || 0, done: false });
   }
 }
-function completeGig(gig, captionBonus, galleryEntry) {
+function completeGig(gig, captionBonus, galleryEntry, options) {
   if (settlementPending(S)) { toast("Nightly settlement is pending. No paid actions until the summary is finished.", 3200); return false; }
   if (gig.name === "Deliver ice parcels" && !(gig.parcelStops >= 3)) { parcelRoute(gig); return false; }
   var pay = r2(gig.pay * pumpedBonus() * (captionBonus || 1));
@@ -1717,11 +1728,12 @@ function completeGig(gig, captionBonus, galleryEntry) {
   S.activeJob = null;
   if(galleryEntry){S.memeGallery=S.memeGallery||[];var mc=S.memeGallery.length+1;galleryEntry.frame=mc>=10?"gold":mc>=6?"moon":mc>=3?"rare":"standard";galleryEntry.milestone=memeMilestone(mc);S.memeGallery.push(galleryEntry);S.memeTitle=memeMilestone(mc);if(mc===3||mc===6||mc===10)setTimeout(function(){toast("Meme gallery milestone: "+memeMilestone(mc)+" ("+mc+" memes)",3600);sfx("rareMeme");},600);}
   floater("+" + fmt(pay) + " Cash", "#7dff8a"); sfx("gigSuccess"); sfx("energy"); sfx("cash", { coins: Math.max(1, Math.min(5, Math.round(pay))) }); sfx("receipt");
-  toast("Receipt " + receipt.id + ": +" + fmt(pay) + " Cash, -" + receipt.energyCost + "% energy.");
+  toast(humanReceiptText(receipt), 5200);
   if (Math.random() < 0.35) changeRep(1);
   updateHUD();
-  if (!afterAction()){if(activeRoom?.userData.id==='home')homeContext();else reopen(activeRoom?.userData.id||"gigs");}
-  return true;
+  var deferred = !!(options && options.deferReopen);
+  if (!afterAction() && !deferred){if(activeRoom?.userData.id==='home')homeContext();else reopen(activeRoom?.userData.id||"gigs");}
+  return receipt;
 }
 function parcelRoute(gig) {
   if(S.activeJob!==gig.id||gig.done||settlementPending(S))return;
@@ -1755,6 +1767,18 @@ function memeCaptionChoice(gig) {
  var card=$("modalCard");
  if(!gig.memeDraft){gig.memeDraft={template:-1,caption:-1,order:[0,1,2].sort(()=>Math.random()-.5)};save();}
  var draft=gig.memeDraft;
+ function renderSuccess(receipt,choice,captionChoice){
+  card.innerHTML="<h2>Meme submitted</h2><p class='lede' role='status'>Your meme is in the gallery and the payment is saved.</p>";
+  var preview=document.createElement("div");preview.className="memePreview";preview.dataset.memeSuccess="true";
+  preview.innerHTML="<span class='memeScene'>"+(choice?choice[2]:"")+"</span><strong>"+(captionChoice?captionChoice[1]:"")+"</strong>";
+  card.appendChild(preview);
+  var note=document.createElement("p");note.className="note";note.setAttribute("role","status");note.dataset.receiptStatus="paid";
+  note.textContent=humanReceiptText(receipt)+" Submitting again will not pay twice.";
+  card.appendChild(note);
+  var done=document.createElement("button");done.className="bigBtn";done.textContent="Done";
+  done.onclick=()=>{closeModal();if(activeRoom?.userData.id==='home')homeContext();else reopen("gigs");};
+  card.appendChild(done);save();
+ }
  function render(template,caption){
   draft.template=template;draft.caption=caption;save();
   card.innerHTML="<h2>Create a meme</h2><p class='lede'>Choose the template, then match its caption. Wrong matches are free to retry.</p>";
@@ -1762,16 +1786,36 @@ function memeCaptionChoice(gig) {
   if(template>=0){var preview=document.createElement("div");preview.className="memePreview";preview.innerHTML="<span class='memeScene'>"+choices[template][2]+"</span><strong>"+(caption>=0?choices[caption][1]:"Choose a caption")+"</strong>";card.appendChild(preview);
     draft.order.forEach(i=>{var c=choices[i];card.appendChild(actionBtn("C","#1477d4",(i===caption?"Selected: ":"")+c[1],"Match your caption to the template.","",i===caption,()=>render(template,i)))});
     var submit=document.createElement("button");submit.className="bigBtn";submit.textContent="Submit meme";submit.disabled=caption<0;
-    submit.onclick=()=>{if(caption!==template){toast("That caption does not match. Try again; no energy used.");sfx("memeWrong");sfx("sad");return;}if(S.energy<gig.cost||gig.done){toast("Not enough energy, or already paid.");sfx("error");return;}
-      sfx("memeSuccess");closeModal();completeGig(gig,1,{day:S.day,jobId:gig.id,caption:choices[caption][1],template:choices[template][0],matched:true});};
+    submit.onclick=()=>{if(submit.disabled||draft.submitting)return;if(caption!==template){toast("That caption does not match. Try again; no energy used.");sfx("memeWrong");sfx("sad");return;}
+      var existing=receiptForGig(S,gig);if(existing){renderSuccess(existing,choices[template],choices[caption]);return;}
+      if(S.energy<gig.cost||gig.done){toast("Not enough energy, or already paid.");sfx("error");return;}
+      draft.submitting=true;submit.disabled=true;submit.textContent="Submitting...";save();
+      var receipt=completeGig(gig,1,{day:S.day,jobId:gig.id,caption:choices[caption][1],template:choices[template][0],matched:true},{deferReopen:true});
+      draft.submitting=false;
+      if(receipt){sfx("memeSuccess");renderSuccess(receipt,choices[template],choices[caption]);}
+      else{submit.disabled=false;submit.textContent="Submit meme";save();}};
     card.appendChild(submit);
   }
   var back=document.createElement("button");back.className="ghostBtn";back.textContent="Back";back.onclick=closeModal;card.appendChild(back);
  }
- render(draft.template,draft.caption);$("modalScrim").classList.add("open");
+ var existingReceipt=receiptForGig(S,gig);
+ if(existingReceipt){var saved=(S.memeGallery||[]).filter(function(m){return m.jobId===gig.id;})[0];
+   var savedChoice=choices.filter(function(c){return saved&&c[0]===saved.template;})[0];
+   var savedCaption=choices.filter(function(c){return saved&&c[1]===saved.caption;})[0];
+   renderSuccess(existingReceipt,savedChoice,savedCaption);}
+ else render(draft.template,draft.caption);
+ $("modalScrim").classList.add("open");
 }
 function panelGigs(body) {
   body.innerHTML = "<h2>Gig Board</h2><p class='lede'>Accept one active job, then complete or cancel it. Energy: <b>" + S.energy + "%</b>." + (shadyLocked() ? " <b class='bad'>Shady Gigs locked today (Heat).</b>" : "") + "</p>";
+  var todayReceipts = (S.receipts || []).filter(function (r) { return r.day === S.day; });
+  if (todayReceipts.length) {
+    var lastReceipt = todayReceipts[todayReceipts.length - 1];
+    var receiptNote = document.createElement("p");
+    receiptNote.className = "note"; receiptNote.setAttribute("role", "status"); receiptNote.dataset.receiptStatus = "paid";
+    receiptNote.textContent = humanReceiptText(lastReceipt) + " No second payout for the same gig.";
+    body.appendChild(receiptNote);
+  }
   if (!S.gigs.length) rollGigs();
   if (S.activeJob) {
     var ag = S.gigs.filter(function(g){return g.id===S.activeJob;})[0];
