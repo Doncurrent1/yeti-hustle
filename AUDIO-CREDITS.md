@@ -1,6 +1,6 @@
 # Yeti Hustle audio credits
 
-All game audio in the 1.2 camera and sound upgrade is original and generated at runtime with the Web Audio API. No copyrighted reference audio is present in the repository or the playable build.
+The game audio is original project-owned Web Audio material, including the approved introduction remix edited from existing recorded game audio. No copyrighted reference audio is present in the repository or the playable build.
 
 ## Sources
 
@@ -13,7 +13,7 @@ All game audio in the 1.2 camera and sound upgrade is original and generated at 
 
 ## Confirmation
 
-- Zero third-party audio files are shipped.
+- Zero third-party audio files are shipped. The owner-approved opening remix is a 15.1-second edit of existing project bank/café recordings (EQ, level, crossfade and fades only); no external source or newly composed material. It plays once from the first title interaction and shares the existing Music and Master Mute settings.
 - Zero Nozomi World or other reference-video audio is reused, sampled, or closely imitated.
 - No paid APIs or external music generators are required.
 - If a CC0 or otherwise redistributable file is added later, record its URL, author, license and download date in this file before release.

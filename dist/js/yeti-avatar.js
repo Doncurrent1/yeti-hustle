@@ -122,7 +122,7 @@
   const originals=el('section','yavatar-original-panel');originals.id='yavatar-original-panel';originals.setAttribute('role','tabpanel');originals.setAttribute('aria-labelledby',origTab.id);
   const catalogHost=el('section','yavatar-mystic-panel');catalogHost.id='yavatar-mystic-panel';catalogHost.setAttribute('role','tabpanel');catalogHost.setAttribute('aria-labelledby',mysticTab.id);catalogHost.hidden=true;
   const list=el('div','yavatar-options',null,originals);list.setAttribute('role','group');list.setAttribute('aria-label','Choose original appearance');
-  const buttons=PALETTES.map(p=>{const b=btn(p.name,'yavatar-option',list);b.dataset.palette=p.id;const dot=el('i','yavatar-dot',null,b);dot.style.backgroundColor='#'+p.blue.toString(16).padStart(6,'0');dot.setAttribute('aria-hidden','true');b.addEventListener('click',()=>{current.palette=p.id;delete current.mystic;armed=false;render(true);});return b;});
+  const buttons=PALETTES.map(p=>{const b=btn(p.name,'yavatar-option',list);b.dataset.palette=p.id;const dot=el('i','yavatar-dot',null,b);dot.style.backgroundColor='#'+p.blue.toString(16).padStart(6,'0');dot.setAttribute('aria-hidden','true');b.addEventListener('click',()=>{if(current.palette!==p.id||current.mystic)options.onSelection?.();current.palette=p.id;delete current.mystic;armed=false;render(true);});return b;});
   let catalog=null;
   function showTab(which){
     const mystic=which==='mystic'&&hasCatalog;originals.hidden=mystic;catalogHost.hidden=!mystic;
@@ -132,14 +132,14 @@
       catalog=globalThis.YetiMysticCatalog.mount(catalogHost,{onSelect:({palette:choice,source})=>{
         const ref=mysticReference(source);if(!ref||dead)return;
         const next=normalize({palette:choice,name:current.name,mystic:ref});
-        current.palette=next.palette;current.mystic=next.mystic;armed=false;render(true);if(catalog?.panel)catalog.panel.open=false;sourceLabel.focus();
+        options.onSelection?.();current.palette=next.palette;current.mystic=next.mystic;armed=false;render(true);if(catalog?.panel)catalog.panel.open=false;sourceLabel.focus();
       }});
       // Opening the Mystic tab is the first explicit metadata request. No
       // network while the original creator is opened or kept on Originals.
       if(typeof catalog.open==='function')catalog.open();else if(catalog.panel)catalog.panel.open=true;
     }
   }
-  origTab.onclick=()=>showTab('original');mysticTab.onclick=()=>showTab('mystic');
+  origTab.onclick=()=>{if(origTab.getAttribute('aria-selected')!=='true')options.onSelection?.();showTab('original');};mysticTab.onclick=()=>{if(mysticTab.getAttribute('aria-selected')!=='true')options.onSelection?.();showTab('mystic');};
   tabs.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const target=e.key==='Home'?origTab:e.key==='End'?mysticTab:doc.activeElement===origTab?mysticTab:origTab;target.click();target.focus();}});
   showTab('original');
   const label=el('label','yavatar-name','Yeti name (optional)');const input=el('input','',null,label);input.type='text';input.maxLength=40;input.autocomplete='off';input.placeholder='Lofi';input.value=current.name;
