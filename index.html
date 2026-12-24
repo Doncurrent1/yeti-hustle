@@ -344,6 +344,7 @@
 <script src="assets/three.min.js"></script>
 <script src="js/yeti-camera.js"></script>
 <script src="js/yeti-audio.js"></script>
+<script src="js/yeti-opening-audio.js"></script>
 <link rel="stylesheet" href="ui/customer-flow.css">
 <script src="js/yeti-npcs.js"></script>
 <script src="js/yeti-visual-clock.js"></script>
@@ -3398,7 +3399,7 @@ function closeAvatarCreator(){
 function openAvatarCreator(hasSavedRun){
  if(playing||avatarCreator||!window.YetiAvatar||$("title").dataset.startup!=="ready")return;
  var card=$("modalCard");card.classList.add("avatarCard");card.replaceChildren();$("modalScrim").classList.add("open");
- avatarCreator=YetiAvatar.mount(card,{hasSavedRun,renderPreview:renderGuestAvatar,
+ avatarCreator=YetiAvatar.mount(card,{hasSavedRun,renderPreview:renderGuestAvatar,onSelection:()=>sfx("select"),
   onCancel:()=>{closeAvatarCreator();$("avatarCreateBtn").focus({preventScroll:true});},
   onStart:profile=>{closeAvatarCreator();startGame(true,profile);}
  });
