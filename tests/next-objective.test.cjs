@@ -1,0 +1,13 @@
+const A=require('node:assert/strict'),O=require('../dist/js/yeti-next-objective');
+const fresh={playing:true,day:1,firstPaid:false};
+A.equal(O.objective(fresh).location,'gigs');A.equal(O.objective({...fresh,playing:false}),null);
+const meme={...fresh,activeJob:'m',job:{name:'Create a meme'}};
+A.equal(O.objective(meme).location,'home');A.equal(O.objective({...meme,room:'home'}).interaction,'computer');
+const parcel={...fresh,activeJob:'p',job:{name:'Deliver ice parcels',parcelStops:1}};
+A.equal(O.objective(parcel).title,'Bank steps · Parcel 2/3');A.equal(O.objective(parcel).action,'job');A.equal(O.objective(parcel).location,'gigs');
+A.equal(O.objective({...parcel,job:{...parcel.job,parcelStops:2}}).title,'Hub entrance · Parcel 3/3');
+A.equal(O.objective({...fresh,firstPaid:true,room:'home'}).interaction,'sleep');
+A.equal(O.objective({...fresh,day:2,guideStage:'phone',firstPaid:true,firstDaySettled:true,firstMessageRead:false}).action,'phone');
+A.equal(O.objective({...fresh,day:2,firstPaid:true,firstDaySettled:true,firstMessageRead:true}),null);
+A.equal(O.objective({...meme,day:3,firstPaid:true,firstDaySettled:true,firstMessageRead:true}).action,'meme');
+console.log('Next objective reflects actual accepted job, guarded parcel resume, day/phone and freedom; no gameplay state changes.');
