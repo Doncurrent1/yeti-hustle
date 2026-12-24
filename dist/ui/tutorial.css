@@ -1,0 +1,16 @@
+/* Nonmodal in-world tutorial. It never covers or traps existing panel controls. */
+.ynav-coach[hidden],.ynav-coach [hidden]{display:none!important}
+.ynav-coach{position:fixed;z-index:23;top:var(--coach-top,112px);left:max(8px,env(safe-area-inset-left));width:min(270px,var(--coach-room,230px));background:#123e46f5;border:1px solid #8bd0c4;border-radius:13px;padding:8px 9px;box-sizing:border-box;color:#eafff7;box-shadow:0 3px 12px #152f3959;font:650 12px/1.35 Nunito,system-ui,sans-serif;display:grid;gap:5px;text-align:left;pointer-events:none;}
+.ynav-coach-head{display:flex;justify-content:space-between;align-items:center;gap:4px;}
+.ynav-coach-head .ynav-kicker{font-size:9px;letter-spacing:.06em}
+.ynav-coach-skip,.ynav-coach .ynav-firstgig{pointer-events:auto;min-height:44px;touch-action:manipulation;font:800 12px/1.2 Nunito,system-ui,sans-serif;border-radius:8px;border:1px solid #b0e1d77a;}
+.ynav-coach-skip{padding:4px 8px;color:#eafff7;background:#26545f;}
+.ynav-coach-title{font:850 14px/1.2 system-ui;color:#fff4ca;margin:0}
+.ynav-coach-text{font:650 12px/1.35 Nunito,system-ui,sans-serif;color:#d8f0e8;margin:0}
+.ynav-coach .ynav-firstgig{color:#13333d;background:#ffce59;border-color:#fff0be;padding:6px 8px}
+.ynav-coach button:focus-visible{outline:3px solid white;outline-offset:2px}
+.ynav-lesson-target{outline:3px solid #ffcc58!important;outline-offset:2px;box-shadow:0 0 0 1px #193744,0 0 12px #ffd16480!important}
+.ynav-stick.ynav-lesson-target{border-radius:50%}
+@media(max-width:600px){.ynav-coach{padding:7px;gap:4px}.ynav-coach-head .ynav-kicker{font-size:8px}.ynav-coach-title{font-size:13px}.ynav-coach-text{font-size:11px}.ynav-coach-skip,.ynav-coach .ynav-firstgig{font-size:11px}}
+@media(max-height:440px){.ynav-coach{max-height:calc(100dvh - var(--coach-top,112px) - 108px);overflow:auto;pointer-events:auto}}
+@media(prefers-reduced-motion:reduce){.ynav-coach,.ynav-lesson-target{animation:none!important;transition:none!important}}
