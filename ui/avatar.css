@@ -1,0 +1,29 @@
+/* Creator uses the existing approved title and modal; no extra world overlays. */
+#title #avatarCreateBtn{background:#e4f6ed;color:#103441;box-shadow:none;border:1px solid #9ee6ce;min-height:46px}
+#modalCard.avatarCard{width:min(470px,96vw);background:#123c43;color:#eafff7;padding:0;overflow:auto;max-height:90dvh;border:1px solid #82c7bf;border-radius:20px}
+.yavatar{display:grid;gap:9px;padding:15px;box-sizing:border-box;font-family:system-ui,sans-serif}
+.yavatar-head h2{font:900 24px/1.15 system-ui;color:#fff9e9;margin:3px 0 0}
+#modalCard.avatarCard .yavatar-head h2{color:#fff9e9;margin:3px 0 0}
+.yavatar-kicker{font-size:10px;font-weight:850;letter-spacing:.11em;color:#9be3ce}
+.yavatar-copy,.yavatar-note,.yavatar-previewnote,.yavatar-warning{margin:0;color:#dbf6ed;font-size:12px;line-height:1.4}
+.yavatar-note{font-size:11px;color:#bcdfd8}
+.yavatar-preview{display:grid;place-items:center;min-height:120px;background:#0a303c;border:1px solid #6fb9ba7a;border-radius:14px;padding:6px;gap:3px}
+.yavatar [hidden]{display:none!important}
+.yavatar-canvas{display:block;width:min(174px,41vw);height:auto;aspect-ratio:1}
+.yavatar-portrait{width:min(150px,38vw);height:auto;aspect-ratio:1;object-fit:cover;border:2px solid #86e6cc;border-radius:25%}
+.yavatar-swatches{display:flex;gap:5px;align-items:center;justify-content:center;min-height:100px}
+.yavatar-chip{width:38px;height:38px;border-radius:50%;border:2px solid #dffbf1;display:block}
+.yavatar-previewnote{font-size:10px}
+.yavatar-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.yavatar-option{display:flex;align-items:center;justify-content:space-between;gap:5px;background:#24535c;border:1px solid #75aaa9;border-radius:9px;color:#eafff7;min-height:44px;padding:6px 8px;font:750 12px/1.2 system-ui;text-align:left}
+.yavatar-option[aria-pressed=true]{border-color:#ffce59;background:#33565b;box-shadow:inset 0 0 0 1px #ffce59;color:#fff0c0}
+.yavatar-dot{width:14px;height:14px;flex:none;border:1px solid #fff9e9;border-radius:50%}
+.yavatar-name{display:grid;gap:4px;font:800 12px/1.3 system-ui;color:#eafff7}
+.yavatar-name input{min-height:44px;width:100%;min-width:0;background:#092d37;border:1px solid #7fc2bc;border-radius:9px;color:white;padding:8px;font:600 16px/1.2 system-ui}
+.yavatar-actions{display:grid;grid-template-columns:1fr 1.8fr;gap:6px}
+.yavatar-actions button{min-height:44px;border:1px solid #82b6b3;border-radius:10px;padding:8px 10px;font:850 14px/1.2 system-ui}
+.yavatar-secondary{background:#24535c;color:#eafff7}
+.yavatar-primary{background:#ffce59;color:#103441}
+.yavatar-warning{padding:7px;border:1px solid #ffce59;background:#443d2b;color:#fff0c0;border-radius:8px}
+.yavatar :focus-visible{outline:3px solid #ffce59;outline-offset:2px}
+@media(max-width:380px){.yavatar{padding:11px;gap:7px}.yavatar-canvas{width:130px}}

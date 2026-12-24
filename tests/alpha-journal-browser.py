@@ -23,6 +23,7 @@ with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox','--disable-webgl','--mute-audio'])
  for width,height in [(375,812),(390,844),(1280,800)]:
     p=b.new_page(viewport={'width':width,'height':height},is_mobile=width<800,has_touch=width<800,reduced_motion='reduce')
+    p.add_init_script("window.AudioContext=window.webkitAudioContext=class{constructor(){throw Error('Silent QA')}}")
     errors=[];p.on('pageerror',lambda e:errors.append(str(e)));p.route('https://**/*',lambda r:r.abort())
     p.goto(ENTRY);click(p,'#playBtn');p.wait_for_function('playing')
     if p.locator('#revealDismiss').is_visible():click(p,'#revealDismiss')

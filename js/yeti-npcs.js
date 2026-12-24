@@ -3,7 +3,17 @@
 (function(root){
   'use strict';
   var TAU=Math.PI*2, CLEARANCE=.34, WALK_SPEED=1.35;
-  var PALETTES=[{blue:0xf6f1f8,dark:0x6475aa,lav:0x7588bb},{blue:0xe6e8fa,dark:0x7885b5,lav:0x8a9bc8},{blue:0xfff2e9,dark:0x586a9e,lav:0x7084b5},{blue:0xf2e9fb,dark:0x5b6eab,lav:0x8092c2}];
+  // Original Alpine resident palettes, additional highlights/shadows are applied
+  // to every tuft by the same Concept C rig. No collectible artwork or NFT identity.
+  var PALETTES=[
+    {id:'ice',blue:0x85b9cd,dark:0x426c91,lav:0x77a4bc,tuftLight:0xadd7e4,tuftShade:0x6b9ab7,fringe:0x93c2d5},
+    {id:'lilac',blue:0xb39bcf,dark:0x665790,lav:0xb79bd3,tuftLight:0xd1bae9,tuftShade:0x9a80b3,fringe:0xc3a9dd},
+    {id:'amber',blue:0xcdad75,dark:0x7e6280,lav:0xd0a9a0,tuftLight:0xf1d69d,tuftShade:0xb79159,fringe:0xe3c38b},
+    {id:'rose',blue:0xc98da6,dark:0x805a86,lav:0xd896b4,tuftLight:0xe9b3c8,tuftShade:0xb2769b,fringe:0xd8a0b6},
+    {id:'mint',blue:0x7ca99f,dark:0x426b78,lav:0x8bb9b7,tuftLight:0xa4d3c0,tuftShade:0x628d8e,fringe:0x8cbeae},
+    {id:'slate',blue:0x8995ae,dark:0x46577e,lav:0x8d9bbd,tuftLight:0xb3bdd1,tuftShade:0x75829e,fringe:0xa1acc4},
+    {id:'cream',blue:0xe9d9c6,dark:0x786a95,lav:0x98a0c1,tuftLight:0xf7e8d4,tuftShade:0xccb8a8,fringe:0xe6d3bb}
+  ];
   // The orange Concept C scarf is the hero's visual signature. Residents retain
   // white faceted fur/blue features and use restrained non-orange occupation accents.
   var ROLE_COLORS={banker:0x335b98,merchant:0x34877f,trainer:0x775ba3,courier:0x52835a,supporter:0x9d475f,customer:0x587f9b,shopper:0x527e72,guest:0x8b70a5,gamer:0x375b8b,nightWatch:0x59678f,fisher:0x568286,boardClerk:0x685b9b,boardReader:0x587f91,socialGuestA:0x37968e,socialGuestB:0x835b9c};
@@ -155,6 +165,38 @@
       props.weights=[];[a.parts.armL,a.parts.armR].forEach(function(arm){if(!arm)return;var weight=new THREE.Group();weight.position.set(0,-1.04,.18);arm.add(weight);var bar=mesh(weight,new THREE.CylinderGeometry(.07,.07,.48,6),0xadb9c0,0,0,0);bar.rotation.z=Math.PI/2;[-.21,.21].forEach(function(x){var bell=mesh(weight,new THREE.CylinderGeometry(.18,.18,.12,8),0x303943,x,0,0);bell.rotation.z=Math.PI/2;});props.weights.push(weight);});
       Object.keys(props).forEach(function(k){if(k!=='weights')props[k].visible=false;});props.weights.forEach(function(w){w.visible=false;});return props;
     }
+    // New clothing silhouettes are authored low-poly geometry, attached to the
+    // existing torso/head bones. No extra animation rig or gameplay collider.
+    function residentWardrobe(a){
+      var p=a.parts,result={};if(!p.torso||!p.head)return result;
+      function group(parent,name){var g=new THREE.Group();g.name='Resident '+name;g.visible=false;parent.add(g);result[name]=g;return g;}
+      function ell(g,c,x,y,z,w,h,d){var m=mesh(g,new THREE.IcosahedronGeometry(1,1),c,x,y,z);m.scale.set(w,h,d);return m;}
+      function panel(g,c,x,y,z,w,h,d){return mesh(g,new THREE.BoxGeometry(w,h,d),c,x,y,z);}
+      function cloth(g,c){var m=ell(g,c,0,.65,.18,.84,.92,.72);m.userData.wardrobeTint=true;return m;}
+      var vest=group(p.torso,'vest');cloth(vest,0x375982);
+      [-1,1].forEach(function(side){var flap=panel(vest,0xd8dce5,side*.27,1.04,.73,.21,.42,.07);flap.rotation.z=side*.35;});
+      for(var i=0;i<3;i++)ell(vest,0xe2bf73,0,.43+i*.25,.89,.062,.062,.036);
+      var badge=panel(vest,0xe2bf73,.37,.89,.82,.27,.16,.06);
+      var apron=group(p.torso,'apron');var bib=ell(apron,0x456b64,0,.52,.64,.76,.77,.22);bib.userData.wardrobeTint=true;
+      [-1,1].forEach(function(side){var strap=panel(apron,0xb9aa8f,side*.43,1.08,.75,.12,.48,.09);strap.rotation.z=side*.16;});
+      panel(apron,0xd9bd88,0,.31,.84,.48,.28,.09);
+      var jersey=group(p.torso,'jersey');cloth(jersey,0x6c60a0);
+      panel(jersey,0xf1eee7,0,.85,.86,.27,.29,.07);panel(jersey,0xf1eee7,0,.35,.86,.58,.11,.07);
+      var parka=group(p.torso,'parka');cloth(parka,0x4e7860);
+      panel(parka,0xdad8c7,0,.65,.87,.065,1.05,.05);
+      [-1,1].forEach(function(side){var q=panel(parka,0x344f52,side*.38,.32,.79,.30,.24,.09);q.rotation.z=side*.12;});
+      var cap=group(p.head,'knit');ell(cap,0x48697a,0,1.46,0,.73,.43,.66).userData.wardrobeTint=true;
+      var brim=mesh(cap,new THREE.TorusGeometry(.62,.09,5,12),0xdad7ce,0,1.29,0);brim.rotation.x=Math.PI/2;ell(cap,0xe4d9c5,0,1.89,0,.16,.16,.16);
+      var earmuffs=group(p.head,'earmuffs');var band=mesh(earmuffs,new THREE.TorusGeometry(.80,.065,5,12,Math.PI),0x3c4563,0,1.0,.08);[-1,1].forEach(side=>ell(earmuffs,0x52677e,side*.79,.96,.12,.20,.25,.23).userData.wardrobeTint=true);
+      return result;
+    }
+    function dressResident(a,role,accent){
+      var w=a.wardrobe||{},i=a.i;Object.keys(w).forEach(k=>w[k].visible=false);
+      var body=role==='banker'||role==='boardClerk'?'vest':role==='merchant'?'apron':role==='trainer'||role==='supporter'?'jersey':role==='courier'||role==='nightWatch'||role==='fisher'?'parka':i%3===0?'parka':i%3===1?'vest':'jersey';
+      var head=role==='nightWatch'||role==='fisher'||role==='guest'&&i%2===0?'knit':role==='customer'||role==='shopper'||role==='gamer'?'earmuffs':null;
+      [body,head].forEach(k=>{if(!k||!w[k])return;w[k].visible=true;w[k].traverse(m=>{if(m.isMesh&&m.userData.wardrobeTint)m.material.color.setHex(accent);});});
+      return {body:body,head:head};
+    }
     // Merge static faceted meshes by matching material within a single rig bone.
     // Preserve every facet and articulation, but reduce draw calls per NPC dramatically.
     // Keep interactive outfit groups and eye groups untouched for expression/wardrobe.
@@ -178,7 +220,7 @@
     function applyShadows(a){a.g.traverse(function(o){if(!o.isMesh)return;if(o.userData.npcOriginalShadow===undefined)o.userData.npcOriginalShadow=!!o.castShadow;o.castShadow=!shadowLite&&o.userData.npcOriginalShadow;});}
     function actor(i){
       if(pool[i])return pool[i];var model=opts.makeModel(scale,PALETTES[i%PALETTES.length],i);if(!model||!model.group)throw Error('Invalid NPC model');
-      var a={g:model.group,parts:model.parts||{},i:i,hold:0,blocked:0,t:0};compactRig(a.parts);a.g.scale.setScalar(scale);a.g.name='LivingWorld NPC '+i;a.g.visible=false;container.add(a.g);a.props=accessories(a);
+      var a={g:model.group,parts:model.parts||{},i:i,hold:0,blocked:0,t:0};compactRig(a.parts);a.g.scale.setScalar(scale);a.g.name='LivingWorld NPC '+i;a.g.visible=false;container.add(a.g);a.props=accessories(a);a.wardrobe=residentWardrobe(a);
       // Private copies ensure a reused/cached model material cannot recolor the hero.
       if(a.parts.outfits&&a.parts.outfits.scarf)a.parts.outfits.scarf.traverse(function(m){if(m.isMesh&&m.material&&m.material.color)m.material=m.material.clone();});
       applyShadows(a);pool.push(a);return a;
@@ -186,16 +228,16 @@
     function style(a,s){
       var p=a.props,parts=a.parts,role=s.role;['bag','rod','umbrella','ledger'].forEach(function(k){p[k].visible=false;});p.weights.forEach(function(w){w.visible=false;});
       var outfits=parts.outfits||{};Object.keys(outfits).forEach(function(k){outfits[k].visible=false;});
-      var accent=roleColor(role,a.i);
+      var accent=roleColor(role,a.i),dress=dressResident(a,role,accent);
       if(outfits.scarf){outfits.scarf.visible=true;outfits.scarf.traverse(function(m){if(m.isMesh&&m.material&&m.material.color)m.material.color.setHex(accent);});if(parts.conceptScarf)parts.conceptScarf.visible=false;}
       else if(parts.conceptScarf)parts.conceptScarf.visible=true;
-      if(outfits.cap&&['trainer','fisher','customer','nightWatch'].includes(role)){outfits.cap.visible=true;outfits.cap.traverse(function(o){if(o.isMesh&&o.material&&o.material.color){o.material.color.setHex(role==='fisher'?0xf4bd4d:role==='nightWatch'?0x8162a3:role==='trainer'?0xef8540:0x7a90b5);}});}
+      if(outfits.cap&&!dress.head&&role==='trainer'){outfits.cap.visible=true;outfits.cap.traverse(function(o){if(o.isMesh&&o.material&&o.material.color){o.material.color.setHex(role==='fisher'?0xf4bd4d:role==='nightWatch'?0x8162a3:role==='trainer'?0xef8540:0x7a90b5);}});}
       if(outfits.shades&&role==='gamer')outfits.shades.visible=true;
       p.bag.visible=role==='courier';p.rod.visible=role==='fisher';p.ledger.visible=role==='banker'||role==='merchant'||role==='boardClerk'||role==='boardReader';
       p.weights.forEach(function(w){w.visible=s.activity==='strength';});
       p.umbrella.visible=!room&&weather==='Rain'&&s.activity==='walk'&&a.i%2===0;
       if(parts.flame)parts.flame.visible=false;
-      a.g.userData.npc={role:role,activity:s.activity,section:s.section||null,accent:accent};
+      a.g.userData.npc={role:role,activity:s.activity,section:s.section||null,accent:accent,palette:PALETTES[a.i%PALETTES.length].id,wardrobe:dress.body,headwear:dress.head};
     }
     function setActor(a,s){
       a.spec=s;a.role=s.role;a.activity=s.activity;a.activityAge=0;a.carrying=false;a.cycleCount=0;a.greetTime=0;a.itinerary=s.itinerary||null;a.stageIndex=0;a.roomPath=[];a.roomPathIndex=0;a.dwell=0;a.stageMode='walk';a.retryIn=0;a.exited=false;a.outdoorShelter=0;a.mount=null;a.seatLocal=null;a.route=s.route||[];a.routeIndex=0;a.direction=1;a.hold=0;a.blocked=0;a.t=(a.i+1)*.73;a.baseY=s.seat||0;

@@ -5,7 +5,7 @@
   else root.YetiNavigationUI=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  const NS='http://www.w3.org/2000/svg', GUIDE_KEY='yeti-nav-guide-v1', JOURNEY_KEY='yeti-nav-journey-v1';
+  const NS='http://www.w3.org/2000/svg', GUIDE_KEY='yeti-nav-guide-v1', JOURNEY_KEY='yeti-nav-journey-v1', COACH_KEY='yeti-nav-coach-v2';
   const BOUNDS={minX:-19.5,maxX:19.5,minZ:-19.5,maxZ:19.5};
   const iconPaths={
     home:'M3 11l9-8 9 8v10h-6v-7H9v7H3Z',
@@ -58,6 +58,64 @@
       done:[hasJob||paid,paid,firstDaySettled,messageRead],finished:step===4,paid,
       receipt:state.firstReceipt||null};
   }
+  // Optional onboarding state belongs to local display preferences, never the
+  // economy/save. A completed task is always derived from the real game state.
+  function coachProgress(state={},saved={},legacyHiddenRun=''){
+    const known=!!saved.started;
+    const started=known||state.tutorialFresh===true||(state.tutorialFresh==null&&Number(state.day||1)===1);
+    return {started,moved:!!saved.moved,hidden:!!saved.hidden||!!(state.runId&&state.runId===legacyHiddenRun)};
+  }
+  function coachState(state={},progress={},touch=false){
+    if(!progress.started||progress.hidden)return null;
+    const day=Number(state.day)||1,paid=!!state.firstPaid;
+    const room=state.room, name=state.job?.name, obj=activeObjective(state.job);
+    const mode=modeValue(state.mode);
+    const control=touch?(mode==='tap'?'Tap open ground to walk.':mode==='joystick'?'Drag the joystick, then release.':'Drag the joystick or tap open ground.'):'Use WASD / arrow keys, click ground, or move the controller stick.';
+    if(!progress.moved&&!state.noWebGL&&day===1&&!state.activeJob&&!paid&&!room){
+      return {id:'move',number:1,title:'Try moving your Yeti',detail:control+' Walking is free.',action:'gig',label:'Route assist: Gig Board',target:'map'};
+    }
+    // Day 2's actual pending choice takes priority over optional gig hints.
+    // Never ask for the already expired Day 2 event on a later day.
+    if(day===2&&!state.firstMessageRead){
+      return {id:'phone',number:5,title:'Read the Burner Phone',detail:'Review the simulated offer and make your own choice.',action:'phone',label:'Open phone',target:'phone'};
+    }
+    if(!paid){
+      if(!state.activeJob){
+        return {id:'accept',number:2,title:'Find your first gig',detail:'Visit the Gig Board, then accept a job for free.',action:'gig',label:'Go to Gig Board',target:'map'};
+      }
+      if(name==='Create a meme'){
+        return {id:'earn',number:3,title:room==='home'?'Use your computer':'Finish the meme gig',detail:room==='home'?'Select the computer, choose a template and match its caption.':'Go Home and use the computer to finish your job.',action:'meme',label:room==='home'?'Use computer':'Go Home',target:room==='home'?'computer':'map'};
+      }
+      if(name==='Deliver ice parcels'){
+        // The Gig Board opens the existing validated parcelRoute flow. Walking
+        // directly to a map marker would not call its guarded arrival handler.
+        return {id:'earn',number:3,title:'Complete your delivery',detail:(obj?.label||'Next parcel stop')+'. Resume the delivery at the Gig Board.',action:'job',label:'Resume delivery',target:'map'};
+      }
+      return {id:'earn',number:3,title:'Finish your active gig',detail:'Return to the Gig Board and select Complete active job.',action:'job',label:'Go to Gig Board',target:'map'};
+    }
+    if(day===1&&state.firstDaySettled)return {id:'wake',number:4,title:'Tomorrow awaits',detail:'Start Day 2 when ready. Energy returns to 100%.',action:null,label:'',target:'summary'};
+    if(day===1&&!state.firstDaySettled){
+      const receipt=state.firstReceipt;
+      const earned=receipt&&Number.isFinite(Number(receipt.pay))?'Earned '+Number(receipt.pay).toFixed(2)+' Cash. ':'First payment received. ';
+      return {id:'rest',number:4,title:'Great job. Rest at Home',detail:earned+'Sleep to recover. Nightly living costs 0.40 Cash.',action:'rest',label:room==='home'?'Sleep':'Go Home',target:room==='home'?'sleep':'map'};
+    }
+    return null;
+  }
+  // Samples actual player world coordinates only. Camera motion, room changes,
+  // inaccessible/fallback worlds, modal time, and implausible discontinuities
+  // never satisfy the optional move lesson. Nothing affects gameplay.
+  function createMovementTracker(threshold=1){
+    let last=null,run='',room=null,total=0;
+    return {sample(state={}){
+      const p=point(state.player), nextRun=state.runId||'', nextRoom=state.room||null;
+      if(nextRun!==run){last=null;total=0;run=nextRun;room=nextRoom;}
+      if(!state.playing||state.blocked||state.noWebGL||!p||nextRoom!==room){
+        last=null;room=nextRoom;return total>=threshold;
+      }
+      if(last){const delta=Math.hypot(p.x-last.x,p.z-last.z);if(delta<=2.5)total+=delta;}
+      last=p;return total>=threshold;
+    },reset(){last=null;run='';room=null;total=0;}};
+  }
   function model(state={}){
     const locations=(Array.isArray(state.locations)?state.locations:[]).filter(l=>l&&typeof l.id==='string'&&point(l.pos)&&point(l.door)).map(l=>{
       let p=point(l.pos),d=point(l.door),f=l.footprint||{};
@@ -75,7 +133,7 @@
       river:points(state.riverSamples),paths:(Array.isArray(state.paths)?state.paths:[]).map(points).filter(p=>p.length>1),
       bridges:(Array.isArray(state.bridges)?state.bridges:[]).filter(b=>point(b)).map(b=>({...point(b),angle:finite(b.angle)?b.angle:0})),
       lake:{x:12,z:-7,rx:3.7,rz:2.775},dock:{x:12,z:-5.64,w:1.9,d:2.72},
-      journey:journey(state),runId:state.runId||'',day:state.day||1,weather:state.weather||'Weather unknown',energy:finite(state.energy)?state.energy:100,mode:modeValue(state.mode),firstGig:!!state.firstGig,guideStage:state.guideStage||null,newGigs:!!state.newGigs,playing:!!state.playing,blocked:!!state.blocked,noWebGL:!!state.noWebGL};
+      journey:journey(state),runId:state.runId||'',playerName:typeof state.playerName==='string'?state.playerName.slice(0,40):'',day:state.day||1,weather:state.weather||'Weather unknown',energy:finite(state.energy)?state.energy:100,mode:modeValue(state.mode),firstGig:!!state.firstGig,guideStage:state.guideStage||null,newGigs:!!state.newGigs,playing:!!state.playing,blocked:!!state.blocked,noWebGL:!!state.noWebGL};
   }
   // Transform a pointer vector into a bounded normalized circular analog joystick.
   function stickVector(cx,cy,x,y,radius){
@@ -97,7 +155,15 @@
     const miniCanvas=add('span',{class:'ynav-mapcanvas'},mini);
     const miniStatus=add('span',{class:'ynav-ministatus',text:'Alpine Valley'},mini);
     const guide=add('button',{class:'ynav-guide',type:'button','aria-label':'Open first-time player guide',html:icon('help',15)+'<span>Quick guide</span>'},base);
-    const firstGig=add('button',{class:'ynav-firstgig',type:'button',text:'First gig →',hidden:'','aria-label':'Walk to Gig Board for your first gig'},base);firstGig.onclick=()=>{if(modelNow.journey.action)opts.onGuideAction?.(modelNow.journey.action);};
+    const coach=add('aside',{class:'ynav-coach',hidden:'','aria-label':'First season guide'},host);
+    const coachHead=add('div',{class:'ynav-coach-head'},coach);
+    const coachCount=add('span',{class:'ynav-kicker',text:'FIRST STEPS'},coachHead);
+    const coachHide=add('button',{class:'ynav-coach-skip',type:'button',text:'Hide tips','aria-label':'Hide first season tutorial tips'},coachHead);
+    const coachTitle=add('strong',{class:'ynav-coach-title'},coach);
+    const coachBody=add('p',{class:'ynav-coach-text','aria-live':'polite'},coach);
+    const firstGig=add('button',{class:'ynav-firstgig',type:'button',text:'First gig →',hidden:'','aria-label':'Walk to Gig Board for your first gig'},coach);
+    let currentCoach=null;
+    firstGig.onclick=()=>{if(currentCoach?.action&&!modelNow.blocked&&!pane)opts.onGuideAction?.(currentCoach.action);};
     const joystick=add('div',{class:'ynav-stick',hidden:'',role:'group','aria-label':'Movement joystick',id:'yetiJoystick'},host);
     const stickBase=add('div',{class:'ynav-stickbase','aria-hidden':'true'},joystick);
     add('span',{class:'ynav-sticktick up',text:'▲'},stickBase);add('span',{class:'ynav-sticktick down',text:'▼'},stickBase);
@@ -132,14 +198,83 @@
     const tutorialActions=add('div',{class:'ynav-tutorialchoices'},tutorialPane);
     const stepsDots=add('div',{class:'ynav-dots','aria-hidden':'true'},tutorialPane);
     const navButtons=add('div',{class:'ynav-tutorialnav'},tutorialPane);
-    const skip=add('button',{class:'ynav-secondary',type:'button',text:'Skip guide'},navButtons);
+    const skip=add('button',{class:'ynav-secondary',type:'button',text:'Close guide'},navButtons);
     const back=add('button',{class:'ynav-secondary',type:'button',text:'Back'},navButtons);
     const next=add('button',{class:'ynav-primary',type:'button',text:'Next'},navButtons);
-    let hiddenRun='';try{hiddenRun=win.localStorage.getItem(JOURNEY_KEY)||'';}catch(e){}
+    let hiddenRun='',coachRecords={};
+    try{
+      hiddenRun=win.localStorage.getItem(JOURNEY_KEY)||'';
+      const saved=JSON.parse(win.localStorage.getItem(COACH_KEY)||'{}');
+      if(saved&&typeof saved==='object'&&!Array.isArray(saved))coachRecords=saved;
+    }catch(e){}
+    const tracker=createMovementTracker();
+    let currentRun='',progress=null;
+    function saveProgress(){
+      if(!currentRun||!progress)return;
+      // Retain at most eight recent runs; no filenames, analytics or game data.
+      delete coachRecords[currentRun];coachRecords[currentRun]={started:!!progress.started,moved:!!progress.moved,hidden:!!progress.hidden};
+      coachRecords=Object.fromEntries(Object.entries(coachRecords).slice(-8));
+      try{win.localStorage.setItem(COACH_KEY,JSON.stringify(coachRecords));}catch(e){}
+    }
+    function toggleCoach(){
+      if(!progress||!currentRun)return;
+      if(progress.started&&!progress.hidden){progress.hidden=true;hiddenRun=currentRun;}
+      else{progress.started=true;progress.hidden=false;if(hiddenRun===currentRun)hiddenRun='';}
+      try{win.localStorage.setItem(JOURNEY_KEY,hiddenRun);}catch(e){}
+      const hidFocused=progress.hidden&&doc.activeElement===coachHide;saveProgress();update(1);if(hidFocused&&visible(mini))mini.focus({preventScroll:true});
+    }
+    coachHide.onclick=toggleCoach;
+    let highlights=[];
+    function setHighlights(targets=[]){
+      highlights.filter(el=>!targets.includes(el)).forEach(el=>el.classList.remove('ynav-lesson-target'));
+      targets.filter(el=>!highlights.includes(el)).forEach(el=>el.classList.add('ynav-lesson-target'));
+      highlights=targets;
+    }
+    function teachHighlights(raw,lesson){
+      if(!lesson){setHighlights();return;}
+      const panel=byId('panelScrim'),modal=byId('modalScrim'),dock=byId('homeDock');
+      const buttons=el=>el?[...el.querySelectorAll('button:not([disabled])')].filter(visible):[];
+      if(modal?.classList.contains('open')){
+        const card=byId('modalCard'),title=card?.querySelector('h2')?.textContent||'',b=buttons(card);
+        if(lesson.id==='earn'&&title==='Create a meme'){
+          const submit=b.find(x=>x.textContent.trim()==='Submit meme');
+          if(submit){setHighlights([submit]);return;}
+          const caption=b.filter(x=>x.querySelector('.tx span')?.textContent==='Match your caption to the template.');
+          const template=b.filter(x=>x.querySelector('.tx span')?.textContent==='Choose an illustration template.');
+          setHighlights(caption.length?caption:template);return;
+        }
+        if(lesson.id==='earn'&&title==='Deliver ice parcels'){setHighlights(b.filter(x=>x.textContent.startsWith('Deliver to ')));return;}
+        if(lesson.id==='rest'||lesson.id==='wake'){setHighlights(b.filter(x=>/^Start day 2$/.test(x.textContent.trim())));return;}
+        // Never highlight a particular story outcome or force an action.
+        setHighlights();return;
+      }
+      if(panel?.classList.contains('open')){
+        const card=byId('panelCard'),title=card?.querySelector('h2')?.textContent||'',b=buttons(card);
+        if(title==='Gig Board'&&(lesson.id==='accept'||lesson.id==='move')){
+          const candidates=b.filter(x=>x.querySelector('.tx b')?.textContent.startsWith('Accept: '));
+          const recommended=candidates.find(x=>x.querySelector('.tx b')?.textContent==='Accept: Create a meme')||candidates[0];
+          setHighlights(recommended?[recommended]:[]);return;
+        }
+        if(title==='Gig Board'&&lesson.id==='earn'){
+          setHighlights(b.filter(x=>/^(Go to home computer:|Complete active job:)/.test(x.querySelector('.tx b')?.textContent||'')));return;
+        }
+        if(raw.room==='home'||title==='Home'){
+          setHighlights(b.filter(x=>lesson.target==='computer'?x.textContent.includes('Use computer'):lesson.target==='sleep'&&x.textContent.includes('Sleep')).slice(0,1));return;
+        }
+        setHighlights();return;
+      }
+      if(raw.blocked||pane){setHighlights();return;}
+      if(lesson.target==='computer'||lesson.target==='sleep'){
+        const target=buttons(dock).find(x=>lesson.target==='computer'?x.textContent.startsWith('Use computer'):x.textContent.trim()==='Sleep');
+        setHighlights(target?[target]:[]);return;
+      }
+      if(lesson.target==='phone'){const phone=byId('phoneBtn');setHighlights(phone&&visible(phone)?[phone]:[]);return;}
+      setHighlights(lesson.id==='move'?(visible(joystick)?[joystick]:[]):visible(mini)?[mini]:[]);
+    }
     let pane=null,activePointer=null,firstFocus=null,modelNow=model(opts.getState()),lastSignature='',step=0,acc=1,destSignature='',seen=false;
     const modalInert=new Map();
     function setBackgroundInert(on){
-      if(on){for(const el of [base,joystick,...['hud','bottomBar','homeDock','destChevrons','labels','scene'].map(byId)])if(el&&!modalInert.has(el)){modalInert.set(el,el.hasAttribute('inert'));el.setAttribute('inert','');}}
+      if(on){for(const el of [base,coach,joystick,...['hud','bottomBar','homeDock','destChevrons','labels','scene'].map(byId)])if(el&&!modalInert.has(el)){modalInert.set(el,el.hasAttribute('inert'));el.setAttribute('inert','');}}
       else{for(const [el,wasInert] of modalInert)if(!wasInert)el.removeAttribute('inert');modalInert.clear();}
     }
     try{seen=win.localStorage.getItem(GUIDE_KEY)==='done';}catch(e){}
@@ -243,7 +378,7 @@
     joystick.addEventListener('pointermove',e=>{if(activePointer!==e.pointerId)return;e.preventDefault();e.stopPropagation();drive(e);});
     for(const key of ['pointerup','pointercancel','lostpointercapture'])joystick.addEventListener(key,e=>{if(activePointer!==e.pointerId)return;e.preventDefault();e.stopPropagation();releaseStick();});
     const eventGuard=e=>{e.stopPropagation();};
-    for(const el of [base,overlay])for(const key of ['pointerdown','pointerup','click','dblclick','wheel'])el.addEventListener(key,eventGuard);
+    for(const el of [base,coach,overlay])for(const key of ['pointerdown','pointerup','click','dblclick','wheel'])el.addEventListener(key,eventGuard);
     function isOpen(){return !!pane;}
     function closeDialog(restore=true){
       if(!pane)return;
@@ -253,6 +388,7 @@
     }
     function openDialog(which){
       if(!modelNow.playing||modelNow.blocked)return false;
+      coach.hidden=true;setHighlights();
       releaseStick();if(!pane)firstFocus=doc.activeElement;
       pane=which;overlay.hidden=false;setBackgroundInert(true);mapPane.hidden=which!=='map';tutorialPane.hidden=which!=='guide';dialog.classList.toggle('ynav-guidepanel',which==='guide');
       dialog.setAttribute('aria-label',which==='map'?'Alpine Valley map':'First-time player guide');
@@ -298,8 +434,8 @@
       for(let i=0;i<STEPS.length;i++)add('i',{class:i===step?'on':''},stepsDots);
       back.disabled=step===0;setText(next,step===STEPS.length-1?'Start exploring':'Next');
     }
-    journalToggle.onclick=()=>{hiddenRun=hiddenRun===modelNow.runId?'':modelNow.runId;try{win.localStorage.setItem(JOURNEY_KEY,hiddenRun);}catch(e){}update(1);};
-    journalAction.onclick=()=>{const action=modelNow.journey.action;if(!action)return;closeDialog(false);opts.onGuideAction?.(action);};
+    journalToggle.onclick=toggleCoach;
+    journalAction.onclick=()=>{const action=modelNow.journey.action||currentCoach?.action;if(!action)return;closeDialog(false);opts.onGuideAction?.(action);};
     mini.onclick=()=>openDialog('map');guide.onclick=()=>{step=0;openDialog('guide');};
     if(!seen)guide.classList.add('ynav-new');
     mapHelp.onclick=()=>{step=0;openDialog('guide');};
@@ -341,33 +477,55 @@
       const low=Math.min(bottomRect?.top||vh,dockRect?.top||vh,toastRect&&toastRect.top>vh*.48?toastRect.top:vh);
       const bottomOffset=Math.max(9,vh-low+8);
       const signature=[Math.round(top),Math.round(bottomOffset),vw,vh].join('|');
-      if(signature!==previousLayout&&activePointer===null){previousLayout=signature;base.style.setProperty('--nav-top',Math.round(top)+'px');joystick.style.setProperty('--nav-bottom',Math.round(bottomOffset)+'px');joystick.classList.toggle('ynav-tight',low-top<210);}
+      if(signature!==previousLayout&&activePointer===null){
+        previousLayout=signature;base.style.setProperty('--nav-top',Math.round(top)+'px');
+        coach.style.setProperty('--coach-top',Math.round(top)+'px');coach.style.setProperty('--coach-room',Math.max(0,Math.round(vw-(vw<=600?128:178)))+'px');
+        joystick.style.setProperty('--nav-bottom',Math.round(bottomOffset)+'px');joystick.classList.toggle('ynav-tight',low-top<210);
+      }
     }
     function update(dt=.016){
       acc+=Math.max(0,Math.min(.5,finite(dt)?dt:.016));if(acc<.10)return;acc=0;
       const raw=opts.getState()||{}, v=model(raw);modelNow=v;
-      if(!v.playing){if(pane)closeDialog(false);releaseStick();base.hidden=true;joystick.hidden=true;return;}
-      // Existing panels, activities and door transitions take precedence; never overlay their controls.
+      if(!v.playing){if(pane)closeDialog(false);releaseStick();base.hidden=true;coach.hidden=true;joystick.hidden=true;setHighlights();return;}
+      if(currentRun!==v.runId||!progress){
+        currentRun=v.runId;progress=coachProgress(raw,coachRecords[currentRun],hiddenRun);
+        tracker.reset();if(progress.started)saveProgress();
+      }
+      if(progress.started&&!progress.moved&&!progress.hidden){
+        if(tracker.sample({...raw,blocked:raw.blocked||!!pane})){progress.moved=true;saveProgress();}
+      }else tracker.sample({...raw,blocked:true});
+      currentCoach=coachState(raw,progress,isTouch());
+      // Existing panels, activities and door transitions take precedence; never
+      // put instructional UI on top of them. Existing controls get an outline.
       if(v.blocked&&pane)closeDialog(false);
       base.hidden=v.blocked;joystick.hidden=v.blocked||!!pane||v.noWebGL||!(v.mode==='joystick'||(v.mode==='hybrid'&&isTouch()));
+      coach.hidden=v.blocked||!!pane||!currentCoach;
+      firstGig.hidden=!currentCoach?.action;
+      if(currentCoach){
+        setText(coachCount,'FIRST STEPS · '+currentCoach.number+'/5');
+        setText(coachTitle,currentCoach.title);setText(coachBody,currentCoach.detail);
+        setText(firstGig,currentCoach.label);firstGig.setAttribute('aria-label',currentCoach.label);
+        coach.dataset.stage=currentCoach.id;
+      }
       if(joystick.hidden)releaseStick();
+      teachHighlights(raw,currentCoach);
       if(v.blocked)return;
       layout();
       const sig=JSON.stringify([v.locations,v.river,v.paths,v.bridges]);
       if(sig!==lastSignature){lastSignature=sig;maps.forEach(m=>staticDraw(m,v));}
       maps.forEach(m=>{if(!m.large||pane==='map')dynamicDraw(m,v);});
-      const j=v.journey,hidden=!!v.runId&&hiddenRun===v.runId;
+      const j=v.journey,hidden=!progress?.started||!!progress?.hidden;
       const hintLabels={gig:'First gig →',meme:'Finish your meme →',job:'Finish your job →',rest:'Rest at Home →',phone:'Day 2 message →'};
-      // Keep the optional prompts out of indoor world geometry. The map journal
-      // remains available in every room and derives progress from the live save.
-      guide.hidden=!!v.room;firstGig.hidden=!!v.room||hidden||!j.action;setText(firstGig,hintLabels[j.action]||'First gig →');
-      firstGig.setAttribute('aria-label',j.name);
+      // Keep the optional field guide reachable even inside rooms. The coach is
+      // a separate nonmodal status panel; the journal remains factual.
+      guide.hidden=false;
       setText(journalToggle,hidden?'Resume hints':'Hide hints');
       journalToggle.setAttribute('aria-pressed',String(hidden));
       journalChecks.forEach((el,i)=>{el.classList.toggle('done',j.done[i]);el.classList.toggle('current',i===j.step);el.setAttribute('aria-label',el.textContent+(j.done[i]?', complete':i===j.step?', current':', not complete'));});
-      setText(journalTitle,j.name);setText(journalBody,j.detail);setText(journalWeather,'Day '+v.day+'/30 · '+v.weather+' · '+v.energy+'% energy');
+      const continuedLesson=!j.action&&currentCoach?.action?currentCoach:null;
+      setText(journalTitle,continuedLesson?.title||j.name);setText(journalBody,continuedLesson?.detail||j.detail);setText(journalWeather,(v.playerName?v.playerName+' · ':'')+'Day '+v.day+'/30 · '+v.weather+' · '+v.energy+'% energy');
       journalReceipt.hidden=!j.receipt;setText(journalReceipt,j.receipt?'First payment: '+Number(j.receipt.pay).toFixed(2)+' Cash · −'+j.receipt.energyCost+'% energy':'');
-      journalAction.hidden=!j.action||hidden;setText(journalAction,j.action==='rest'&&v.room?.id==='home'?'Sleep · 0.40 Cash':hintLabels[j.action]||'Continue');
+      const journalNext=j.action||currentCoach?.action;journalAction.hidden=!journalNext||hidden;setText(journalAction,journalNext==='rest'&&v.room?.id==='home'?'Sleep · 0.40 Cash':hintLabels[journalNext]||'Continue');
       const txt=v.noWebGL?'3D fallback · locations':v.room?'You: inside '+v.room.shortName:v.selected?'To '+v.selected.shortName:v.endpoint?'Walking…':'You · Alpine Valley';
       setText(miniStatus,txt);mini.setAttribute('aria-label','Open Alpine Valley town map'+(v.newGigs?' · new gigs available':''));
       setText(mapStatus,v.newGigs&&!v.objective&&!v.room?'New gigs on the board.':v.objective?'Active job: '+v.objective.label:(v.room?'You are inside '+v.room.name+'.':v.endpoint?'Route: '+(v.selected?.name||'selected waypoint'):'You are in Alpine Valley.'));
@@ -384,6 +542,7 @@
     function occupiedRects(){
       const arr=[];
       if(visible(base))arr.push(base.getBoundingClientRect());
+      if(visible(coach))arr.push(coach.getBoundingClientRect());
       if(visible(joystick))arr.push(joystick.getBoundingClientRect());
       return arr;
     }
@@ -391,7 +550,7 @@
     win.addEventListener('resize',resize);
     update(1);
     return {update,isOpen,occupiedRects,openMap:()=>openDialog('map'),openTutorial:()=>{step=0;return openDialog('guide');},close:()=>closeDialog(),
-      destroy(){closeDialog(false);releaseStick();doc.removeEventListener('keydown',keyCapture,true);doc.removeEventListener('visibilitychange',visibility);win.removeEventListener('blur',blur);win.removeEventListener('resize',resize);base.remove();joystick.remove();overlay.remove();}};
+      destroy(){closeDialog(false);releaseStick();doc.removeEventListener('keydown',keyCapture,true);doc.removeEventListener('visibilitychange',visibility);win.removeEventListener('blur',blur);win.removeEventListener('resize',resize);setHighlights();base.remove();coach.remove();joystick.remove();overlay.remove();}};
   }
-  return {mount,create:mount,model,journey,activeObjective,stickVector,pathData,BOUNDS};
+  return {mount,create:mount,model,journey,coachProgress,coachState,createMovementTracker,activeObjective,stickVector,pathData,BOUNDS};
 });

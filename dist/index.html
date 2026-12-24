@@ -332,6 +332,7 @@
   <div class="btnCol" id="entryControls" hidden>
     <button id="continueBtn" hidden>Continue Season</button>
     <button id="playBtn">Play as Guest</button>
+    <button id="avatarCreateBtn" type="button">Create your Yeti</button>
     <button id="googleBtn">Continue with Google</button>
     <button id="connectBtn">Sui Testnet badges: preview</button>
   </div>
@@ -357,9 +358,12 @@
 <script src="js/yeti-market-reference.js"></script>
 <script src="js/yeti-market-reference-ui.js"></script>
 <link rel="stylesheet" href="ui/navigation.css">
+<link rel="stylesheet" href="ui/tutorial.css">
 <link rel="stylesheet" href="ui/market-reference.css">
 <link rel="stylesheet" href="ui/radio.css">
 <script src="js/yeti-radio.js"></script>
+<link rel="stylesheet" href="ui/avatar.css">
+<script src="js/yeti-avatar.js"></script>
 <script>
 "use strict";
 /* ============================== YETI HUSTLE ============================== */
@@ -612,14 +616,13 @@ function signPlane(text, bg, fg, w, h) {
   return m;
 }
 
-/* The Yeti - built from boxes to match the reference renders:
-   blue blocky body, lavender face/paws/feet, grey headband + yin-yang disc,
-   spiky hair, thick brows, green $ eyes, snout, fangs, ice flame breath. */
+/* Approved Concept C: faceted fur, inset blue features, swept mane and
+   signature orange scarf. Palette changes are appearance-only. */
 function facet(parent, color, x,y,z, sx,sy,sz, detail) {
   var m = new THREE.Mesh(new THREE.IcosahedronGeometry(1,detail||0), mat(color,{flatShading:true}));
   m.position.set(x,y,z); m.scale.set(sx,sy,sz); m.castShadow=true; m.receiveShadow=true; parent.add(m); return m;
 }
-function furLayer(parent, y, rx, rz, count, length, seed) {
+function furLayer(parent, y, rx, rz, count, length, seed, palette) {
   for(var i=0;i<count;i++){
     var angle=(i/count)*Math.PI*2+.19*seed;
     var x=Math.sin(angle)*rx,z=Math.cos(angle)*rz;
@@ -635,7 +638,7 @@ function furLayer(parent, y, rx, rz, count, length, seed) {
     var g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute([...base,...left,...ridge,...base,...ridge,...right,...left,...point,...ridge,...ridge,...point,...right],3));
     g.computeVertexNormals();
-    var lock=new THREE.Mesh(g,mat(i%3===0?0xe5e0ef:0xf6f3fc,{flatShading:true,side:THREE.DoubleSide}));lock.castShadow=true;parent.add(lock);
+    var lock=new THREE.Mesh(g,mat(i%3===0?(palette?.tuftShade??0xe5e0ef):(palette?.tuftLight??0xf6f3fc),{flatShading:true,side:THREE.DoubleSide}));lock.castShadow=true;parent.add(lock);
   }
 }
 function buildYeti(scale,palette) {
@@ -644,24 +647,24 @@ function buildYeti(scale,palette) {
   [-1,1].forEach(function(side){
     var leg=new THREE.Group();leg.position.set(side*.42,.90,0);g.add(leg);parts[side<0?'legL':'legR']=leg;
     facet(leg,fur,0,-.34,0,.38,.56,.40,1);
-    furLayer(leg,-.10,.30,.31,6,.44,1);furLayer(leg,-.48,.30,.30,6,.32,2);
+    furLayer(leg,-.10,.30,.31,6,.44,1,P);furLayer(leg,-.48,.30,.30,6,.32,2,P);
     facet(leg,blue,0,-.76,.18,.45,.18,.57,0);
     for(var q=-1;q<=1;q++)facet(leg,blue,q*.23,-.76,.49,.19,.15,.22,0);
   });
   var torso=new THREE.Group();torso.position.y=.96;g.add(torso);parts.torso=torso;
   facet(torso,fur,0,.68,0,.78,.99,.55,1);facet(torso,fur,0,1.04,0,.94,.57,.55,0);
-  furLayer(torso,1.07,.67,.46,8,.46,1);furLayer(torso,.64,.61,.45,8,.43,2);furLayer(torso,.20,.47,.42,7,.38,3);
+  furLayer(torso,1.07,.67,.46,8,.46,1,P);furLayer(torso,.64,.61,.45,8,.43,2,P);furLayer(torso,.20,.47,.42,7,.38,3,P);
   [-1,1].forEach(function(side){
     var arm=new THREE.Group();arm.position.set(side*.91,1.17,0);arm.rotation.z=side*.27;torso.add(arm);parts[side<0?'armL':'armR']=arm;
     facet(arm,fur,0,-.35,0,.43,.80,.43,1);
-    furLayer(arm,-.07,.35,.33,6,.48,0);furLayer(arm,-.51,.35,.33,6,.44,1);
+    furLayer(arm,-.07,.35,.33,6,.48,0,P);furLayer(arm,-.51,.35,.33,6,.44,1,P);
     facet(arm,blue,0,-1.02,.03,.40,.41,.38,0);
     facet(arm,blue,-side*.22,-.94,.27,.16,.19,.19,1);
   });
   var head=new THREE.Group(); head.position.y=2.33;g.add(head);parts.head=head;
   facet(head,fur,0,.65,0,.89,.78,.70,1);
   // Hair crown and cheek tufts follow the reference's wrap-around mane.
-  furLayer(head,1.01,.70,.52,8,.45,0);furLayer(head,.62,.71,.49,8,.43,1);furLayer(head,.22,.60,.43,7,.30,2);
+  furLayer(head,1.01,.70,.52,8,.45,0,P);furLayer(head,.62,.71,.49,8,.43,1,P);furLayer(head,.22,.60,.43,7,.30,2,P);
   // Blue inset facial mask and layered swept fringe, rather than a box face.
   // Sculpt the flat, wide cutaway facial mask rather than a spherical muzzle.
   var maskPoints=[[-.54,.99],[-.34,1.13],[.35,1.13],[.56,.98],[.60,.60],[.49,.37],[.24,.25],[-.25,.25],[-.51,.38],[-.60,.61]];
@@ -675,7 +678,7 @@ function buildYeti(scale,palette) {
     facet(head,face,side*.56,.30,.75,.10,.12,.08,0);
   });
   var fringe=facet(head,fur,-.26,1.30,.52,.88,.31,.43,0);fringe.rotation.z=.48;
-  fringe=facet(head,0xece8f7,.29,1.25,.58,.72,.32,.43,0);fringe.rotation.z=-.47;
+  fringe=facet(head,P.fringe??0xece8f7,.29,1.25,.58,.72,.32,.43,0);fringe.rotation.z=-.47;
   var crest=facet(head,fur,.23,1.45,.09,.34,.64,.34,0);crest.rotation.z=-.35;
   facet(head,fur,-.53,1.11,.22,.57,.27,.42,0).rotation.z=.3;
   var grin=new THREE.Mesh(new THREE.TorusGeometry(.25,.018,5,20,Math.PI*.93),mat(0x29324e));
@@ -1391,7 +1394,7 @@ function updateRouteIndicator(){
 }
 function gameNavigationState(){
  var job=S.gigs?.find(g=>g.id===S.activeJob);if(job){var poi=job.name==="Deliver ice parcels"?["home","bank","hangout"][Math.min(2,job.parcelStops||0)]:job.name==="Create a meme"?"home":"gigs";job=Object.assign({},job,{poi,location:poi});}
- var firstReceipt=(S.receipts||[])[0]||null;return {runId:S.runId,firstPaid:!!firstReceipt,firstReceipt,weather:S.weather,firstDaySettled:!!S.settlements?.[1],firstMessageRead:!!S.usedEvents?.includes("lofiTrap"),playing:playing&&!S.over,room:activeRoom?.userData.id||null,firstGig:S.day===1&&!S.activeJob&&!S.gigs?.some(g=>g.done),guideStage:S.day===1?(S.activeJob&&job?.name==="Create a meme"?"meme":S.gigs?.some(g=>g.done)?"rest":!S.activeJob?"gig":null):S.day===2&&S.eventPending?"phone":null,newGigs:gigBoardSeenRun!==S.runId||gigBoardSeenDay!==S.day,noWebGL:!!window.__noWebGL,blocked:gameModalOpen()||doorTransitionActive||!!gymActivity||!!sleepActivity||!!startRevealActive,player:yeti?{x:yeti.position.x,z:yeti.position.z,facing}:null,locations:LOCATIONS,riverSamples:riverWaterSamples,bridges:bridgeSurfaces,paths:window.__navPaths||LOCATIONS.map(locationPath),route:[walkTarget,...routeQueue].filter(Boolean),activeJob:S.activeJob,job,energy:S.energy,day:S.day,mode:movementMode,manual:manualVector};
+ var firstReceipt=(S.receipts||[])[0]||null;return {runId:S.runId,tutorialFresh:tutorialFreshRun,playerName:activeAvatar?.name||"",firstPaid:!!firstReceipt,firstReceipt,weather:S.weather,firstDaySettled:!!S.settlements?.[1],firstMessageRead:!!S.usedEvents?.includes("lofiTrap"),playing:playing&&!S.over,room:activeRoom?.userData.id||null,firstGig:S.day===1&&!S.activeJob&&!S.gigs?.some(g=>g.done),guideStage:S.day===1?(S.activeJob&&job?.name==="Create a meme"?"meme":S.gigs?.some(g=>g.done)?"rest":!S.activeJob?"gig":null):S.day===2&&S.eventPending?"phone":null,newGigs:gigBoardSeenRun!==S.runId||gigBoardSeenDay!==S.day,noWebGL:!!window.__noWebGL,blocked:gameModalOpen()||doorTransitionActive||!!gymActivity||!!sleepActivity||!!startRevealActive,player:yeti?{x:yeti.position.x,z:yeti.position.z,facing}:null,locations:LOCATIONS,riverSamples:riverWaterSamples,bridges:bridgeSurfaces,paths:window.__navPaths||LOCATIONS.map(locationPath),route:[walkTarget,...routeQueue].filter(Boolean),activeJob:S.activeJob,job,energy:S.energy,day:S.day,mode:movementMode,manual:manualVector};
 }
 function navigateMapDestination(id){goToLocation(id);}
 function navigateMapWaypoint(x,z){if(window.__noWebGL)return;if(activeRoom)closePanel(()=>walkTo(x,z,null));else walkTo(x,z,null);}
@@ -2247,6 +2250,8 @@ function panelHome(body) {
     "Sui Testnet badges are live. Claim from the entry screen after Google login." :
     "Badge preview: earned badges will mint on Sui Testnet after Google login setup. They are souvenirs, not proof of skill.";
   body.appendChild(bp);
+  var avatarIdentity=document.createElement("p");avatarIdentity.className="note";avatarIdentity.textContent="Your Yeti: "+(activeAvatar.name||"Lofi")+" · "+(window.YetiAvatar?.palette(activeAvatar.palette).name||"Classic Alpine");body.appendChild(avatarIdentity);
+
 }
 
 /* ---------------- Life events ----------------
@@ -2759,6 +2764,7 @@ function applyReducedMotion(value){reducedMotion=!!value;document.body.classList
 function showSettings(){
  if(window.YetiAudio)YetiAudio.duck("modal",Infinity);
  var card=$('modalCard');card.classList.add('settingsCard');card.innerHTML='<div class="settingsHeader"><h2>Settings</h2><button type="button" class="settingsClose" aria-label="Close settings">✕</button></div><p class="lede">Display, sound, and your local game.</p>';card.querySelector('.settingsClose').onclick=closeModal;
+ var identity=document.createElement("p");identity.className="note";identity.textContent="Your Yeti: "+(activeAvatar.name||"Lofi")+" · "+(window.YetiAvatar?.palette(activeAvatar.palette).name||"Classic Alpine");card.appendChild(identity);
  function persist(partial){var latest={};try{latest=JSON.parse(localStorage.getItem('yeti-display')||'{}')}catch(e){}try{localStorage.setItem('yeti-display',JSON.stringify(Object.assign(latest,partial)))}catch(e){toast('Could not save your display settings.');}}
  function item(title,detail,callback){card.appendChild(actionBtn('→','#103c40',title,detail,'',false,callback))}
  item('Master mute: '+(S.muted?'on':'off'),'Mute all music, ambience and game sounds',()=>{S.muted=!S.muted;if(window.YetiAudio)YetiAudio.setMuted(S.muted);updateHUD();showSettings()});
@@ -2794,9 +2800,57 @@ function showHelp() {
 }
 var startRevealActive=false,startRevealTimer=null;
 function dismissStartReveal(){if(startRevealTimer){clearTimeout(startRevealTimer);startRevealTimer=null;}startRevealActive=false;var card=$('seasonReveal');if(card)card.hidden=true;navigationUI?.update?.(.1);}
-function showStartReveal(){var card=$('seasonReveal');if(!card||S.day!==1||S.over)return;dismissStartReveal();var rekt=S.startType==='rekt';card.dataset.kind=rekt?'rekt':'airdrop';$('revealTitle').textContent=rekt?'Rekt Baby':'Airdrop Baby';$('revealTag').textContent=rekt?'A smaller wallet. A faster gym grind: Pro in 2 sessions instead of 3.':'A lucky airdrop gave you a little head start. Make it last.';$('revealCash').textContent=fmt(S.wallet)+' Cash';card.dataset.run=S.runId;card.hidden=false;startRevealActive=true;$('revealDismiss').onclick=dismissStartReveal;$('revealFirstGig').onclick=()=>{dismissStartReveal();goToLocation('gigs');};startRevealTimer=setTimeout(dismissStartReveal,7000);navigationUI?.update?.(.1);}
-function startGame(fresh) {
-  closeRadio();dismissStartReveal();if(fresh)delete $("modalCard").dataset.locked;
+function showStartReveal(){var card=$('seasonReveal');if(!card||S.day!==1||S.over)return;dismissStartReveal();var rekt=S.startType==='rekt';card.dataset.kind=rekt?'rekt':'airdrop';card.querySelector('.revealEyebrow').textContent=activeAvatar.name?'WELCOME TO ALPINE VALLEY, '+activeAvatar.name:'LOFI WELCOMES YOU TO ALPINE VALLEY';$('revealTitle').textContent=rekt?'Rekt Baby':'Airdrop Baby';$('revealTag').textContent=rekt?'A smaller wallet. A faster gym grind: Pro in 2 sessions instead of 3.':'A lucky airdrop gave you a little head start. Make it last.';$('revealCash').textContent=fmt(S.wallet)+' Cash';card.dataset.run=S.runId;card.hidden=false;startRevealActive=true;$('revealDismiss').onclick=dismissStartReveal;$('revealFirstGig').onclick=()=>{dismissStartReveal();goToLocation('gigs');};startRevealTimer=setTimeout(dismissStartReveal,7000);navigationUI?.update?.(.1);}
+var tutorialFreshRun=false;
+var avatarCreator=null,activeAvatar={palette:"classic",name:""};
+function avatarStorage(){try{return window.localStorage;}catch(e){return null;}}
+function applyGuestAvatar(profile){
+ activeAvatar=window.YetiAvatar?.normalize(profile)||{palette:"classic",name:""};
+ window.YetiAvatar?.applyPalette(yeti,activeAvatar);
+}
+function renderGuestAvatar(canvas,palette){
+ if(window.__noWebGL||!renderer?.isWebGLRenderer||!renderer.getRenderTarget)return false;
+ // One on-demand image from the actual Concept C rig on the existing renderer.
+ // No second WebGL context, no animation loop, no duplicate asset or game rig.
+ var preview=new THREE.Scene(),model=buildYeti(1,palette),target=null,prior=renderer.getRenderTarget(),viewport=renderer.getViewport(new THREE.Vector4()),scissor=renderer.getScissor(new THREE.Vector4()),scissorTest=renderer.getScissorTest(),autoClear=renderer.autoClear;
+ try{
+  preview.background=new THREE.Color(0x0a303c);preview.add(model.group);
+  var bounds=new THREE.Box3().setFromObject(model.group),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),half=Math.max(size.y,size.x,size.z)*.61;
+  var cam=new THREE.OrthographicCamera(-half,half,half,-half,.1,50);cam.position.copy(center).add(new THREE.Vector3(5,3,9));cam.lookAt(center);
+  preview.add(new THREE.HemisphereLight(0xebf4ff,0x9b8ab8,1.75));
+  var key=new THREE.DirectionalLight(0xfff2d8,1.20);key.position.set(4,7,6);preview.add(key);
+  target=new THREE.WebGLRenderTarget(canvas.width,canvas.height,{depthBuffer:true});target.texture.encoding=THREE.LinearEncoding;
+  renderer.autoClear=true;renderer.setRenderTarget(target);renderer.setScissorTest(false);renderer.render(preview,cam);
+  var pixels=new Uint8Array(canvas.width*canvas.height*4);renderer.readRenderTargetPixels(target,0,0,canvas.width,canvas.height,pixels);
+  var ctx=canvas.getContext("2d"),img=ctx.createImageData(canvas.width,canvas.height),stride=canvas.width*4;
+  // Render targets read linear bytes. Canvas expects sRGB; convert exactly
+  // once so the actual preview has readable fur/face on the teal background.
+  var srgb=Uint8Array.from({length:256},(_,i)=>{var v=i/255;return Math.round(255*(v<=.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-.055));});
+  for(var y=0;y<canvas.height;y++){var from=(canvas.height-1-y)*stride,to=y*stride;for(var x=0;x<stride;x+=4){img.data[to+x]=srgb[pixels[from+x]];img.data[to+x+1]=srgb[pixels[from+x+1]];img.data[to+x+2]=srgb[pixels[from+x+2]];img.data[to+x+3]=pixels[from+x+3];}}
+  ctx.putImageData(img,0,0);return true;
+ }catch(e){return false;}
+ finally{
+  renderer.setRenderTarget(prior);renderer.setViewport(viewport);renderer.setScissor(scissor);renderer.setScissorTest(scissorTest);renderer.autoClear=autoClear;
+  target?.dispose();var geo=new Set(),materials=new Set();model.group.traverse(o=>{if(o.isMesh){if(o.geometry)geo.add(o.geometry);if(o.material&&!Array.isArray(o.material))materials.add(o.material);}});
+  geo.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+ }
+}
+function closeAvatarCreator(){
+ if(!avatarCreator)return;
+ avatarCreator.destroy();avatarCreator=null;$("modalCard").classList.remove("avatarCard");
+ $("modalCard").removeAttribute("aria-label");$("modalScrim").classList.remove("open");
+}
+function openAvatarCreator(hasSavedRun){
+ if(playing||avatarCreator||!window.YetiAvatar||$("title").dataset.startup!=="ready")return;
+ var card=$("modalCard");card.classList.add("avatarCard");card.replaceChildren();$("modalScrim").classList.add("open");
+ avatarCreator=YetiAvatar.mount(card,{hasSavedRun,renderPreview:renderGuestAvatar,
+  onCancel:()=>{closeAvatarCreator();$("avatarCreateBtn").focus({preventScroll:true});},
+  onStart:profile=>{closeAvatarCreator();startGame(true,profile);}
+ });
+}
+function startGame(fresh,avatarProfile) {
+  tutorialFreshRun=!!fresh;
+  closeAvatarCreator();closeRadio();dismissStartReveal();if(fresh)delete $("modalCard").dataset.locked;
   if(phoneEventTimer){clearTimeout(phoneEventTimer);phoneEventTimer=null;}cancelSummaryTimers();
   ensureAudio();
   if (fresh) {
@@ -2804,6 +2858,8 @@ function startGame(fresh) {
     S = freshState(); S.muted = muted;
     rollGigs();
   }
+  applyGuestAvatar(fresh?avatarProfile:window.YetiAvatar?.read(avatarStorage(),S.runId));
+  var avatarPersisted=!fresh||!avatarProfile||window.YetiAvatar?.write(avatarStorage(),S.runId,activeAvatar);
   sfx("guest");
   if (window.YetiAudio) { YetiAudio.setMuted(!!S.muted, false); YetiAudio.sfx("title"); }
   if (!S.gigs.length) rollGigs();
@@ -2822,6 +2878,7 @@ function startGame(fresh) {
   toast(fresh ? (S.startType === "airdrop" ? "Airdrop Baby! Start: 12.50 Cash, 100% energy. Tap the Gig Board!" : "Rekt Baby. Start: 7.50 Cash, 100% energy, but Pro in 2 gym sessions. Tap the Gig Board!") :
     "Welcome back - day " + S.day + ", " + S.energy + "% energy left.", 3600);
   refreshHomeVariant(); save();
+  if(fresh&&!avatarPersisted)toast("Your selected look is available for this session. Device storage could not save the profile.",4000);
   if(fresh&&!S.over)showStartReveal();
   if(S.over){gameOver(S.finishedSeason==null?(S.day>=30&&solvent(S)):S.finishedSeason);return;}
   if (presentSavedSettlement()) return;
@@ -2877,6 +2934,8 @@ function boot() {
       }
     } else startGame(true);
   });
+  $("avatarCreateBtn").addEventListener("click",()=>openAvatarCreator(!!saved));
+  if(saved)$("avatarCreateBtn").textContent="Create a new Yeti";
   $("continueBtn").addEventListener("click", function () { startGame(false); });
   $("saveRetryBtn").onclick=()=>{if(save(true)&&lastSaveStatus?.committed)toast("Progress saved successfully.");};$("saveExportBtn").onclick=exportGuestRecovery;
   $("googleBtn").addEventListener("click", function () {
