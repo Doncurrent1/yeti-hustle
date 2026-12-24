@@ -1,11 +1,12 @@
 #!/bin/sh
-# Rebuild the portable browser-game dist from tracked runtime sources.
+# Rebuild the portable runtime from the root's tracked code and assets.
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p dist/assets/design dist/ui dist/js
-for file in index.html assets/three.min.js assets/design/concept-c-approved-entry.webp assets/design/concept-c-entry.svg ui/alpine.js ui/alpine.css js/yeti-camera.js js/yeti-audio.js js/yeti-npcs.js js/yeti-world-weather.js js/yeti-world-props.js js/yeti-room-props.js js/yeti-room-home-commercial.js js/yeti-room-lifestyle.js js/yeti-gym-poses.js js/yeti-outdoor-routes.js js/yeti-navigation-ui.js ui/navigation.css; do
+for file in index.html assets/three.min.js assets/design/*.webp assets/design/*.svg assets/design/*.png ui/*.js ui/*.css js/*.js; do
+  test -f "$file" || continue
   test -s "$file"
   cp "$file" "dist/$file"
 done
 printf '{"routes":[]}\n' > dist/ws-resources.json
-(cd dist && sha256sum index.html assets/three.min.js assets/design/concept-c-approved-entry.webp assets/design/concept-c-entry.svg ui/alpine.js ui/alpine.css js/yeti-camera.js js/yeti-audio.js js/yeti-npcs.js js/yeti-world-weather.js js/yeti-world-props.js js/yeti-room-props.js js/yeti-room-home-commercial.js js/yeti-room-lifestyle.js js/yeti-gym-poses.js js/yeti-outdoor-routes.js js/yeti-navigation-ui.js ui/navigation.css ws-resources.json > CHECKSUMS.sha256 && sha256sum -c CHECKSUMS.sha256)
+(cd dist && find . -type f ! -name CHECKSUMS.sha256 -printf '%P\n' | LC_ALL=C sort | xargs sha256sum > CHECKSUMS.sha256 && sha256sum -c CHECKSUMS.sha256)

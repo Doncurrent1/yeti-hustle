@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'), Clock=require('../js/yeti-visual-clock.js');
+assert.equal(Clock.PHASE_MS,180000);assert.equal(Clock.MAX_MS,720000);
+for (const [t, phase] of [[0,'morning'],[179999,'morning'],[180000,'afternoon'],[360000,'evening'],[540000,'night'],[720000,'night'],[999999,'night']]) assert.equal(Clock.snapshot(t).phase,phase);
+let saved=JSON.stringify({version:1,runId:'guest-test',day:3,elapsedMs:450000});
+const storage={getItem(){return saved},setItem(k,v){saved=v}};
+const c=Clock.create({storage,now:()=>0});const active={playing:true,runId:'guest-test',day:3,visible:true,focused:true,engaged:true};
+assert.equal(c.tick(active,0).elapsedMs,270000);assert.equal(c.snapshot().phase,'afternoon');
+c.tick(active,1000);assert.equal(c.snapshot().elapsedMs,271000);c.pause(1000);assert.equal(JSON.parse(saved).version,2);assert.equal(JSON.parse(saved).elapsedMs,271000);
+assert.equal(c.tick({...active,blocked:true},901000).elapsedMs,271000);assert.equal(c.tick({...active,visible:false},902000).elapsedMs,271000);
+assert.equal(c.tick({...active,day:4},903000).elapsedMs,0);c.tick({...active,day:4},904000);assert.equal(c.snapshot().elapsedMs,1000);
+console.log('3-minute visual clock: boundaries, existing phase migration, modal/background pauses and next-day reset pass');

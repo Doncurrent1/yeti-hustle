@@ -1,0 +1,11 @@
+/* Existing game modal, compact conversation turn (no separate overlay). */
+.yeti-context-dialogue .ycd-title{margin-bottom:3px;line-height:1.15;}
+.yeti-context-dialogue .ycd-eyebrow{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.78;margin:3px 0 9px;}
+.yeti-context-dialogue .ycd-conversation{background:#153e48;color:#effffb;border:1px solid #7dc5ba;border-radius:12px;padding:10px 12px;margin-bottom:8px;}
+.yeti-context-dialogue .ycd-line{color:#effffb!important;margin:0;line-height:1.45;}
+.yeti-context-dialogue .ycd-you{color:#b4e4da;font-size:12px;font-weight:750;margin:0 0 6px;}
+.yeti-context-dialogue .ycd-choices{display:grid;gap:6px;}
+.yeti-context-dialogue .ycd-choices button{min-height:44px;margin:0;text-align:left;white-space:normal;line-height:1.25;}
+.yeti-context-dialogue .ycd-service{border-color:#e8c15a;}
+.yeti-context-dialogue .ycd-note{font-size:11px;line-height:1.3;margin:8px 0 0;}
+@media(max-width:600px){.yeti-context-dialogue .ycd-conversation{padding:9px 10px}.yeti-context-dialogue .ycd-line{font-size:14px}.yeti-context-dialogue .ycd-choices button{font-size:13px;}}

@@ -1,0 +1,30 @@
+/* Sui reference board: read-only disclosure, scoped to the Market panel. */
+.ymref{margin:14px 0 4px;color:#edf6f3;min-width:0;max-width:100%;font-size:13px;text-align:left}
+.ymref-board{background:rgba(10,40,48,.96);border:1px solid #4d8f90;border-radius:13px;overflow:hidden;padding:0}
+.ymref-summary,.ymref-pair{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;cursor:pointer;list-style:none}
+.ymref-summary::-webkit-details-marker,.ymref-pair::-webkit-details-marker{display:none}
+.ymref-summary{padding:10px 12px}
+.ymref-title{font-weight:750;color:#c9f1eb;flex:1}
+.ymref-tag{font-weight:700;color:#ffc978;border:1px solid #977244;border-radius:6px;padding:2px 6px;font-size:11px;white-space:nowrap}
+.ymref-summary:after,.ymref-pair:after{content:'+';font-size:16px;font-weight:bold;color:#ffc978}
+.ymref-board[open]>.ymref-summary:after,.ymref-row[open]>.ymref-pair:after{content:'−'}
+.ymref-intro,.ymref-status,.ymref-lofi,.ymref-source{padding:0;margin:10px 12px;line-height:1.48;font-size:12px;color:#d2e8e5;overflow-wrap:anywhere}
+.ymref-status{color:#ffe1a4}
+.ymref-lofi{color:#d2e8e5}
+.ymref-toolbar{padding:0 12px}
+.ymref-button,.ymref-more{min-height:44px;font-size:12px;font-weight:750;border-radius:8px;cursor:pointer;max-width:100%;line-height:1.3;padding:7px 10px}
+.ymref-button{background:#ffc978;color:#102c32;border:1px solid #ffc978}
+.ymref-button:disabled{opacity:.75;cursor:wait}
+.ymref-more{background:#123942;color:#dcf2ef;border:1px solid #649a9a;margin:8px 12px}
+.ymref-list{list-style:none;margin:8px 12px;padding:0;border-top:1px solid #467278;max-width:100%;min-width:0}
+.ymref-list[hidden],.ymref-more[hidden],.ymref-lofi[hidden]{display:none!important}
+.ymref-item{padding:0;margin:0;border-bottom:1px solid #467278}
+.ymref-pair{padding:5px 0}
+.ymref-pair-name{font-weight:700;color:#e5f2ef;min-width:0;flex:1;overflow-wrap:anywhere}
+.ymref-price{font-variant-numeric:tabular-nums;color:#ffdb96;font-weight:700;min-width:0;max-width:56%;text-align:right;overflow-wrap:anywhere}
+.ymref-row-note{color:#d4e5e0;font-size:12px;margin:0 0 6px;line-height:1.45}
+.ymref-identities{margin:0 0 10px;padding:7px;background:#15343c;border-radius:8px;min-width:0}
+.ymref-identities dt{font-size:11px;font-weight:700;color:#a7d9d5;margin:5px 0 1px}
+.ymref-identities dd{font-size:11px;color:#edf6f3;overflow-wrap:anywhere;word-break:break-word;margin:0;line-height:1.4}
+.ymref-source a{color:#b3e8e3;text-decoration:underline}
+.ymref :focus-visible{outline:3px solid #ffcc70;outline-offset:2px}

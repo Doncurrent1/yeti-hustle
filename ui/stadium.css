@@ -1,0 +1,13 @@
+#homeDock .stadiumScore,#homeDock .stadiumPracticeNote{flex:1 0 100%;text-align:center;margin:0;font-size:12px;line-height:1.35;color:#e9fff8;min-width:0}
+#homeDock .stadiumScore{font-weight:800;letter-spacing:.025em;color:#ffca80}
+.stadiumTiming{position:relative;flex:1 0 100%;height:13px;border:1px solid #b6e1dc;background:#102e34;border-radius:8px;margin:4px 0 6px;overflow:hidden}
+.stadiumTiming:before{content:"";position:absolute;left:43%;width:14%;height:100%;background:#5bcda1}
+.stadiumTiming i{position:absolute;width:7px;height:100%;left:0;background:#ffca80;border-radius:3px;transform:translateX(-50%)}
+
+.stadiumIntro{background:#e1f1e9;border:1px solid #b0d6c7;border-radius:12px;padding:8px 10px;margin:8px 0;color:#234953}.stadiumIntro strong{font-size:14px}.stadiumIntro p{font-size:12px;line-height:1.4;margin:3px 0 0}
+/* V16 contextual stadium dock: same live score and actual actions,
+   optional physical route drawer instead of permanent activity grid. */
+#homeDock.stadiumCompact:not([hidden]){width:min(94vw,410px);max-width:410px;gap:5px;justify-content:center}
+#homeDock.stadiumCompact .primary{flex:0 1 auto;min-height:44px;max-width:100%;padding:8px 12px}
+#homeDock.stadiumCompact .stadiumPracticeNote{font-size:11px}
+#homeDock.stadiumCompact .stadiumTiming{margin:1px 0 2px}

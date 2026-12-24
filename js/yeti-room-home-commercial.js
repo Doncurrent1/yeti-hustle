@@ -16,6 +16,15 @@ function build(o){
  function ico(n,c,x,y,z,w,h,d,rx,ry,rz,section,em){piece(n,'ico',c,x,y,z,w,h,d,rx,ry,rz,section,em);}
  function cone(n,c,x,y,z,w,h,d,rx,ry,rz,section,em){piece(n,'cone',c,x,y,z,w,h,d,rx,ry,rz,section,em);}
  function obstruction(x,z,w,d){obs.push([x,z,w,d]);}
+ function sign(txt,x,y,z,w,h,bankSign,yaw){if(!o.signPlane)return;var m=o.signPlane(txt,bankSign?'#263d68':'#57371e','#fff2d6',w,h);m.position.set(x,y,z);m.rotation.y=yaw||0;grp.add(m);inventory['readable service signs']=(inventory['readable service signs']||0)+1;}
+ function waitingSeat(x,z,side){
+   // Inward-facing available waiting chair; physical clearance and same seat API.
+   var width=.80,seat={local:[x,z],height:.40,yaw:-side*Math.PI/2};seats.push(seat);obstruction(x,z,width,width);
+   b('bank waiting chair',C.dark,x,.34,z,width,.12,width,0,0,0,null,0,seat);
+   b('bank waiting chair',C.blue,x+side*.35,.57,z,.16,.47,width,0,0,0,null,0,seat); // back follows outside wall
+   // Shift back towards the wall without changing player-facing center.
+   [-1,1].forEach(q=>{b('bank waiting chair',C.beam,x,.47,z+q*.35,width,.12,.11);b('bank chair feet',C.dark,x+q*.24,.15,z+.26,.09,.30,.10);});
+ }
  function warm(x,y,z){var l=new T.PointLight(0xffb95e,1.45,4.8);l.position.set(x,y,z);grp.add(l);}
  function lantern(n,x,y,z){b(n,C.dark,x,y+.22,z,.30,.075,.27);b(n,C.light,x,y,z,.22,.34,.19,0,0,0,null,.52);[-1,1].forEach(v=>b(n,C.gold,x+v*.13,y,z,.032,.38,.24));b(n,C.dark,x,y-.22,z,.32,.065,.27);warm(x,y,z+.3);}
  function lamp(x,y,z){cylinder('counter lamps',C.gold,x,y+.055,z,.25,.11,.25);cylinder('counter lamps',C.gold,x,y+.22,z,.06,.29,.06);cone('counter lamps',C.light,x,y+.45,z,.40,.22,.40,Math.PI,0,0,null,.32);warm(x,y+.37,z);}
@@ -37,6 +46,17 @@ function build(o){
  function plaque(x,y,z,w,h,award){b('framed art',C.beam,x,y,z,w+.10,h+.10,.09);b('framed art',award?C.dark:C.cream,x,y,z+.062,w,h,.025);if(award){cylinder('awards',C.gold,x,y,z+.095,h*.48,.04,h*.48,Math.PI/2);ico('awards',C.light,x,y,z+.125,h*.25,h*.25,.04,0,0,.31);}else{cone('mountain picture',C.dark,x-w*.20,y-h*.10,z+.084,w*.34,h*.48,.035);cone('mountain picture',C.beam,x+w*.14,y-h*.05,z+.086,w*.39,h*.67,.035);}}
  function book(x,y,z,w,h,c){b('bound books',c,x,y+h/2,z,w,h,.25);b('bound books',C.cream,x,y+h/2,z+.132,w*.79,h*.82,.014);}
  function chart(n,x,y,z,w,h,section){b(n,C.black,x,y,z,w+.10,h+.10,.13,0,0,0,section);b(n,C.indigo,x,y,z+.085,w,h,.035,0,0,0,section,.10);for(var i=0;i<10;i++){var xx=x-w*.42+i*w*.091,yy=y-h*.20+((i*7)%5)*h*.075+i*h*.016,c=i%3?0x58d5aa:0xe56d63;b(n,c,xx,yy,z+.112,w*.035,h*.19,.015,0,0,0,section);b(n,c,xx,yy,z+.126,w*.009,h*.32,.012,0,0,0,section);}}
+ function bankScreen(x,y,z,w,h){
+   // Teller workstations read as account statements, not Market candlestick charts.
+   b('bank account terminal',C.black,x,y,z,w+.10,h+.10,.13,0,0,0,'bank');
+   b('bank account terminal',C.indigo,x,y,z+.085,w,h,.035,0,0,0,'bank',.10);
+   b('bank account terminal header',C.teal,x,y+h*.32,z+.113,w*.84,h*.18,.018,0,0,0,'bank');
+   for(var j=0;j<3;j++){
+     var yy=y+h*.13-j*h*.22;
+     b('bank account terminal rows',C.cream,x-w*.17,yy,z+.114,w*.44,h*.06,.016,0,0,0,'bank');
+     b('bank account terminal rows',j%2?C.gold:C.glass,x+w*.28,yy,z+.114,w*.17,h*.06,.016,0,0,0,'bank');
+   }
+ }
  function table(n,x,z,w,d,h,section){h=h||.68;obstruction(x,z,w,d);b(n,C.beam,x,h-.05,z,w,.10,d,0,0,0,section);b(n,C.dark,x,h-.13,z,w-.10,.12,d-.09);[-1,1].forEach(a=>[-1,1].forEach(v=>b(n,C.dark,x+a*(w/2-.12),(h-.12)/2,z+v*(d/2-.10),.13,h-.12,.13)));}
  function chair(x,z,col,section,seatYaw){var spec={local:[x,z],height:.40,yaw:seatYaw==null?Math.PI:seatYaw};seats.push(spec);obstruction(x,z,1.04,1.04);if(tier<2&&id==='home'){cylinder('wood stool',C.beam,x,.33,z,1.01,.14,1.00,0,0,0,section,0,spec);[-1,1].forEach(a=>[-1,1].forEach(v=>b('wood stool',C.dark,x+a*.28,.15,z+v*.28,.13,.30,.13,0,0,a*.10,section,0,spec)));}else{b('cushioned chair',col,x,.34,z,1.04,.12,1.04,0,0,0,section,0,spec);b('cushioned chair',col,x,.62,z+.42,1.03,.48,.16,0,0,0,section,0,spec);b('cushioned chair',C.cream,x,.65,z+.322,.65,.28,.035);[-1,1].forEach(a=>{b('cushioned chair',col,x+a*.49,.47,z,.12,.29,.80);b('cushioned chair',C.dark,x+a*.34,.15,z,.12,.30,.78);});}}
  // Open front/right cutaway with structural low stone foundation and coherent wall planes.
@@ -103,6 +123,31 @@ function build(o){
    if(tier>=2){var logX=tier>=3?.96:-1.03,logZ=-3.42;b('hearth log cubby',C.dark,logX,.36,logZ,.64,.68,.44);for(var q=0;q<3;q++)for(var j=0;j<2;j++){cylinder('stacked hearth logs',C.cedar,logX-.14+j*.27,.17+q*.18,logZ+.13,.19,.35,.19,Math.PI/2);cylinder('endgrain log caps',C.cream,logX-.14+j*.27,.17+q*.18,logZ+.315,.155,.026,.155,Math.PI/2);}}
    if(tier>=2){rug('lodge woven rug',.05,.79,3.18,3.00,tier>=3?C.cream:C.red);b('wall bookshelf',C.dark,-1.08,2.65,-3.54,.67,.76,.36);for(var y of [2.35,2.67]){b('wall bookshelf',C.beam,-1.08,y,-3.43,.70,.08,.40);for(var j=0;j<3;j++)book(-1.29+j*.19,y+.05,-3.40,.15,.22,[C.red,C.gold,C.teal][j]);}}
    else plaque(-3.97,1.46,-3.48,.67,.49,false);
+   // Approved cozy furnishing details, inside existing wall/furniture envelopes.
+   if(tier<2){ // Atlas p32: compact leaded window, carved frame and bedside wood accents.
+     for(var x of [-3.67,-2.13])b('starter bed brass corner details',C.gold,x,.44,.49,.07,.14,.04);
+     b('starter framed window sill trim',C.beam,2.17,1.38,-3.44,2.20,.07,.24);
+     for(var j=0;j<3;j++)b('starter wall plank corner joinery',C.beam,-4.722,.26+j*.37,-2.85,.055,.10,.40);
+   }else{
+     // Trailing greenery in the reference hugs the hearth-side wall, not the aisle.
+     var vx=-1.20,vy=tier>=3?3.12:2.62;
+     cylinder('hearth hanging planter',C.cedar,vx,vy,-3.40,.38,.28,.38);
+     cylinder('hearth hanging planter',C.dark,vx,vy+.15,-3.40,.40,.065,.40);
+     for(var j=0;j<7;j++)ico('hearth trailing greenery',j%2?C.green:C.leaf,vx+.12*Math.sin(j*1.4),vy+.12-j*.13,-3.19,.20,.26,.13,0,0,.36*Math.sin(j));
+     // Small brass fireplace grate and log endgrain, within existing recess.
+     for(var j=0;j<4;j++)b('hearth iron grate',C.black,-.36+j*.24,.36,-2.73,.045,.26,.045);
+     b('hearth iron grate',C.black,0,.25,-2.73,.84,.05,.05);
+     if(tier>=3){
+       // Alpine Retreat has a warm loft reading display and cushions; preserve loft guard/bed.
+       b('retreat loft shelving',C.dark,-3.92,2.74,-3.45,.76,.88,.26);
+       for(var j=0;j<2;j++){b('retreat loft shelving',C.beam,-3.92,2.43+j*.39,-3.32,.76,.07,.38);
+         for(var k=0;k<4;k++)book(-4.18+k*.17,2.47+j*.39,-3.28,.14,.23,[C.red,C.gold,C.teal,C.green][k]);}
+       // A woven throw on the existing sofa, along the arm and back, never walk space.
+       b('retreat woven throw',C.cream,3.84,.70,1.76,.20,.05,.48);
+       b('retreat woven throw',C.cream,3.72,.58,1.76,.035,.19,.48);
+       for(var j=0;j<3;j++)b('retreat throw stripes',C.gold,3.698,.58,1.59+j*.16,.014,.17,.028);
+     }
+   }
    if(tier===2){
      // Richer Lodge bench/stash along wall, held outside the walking grid.
      b('lodge log chest',C.dark,-4.60,.30,1.20,.42,.60,1.15);b('lodge log chest lid',C.beam,-4.60,.64,1.20,.43,.12,1.17);for(var z of [.80,1.59])b('lodge chest brass strapping',C.gold,-4.371,.34,z,.025,.57,.06);b('lodge chest lock',C.gold,-4.357,.40,1.20,.025,.14,.12);
@@ -114,14 +159,64 @@ function build(o){
    if(tier>=3){plaque(4.05,2.88,-3.42,.63,.57,true);plaque(4.05,2.05,-3.42,.63,.57,true); // Playable sofa at ground-floor right, maintaining centre aisle.
       var sofa={local:[3.5,1.25],height:.40,yaw:-Math.PI/2};seats.push(sofa);obstruction(3.5,1.25,1.04,1.75);b('retreat lounge seat',C.dark,3.5,.18,1.25,1.04,.36,1.75,0,0,0,null,0,sofa);b('retreat lounge cushion',0xb66f50,3.5,.35,1.25,1.00,.10,1.70,0,0,0,null,0,sofa);b('retreat lounge back',0xb66f50,3.93,.64,1.25,.18,.57,1.74,0,0,0,null,0,sofa);[-1,1].forEach(s=>b('retreat lounge arm',C.cedar,3.5,.49,1.25+s*.81,.95,.26,.14,0,0,0,null,0,sofa));b('retreat sofa pillow',C.cream,3.69,.56,.82,.35,.31,.35,0,0,.15);}
  }else{
+   // Atlas pp36–37: distinctive rear cutaway roofline / emblem defines each hall.
+   // This is actual geometry behind the counter and never a navigation obstacle.
+   var rise=bank?.58:1.12,edge=3.40,roofW=4.92,roofLen=Math.hypot(roofW,rise),angle=Math.atan2(rise,roofW);
+   var prof=new T.Shape();prof.moveTo(-roofW,edge);prof.lineTo(0,edge+rise);prof.lineTo(roofW,edge);prof.closePath();
+   var gable=new T.Mesh(new T.ExtrudeGeometry(prof,{steps:1,depth:.22,bevelEnabled:false}),new T.MeshStandardMaterial({color:C.cedar,roughness:.84,flatShading:true}));
+   gable.position.z=-3.88;grp.add(gable);inventory['commercial rear gable']=1;
+   [-1,1].forEach(side=>{b('commercial roof fascia',bank?C.ivory:C.dark,side*roofW/2,edge+rise/2,-3.51,roofLen+.1,.19,.29,0,0,-side*angle);});
+   if(bank){
+     // The gold mountain crest visibly identifies Alpine Reserve/Frosty Finance Bank.
+     cylinder('bank pediment gold crest',C.gold,0,3.57,-3.38,.53,.09,.53,Math.PI/2);
+     cylinder('bank pediment crest inset',C.dark,0,3.57,-3.316,.43,.045,.43,Math.PI/2);
+     cone('bank pediment mountain sign',C.gold,0,3.57,-3.285,.29,.23,.028);
+   }else{
+     // Market's focal chart beneath glazed triangular alpine window, not a bank look-alike.
+     for(var j=-1;j<=1;j++)b('market illuminated gable panes',C.glass,j*.42,3.68,-3.58,.35,j===0?.49:.29,.04,0,0,0,null,.12);
+     b('market gable mullion',C.beam,0,3.80,-3.49,.08,.70,.08);
+   }
    // Commercial rooms share only the approved central teller interaction coordinates.
    var col=bank?C.ivory:C.cedar;windowBack(-2.72,2.45,1.70,1.30);if(!bank)windowBack(2.72,2.45,1.70,1.30);
    obstruction(0,-1.28,7.0,1.15);b('staff counter',col,0,.30,-1.28,7.0,.60,1.15,0,0,0,id);b('counter cap stone',bank?C.beam:C.dark,0,.655,-1.28,7.12,.11,1.29,0,0,0,id);b('counter plinth',bank?C.stone:C.dark,0,.105,-1.28,7.08,.18,1.18);for(var i=0;i<5;i++)b('counter inset panels',bank?C.cream:C.beam,-2.8+i*1.4,.34,-.683,1.25,.33,.073,0,0,0,id);
    // Staff platform aligns to NPC feet. Side lane remains wide for visitor itineraries.
-   b('teller platform',C.dark,1.15,.12,-2.18,1.25,.24,.64);for(var x of [-2.45,0,2.45]){table('staff workstation',x,-2.9,1.82,.78,.69,id);chart('staff terminals',x,1.01,-3.02,.83,.45,id);}
+   b('teller platform',C.dark,1.15,.12,-2.18,1.25,.24,.64);for(var x of [-2.45,0,2.45]){table('staff workstation',x,-2.9,1.82,.78,.69,id);if(bank)bankScreen(x,1.01,-3.02,.83,.45);else chart('staff terminals',x,1.01,-3.02,.83,.45,id);}
    lamp(-2.91,.71,-1.29);lamp(2.91,.71,-1.29);
    cylinder('counter gold medallion',C.gold,0,.35,-.607,.31,.06,.31,Math.PI/2);cone('counter medallion mountain',C.cream,0,.35,-.562,.20,.15,.026);
    rug(bank?'bank blue-and-gold runner':'market warm patterned runner',0,1.21,1.16,3.72,bank?C.blue:C.red);
+   if(bank){
+     sign('TELLER • SERVICES',0,2.39,-3.39,2.6,.36,true);
+     sign('WAITING AREA',-4.57,1.54,.86,1.6,.30,true,Math.PI/2);
+     sign('WAITING AREA',4.57,1.54,.86,1.6,.30,true,-Math.PI/2);
+     // Physical statement slips, marked counter pads and two optional waiting chairs.
+     for(var side of [-1,1]){
+       waitingSeat(side*3.86,.87,side);
+       sign('SELF-SERVICE',side*4.53,1.48,2.41,1.27,.30,true,-side*Math.PI/2);
+       b('bank statement tray',C.dark,side*1.85,.724,-1.37,.39,.035,.31);
+       b('bank printed statement',C.cream,side*1.85,.751,-1.37,.31,.012,.24);
+       for(var j=0;j<4;j++)b('bank printed statement lines',C.stoneDark,side*1.85,.760,-1.45+j*.048,.23,.004,.013);
+     }
+   }else{
+     sign('TRADING DESK',0,1.86,-3.40,2.24,.34,false);
+     sign('PRODUCE',-4.49,2.54,.26,1.18,.30,false,Math.PI/2);
+     sign('SUPPLIES',4.49,2.54,.26,1.20,.30,false,-Math.PI/2);
+     sign('CHECKOUT',1.34,.35,-.568,1.38,.24,false);
+     // Wooden checkout tray with bags and receipt, actual counter surfaces only.
+     b('market paper bag',C.cream,-1.55,.88,-1.40,.27,.36,.20,0,0,0,id);
+     b('market paper bag',C.dark,-1.55,1.09,-1.40,.18,.06,.11,0,0,0,id);
+     b('market receipt tray',C.dark,.92,.733,-1.05,.42,.05,.26,0,0,0,id);
+     b('market receipt slip',C.cream,.92,.765,-1.05,.30,.012,.19,0,0,0,id);
+     // Counter-mounted staff trading terminal, aligned with the existing raised
+     // clerk position [1.15,-2.18]. Face/chart is on staff side, tiny keyboard
+     // within arm reach. Uses existing section hit target; adds no collision.
+     b('market staff keyboard',C.black,1.15,.737,-1.855,.44,.040,.19,0,0,0,id);
+     for(var row=0;row<2;row++)for(var k=0;k<7;k++)b('market staff keyboard keys',C.metal,.97+k*.059,.764,-1.900+row*.075,.046,.012,.051,0,0,0,id);
+     b('market staff monitor stand',C.black,1.15,.781,-1.52,.18,.14,.15,0,0,0,id);
+     b('market staff monitor frame',C.black,1.15,.994,-1.49,.55,.34,.085,0,0,0,id);
+     b('market staff monitor display',C.indigo,1.15,.994,-1.541,.48,.28,.02,0,0,0,id,.10);
+     for(var j=0;j<5;j++)b('market staff mini chart',j%2?0x58d5aa:0xe56d63,.98+j*.08,.962+(j%3)*.04,-1.556,.035,.086,.012,0,0,0,id);
+
+   }
    if(bank){
      // Hero gold-rim vault and safe deposit boxes, visual props only.
      var vx=3.65,vy=1.68; b('vault masonry backing',C.stone,vx,vy,-3.61,2.06,2.26,.23);cylinder('vault outer ring',C.gold,vx,vy,-3.41,1.97,.16,1.97,Math.PI/2);cylinder('vault steel plate',C.blue,vx,vy,-3.30,1.78,.08,1.78,Math.PI/2);

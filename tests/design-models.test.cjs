@@ -7,10 +7,11 @@ const mkctx=()=>new Proxy({}, {get(_,key){if(key==='createRadialGradient')return
 const doc={createElement(){return {getContext:mkctx}}};
 const ctx=vm.createContext({THREE,console,document:doc,window:{YetiRoomHomeCommercial:require('../js/yeti-room-home-commercial.js'),YetiRoomLifestyle:require('../js/yeti-room-lifestyle.js')},S:{equipped:[],homeTier:0},OUTFITS:['cap','scarf','shades','chain','crown'].map(id=>({id})),rand:(a,b)=>(a+b)/2,pick:a=>a[0]});
 const visual=html.slice(html.indexOf('/* ---------------- Three.js town'),html.indexOf('function initScene()'));
+require('./geometry-runtime.cjs')(ctx);
 vm.runInContext(visual,ctx);
 vm.runInContext('scene=new THREE.Scene();buildTown();',ctx);
-assert.equal(ctx.LOCATIONS.length,5);
-assert.deepEqual([...ctx.LOCATIONS.map(l=>l.id)],['home','gigs','bank','market','hangout']);
+assert.equal(ctx.LOCATIONS.length,8);
+assert.deepEqual([...ctx.LOCATIONS.map(l=>l.id)],['home','gigs','bank','market','hangout','stadium','square','fishing']);
 const hero=ctx.yeti;
 assert(hero.isGroup);
 for(const name of ['head','torso','legL','legR','armL','armR','flame','sparks','conceptScarf'])assert(ctx.yetiParts[name]?.isGroup,name);
@@ -37,4 +38,4 @@ vm.runInContext('enterRoom("hangout",1)',ctx);assert.equal(ctx.activeRoom.userDa
 vm.runInContext('enterRoom("home");enterRoom("gigs")',ctx);assert.equal(ctx.activeRoom,null);assert(town.visible);
 vm.runInContext('S.equipped=["scarf"];refreshOutfitVisuals()',ctx);
 assert(ctx.yetiParts.outfits.scarf.visible);assert(!ctx.yetiParts.conceptScarf.visible);
-console.log('design-models.test.cjs: actual Three geometry, five targets, three cabin models, room transitions and clothing assertion passed (no browser/render claim)');
+console.log('design-models.test.cjs: actual Three geometry, eight targets, three cabin models, room transitions and clothing assertion passed (no browser/render claim)');

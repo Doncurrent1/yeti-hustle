@@ -5,6 +5,7 @@ const html=fs.readFileSync('index.html','utf8'),noop=()=>{};
 const mkctx=()=>new Proxy({}, {get(_,key){if(key==='createRadialGradient')return ()=>({addColorStop:noop});return noop;},set(){return true;}});
 const doc={createElement(){return {getContext:mkctx}}};
 const ctx=vm.createContext({THREE,console,document:doc,window:{YetiRoomHomeCommercial:require('../js/yeti-room-home-commercial.js'),YetiRoomLifestyle:require('../js/yeti-room-lifestyle.js')},S:{equipped:[],homeTier:0},OUTFITS:['cap','scarf','shades','chain','crown'].map(id=>({id})),rand:(a,b)=>(a+b)/2,pick:a=>a[0],doorTransitionActive:false,toast(){throw Error('Route blocked')},walkTo(x,z){ctx.walkTarget={x,z}}});
+require('./geometry-runtime.cjs')(ctx);
 vm.runInContext(html.slice(html.indexOf('/* ---------------- Three.js town'),html.indexOf('function initScene()')),ctx);
 vm.runInContext(html.slice(html.indexOf('function refreshHomeVariant()'),html.indexOf('function panelHome(')),ctx);
 vm.runInContext('scene=new THREE.Scene();buildTown();',ctx);

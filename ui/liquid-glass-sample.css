@@ -1,0 +1,115 @@
+/* Approved Alpine glass, applied after existing UI styles.
+   Material inspiration, not Apple's native shader. No filters, new DOM,
+   animations, interaction changes, layout changes, assets or gameplay code. */
+:root {
+ --ice-glass:linear-gradient(155deg,rgba(24,65,76,.83) 0%,rgba(13,47,58,.86) 54%,rgba(10,41,51,.91) 100%);
+ --ice-rim:#c7fff5a8;
+ --ice-depth:inset 0 1px 0 #e6fff58c,inset 0 -1px 0 #071d2f80,0 6px 16px #062c3f45;
+ --ice-control:linear-gradient(160deg,#4a737d,#254a57 55%,#173d4a);
+ --ice-control-edge:#96cbd08c;
+ --ice-control-depth:inset 0 1px 0 #e8ffff45,0 2px 4px #072d3a30;
+ --ice-amber:linear-gradient(155deg,#fff1b3,#ffd36d 50%,#f4b64e);
+ --ice-amber-edge:#fff2bc;
+ --ice-content:#fff9ee;
+ --ice-sheet:#113b46;
+}
+/* A single floating material for groups of controls, not a glass pane per stat. */
+#hud,#navRow,#homeDock:not([hidden]),#homeDock.indoorCompact:not([hidden]),
+body.navigation-ready #placesBtn,.ynav-mini,.ynav-coach{
+ background:var(--ice-glass);border-color:var(--ice-rim);box-shadow:var(--ice-depth);
+ -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+#hud{border-radius:18px;}
+#hud .stat{background:transparent;box-shadow:none;backdrop-filter:none;}
+#hud .k,#hud .sub,.ynav-minihead,.ynav-kicker{color:#d7f5ef;}
+#hud .phase{color:#b7f8dd;}
+#hud #hudHeat{color:#ffd1c0;}
+#statWallet .v{color:#ffda7b;}
+#energyBar{background:#0a2532;box-shadow:inset 0 1px 2px #061a25;}
+#energyFill{background:linear-gradient(90deg,#69d9b8,#b4f6d9);}
+.low #energyBar #energyFill{background:linear-gradient(90deg,#f5a06b,#ffc58c);}
+#navRow{border-radius:22px;}
+.ynav-mini{border-radius:15px;}
+.ynav-coach{border-radius:17px;color:#fff;}
+.ynav-coach-text{color:#edfdf8;}
+.ynav-coach-title{color:#fff4da;}
+body.navigation-ready #placesBtn{border-radius:24px;}
+/* Quiet, solid-tinted control surfaces on the single glass chassis. */
+#hud button,#hud .ynav-guide,#navRow button,#homeDock button,
+#homeDock.indoorCompact summary,.ynav-coach-skip,.ynav-guide,
+.ynav-close,.ynav-destbutton,.ynav-secondary,.ynav-modechoice,
+.yavatar-option,.yavatar-tab,.yavatar-secondary,.yeti-radio-button,
+.card .closeX,.card .settingsClose,.card .phoneHead,.jump{
+ background:var(--ice-control);color:#f5fffc;border-color:var(--ice-control-edge);
+ box-shadow:var(--ice-control-depth);border-radius:14px;
+ -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+#hud button,#hud .ynav-guide{box-shadow:inset 0 1px 0 #ddfff04d,inset 0 0 0 1px #a7e6e845,0 2px 4px #082c3b38;border-radius:50%;}
+#navRow button{background:transparent;box-shadow:none;border-radius:18px;}
+#navRow svg,.ynav-destbutton svg{color:#c8f8e9;}
+#navRow button:hover,#hud button:hover,#homeDock button:hover{background:#3b6771;}
+#hud button:focus-visible,.ynav-guide:focus-visible,#navRow button:focus-visible{
+ outline:2px solid #fff1b3;outline-offset:2px;
+}
+.ynav-coach-skip,.ynav-coach .ynav-firstgig{border-radius:12px;}
+#homeDock.indoorCompact .indoorActivityList{background:var(--ice-sheet);border-color:#9dd7d2;box-shadow:0 8px 20px #0b253b60;}
+/* Amber remains the single action accent. Existing selected/urgent semantics. */
+#endDayBtn,#homeDock .primary,#homeDock .contextNear,
+#hud .ynav-guide.ynav-new,.ynav-guide.ynav-new,
+.ynav-coach .ynav-firstgig,.ynav-tools .ynav-firstgig,
+.ynav-primary,.ynav-modechoice[aria-pressed=true],
+.yavatar-primary,.yavatar-tab[aria-selected=true],
+.yeti-radio .yeti-radio-primary,#title .btnCol #playBtn,#title .btnCol #continueBtn,
+.card .bigBtn,#revealFirstGig,#destChevrons .destChevron,
+.ynav-destbutton.ynav-coach-destination{
+ background:var(--ice-amber);color:#153641;border-color:var(--ice-amber-edge);
+ box-shadow:inset 0 1px 0 #fffbe3,0 3px 7px #29190830;
+}
+.ynav-destbutton.ynav-coach-destination{background:var(--ice-amber)!important;}
+#endDayBtn,#destChevrons .destChevron{border-radius:24px;}
+.ynav-destbutton.selected,.ynav-destbutton.active-job,.yavatar-option[aria-pressed=true]{
+ border-color:#ffce59;box-shadow:inset 0 0 0 1px #ffce59,inset 0 1px 0 #eafff22b;
+}
+.ynav-destbutton.ynav-coach-destination svg{color:#153641;}
+/* Direct mechanical control; no backdrop sampling on rapid input. */
+.ynav-stickbase,.ynav-stick.held .ynav-stickbase{
+ background:var(--ice-glass);border-color:var(--ice-rim);
+ box-shadow:inset 0 1px 0 #d3fff9a0,inset 0 0 0 7px #b2e5e21a,0 4px 11px #092b4052;
+ backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.ynav-stick.held .ynav-stickbase{border-color:#ffce59;}
+.ynav-knob{background:radial-gradient(circle at 36% 26%,#fffef4 0%,#c6f5e5 28%,#81c7c3 60%,#3b7582 100%);box-shadow:inset 0 1px 0 #fff,0 4px 7px #072b3b90;}
+.ynav-sticktick{color:#e1fff6;}
+/* Standard content surfaces stay opaque; remove original full-screen blur.
+   No stacked glass on map content, financial forms, or settings rows. */
+.ynav-overlay,.scrim.open{backdrop-filter:none;-webkit-backdrop-filter:none;background:#082b3bc4;}
+body[data-room]:not([data-room=""]) #panelScrim.open{background:transparent;}
+.ynav-dialog{background:var(--ice-sheet);border-color:#9ad6d3;border-radius:24px;}
+.ynav-dialogheader{background:var(--ice-sheet);}
+.ynav-journal{background:#1c4b56;border-color:#86c5c25c;}
+.scrim .card,.scrim.center .card,body[data-room]:not([data-room=""]) #panelScrim .card{
+ background:var(--ice-content);
+}
+#modalCard .settingsHeader{background:var(--ice-content);}
+#modalCard.avatarCard,#modalCard.radioCard .yeti-radio{background:var(--ice-sheet);}
+#modalCard.radioCard{background:transparent;}
+.card .actionBtn,.card .badge,.card .summaryRows{background:#fffdf7;border-color:#bfd6d0;border-radius:15px;box-shadow:0 1px 2px #173d4020;}
+.card .actionBtn:disabled,.card .badge.locked{background:#eef0ec;box-shadow:none;}
+.card .ghostBtn,#title #avatarCreateBtn,#title #googleBtn{background:linear-gradient(#f1fff9,#d6efe6);color:#103441;box-shadow:inset 0 1px 0 #fff,0 2px 4px #173d4018;}
+.card .actionBtn:hover:enabled{background:#def4eb;}
+#labels .placeLabel,#toast{background:#fff9ee;box-shadow:inset 0 1px 0 #fff,0 3px 8px #10344035;}
+#labels .here{background:var(--ice-amber);}
+#title .btnCol button{border-radius:18px;}
+/* Existing accessibility preference (safe even where the media feature is unsupported). */
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ :root{--ice-glass:#123b46;--ice-rim:#c7fff5;--ice-depth:inset 0 1px 0 #c7fff5;--ice-control:#254f5b;--ice-control-depth:none;--ice-control-edge:#c4e6e0;}
+ .ynav-coach-text,#hud .k,#hud .sub,.ynav-minihead{color:#f6fffd;}
+}
+@media(forced-colors:active){
+ #hud,#navRow,#homeDock:not([hidden]),body.navigation-ready #placesBtn,.ynav-mini,.ynav-coach,.ynav-stickbase{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none;}
+}
+/* Match exact module selectors, including late loaded navigation styles. */
+#yetiMiniMap,.ynav-stick .ynav-stickbase,.ynav-stick.held .ynav-stickbase,.ynav-coach{
+ background:var(--ice-glass)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+#yetiNavigationOverlay,.scrim.open{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}

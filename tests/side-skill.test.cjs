@@ -1,0 +1,11 @@
+const A=require('node:assert/strict'),K=require('../dist/js/yeti-side-skill');
+let fallback=K.order(1,null),live=K.order(2,{token:'test',slot:1,visit:3});
+A.equal(fallback.customer,null);A.equal(live.customer.visit,3);
+A(K.MENU.includes(live.request));A(!K.ready(live));A(!K.prepare(live));
+A(!K.choose(live,K.MENU.find(x=>x!==live.request)));A(!K.prepare(live));A(!K.ready(live));
+A(K.choose(live,live.request));A(K.prepare(live));A(K.ready(live));A(!K.choose(live,'Herbal tea'));A(!K.prepare(live));
+A(K.choose(fallback,fallback.request));A(K.prepare(fallback));A(K.ready(fallback));
+console.log('Transient café live/fallback matching, wrong choice, preparation and duplicate input PASS');
+A.equal(K.timingAt(0),0);A.equal(K.timingAt(1.2),1);A(Math.abs(K.timingAt(1.8)-.5)<1e-9);
+A(K.timingHit(.5));A(!K.timingHit(.1));A(!K.timingHit(.8));
+console.log('Optional bite timing and uncharged retry PASS');

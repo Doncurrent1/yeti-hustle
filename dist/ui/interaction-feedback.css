@@ -1,0 +1,10 @@
+/* The existing HUD and live toast are authoritative. This is optional physical feedback. */
+#floaters{pointer-events:none}
+.yetiActionFeedback{position:fixed;z-index:35;pointer-events:none;transform:translate(-50%,-100%);max-width:164px;min-width:84px;display:grid;gap:3px;align-items:center;justify-items:center;padding:6px 11px;background:#112e39e8;border:1px solid #b7d9d975;border-radius:11px;box-shadow:0 3px 10px #0a192a4d;font:800 13px/1.2 system-ui,sans-serif;white-space:nowrap;text-align:center;animation:yetiActionLift 1.8s ease-out both}
+.yetiActionFeedback[hidden]{display:none!important}
+.yetiActionFeedback span{max-width:148px;overflow:hidden;text-overflow:ellipsis}
+.yetiActionFeedback .cash{color:#93f7b5}.yetiActionFeedback .energy{color:#ffd080}.yetiActionFeedback .note{color:#f3f8f7}
+.yetiActionFeedback[data-kind=receipt]{border-color:#b9d8a3a6}
+.yetiActionFeedback[data-reduced=true],body.reduced-motion .yetiActionFeedback{animation:none!important}
+@media(prefers-reduced-motion:reduce){.yetiActionFeedback{animation:none!important}}
+@keyframes yetiActionLift{0%{opacity:0;transform:translate(-50%,-92%)}9%,73%{opacity:1;transform:translate(-50%,-100%)}100%{opacity:0;transform:translate(-50%,-122%)}}

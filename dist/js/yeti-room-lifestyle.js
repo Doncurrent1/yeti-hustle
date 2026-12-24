@@ -84,6 +84,11 @@ function build(o){
     // Café right: pastry case, barista back shelving, warm menu, seating and tray.
     shelving(2.76,-3.48,1.58,'cafe');ob(2.76,-3.48,1.58,.52);
     label('CAFÉ',2.75,2.71,-3.51,1.50);
+    // Recognizable existing café/crew order workflow: wall menu and order counter.
+    label('ORDER HERE',2.42,.39,-2.05,1.33);
+    label('COCOA • SNACKS',2.75,2.40,-3.50,1.48);
+    label('FITTING',-1.43,2.33,-3.41,.94);
+
     b(2.35,.62,.66,beam,2.42,.31,-2.43);ob(2.42,-2.43,2.35,.66);b(2.49,.105,.76,trim,2.42,.665,-2.43);
     b(1.15,.055,.47,trim,1.95,.73,-2.44);b(1.21,.065,.51,beam,1.95,1.16,-2.44);[-.57,.57].forEach(dx=>{b(.055,.41,.45,trim,1.95+dx,.95,-2.44);});b(1.12,.045,.42,trim,1.95,.94,-2.44);
     for(var j=0;j<2;j++)for(var i=0;i<4;i++){part('soft',1.51+i*.27,.82+j*.20,-2.34,.20,.12,.20,i%2?0xeaaa45:0xf6d987);sphere(.08,.05,.08,cream,1.51+i*.27,.90+j*.20,-2.34);}
@@ -95,6 +100,10 @@ function build(o){
   }else{
     // Gym left: true treadmill belt/deck, weight rack, compact bench, exercise ball.
     rug(-3.35,-.30,3.04,6.60,blue);framedMountains(-3.24,2.46,-3.57,2.25,1.16);lamp(-2.0,2.62,-3.51);
+    // Wall-mounted reception and equipment wayfinding; no new reception mechanic.
+    label('GYM • CHECK IN',-3.10,2.98,-3.47,1.62);
+    label('CARDIO',-3.20,1.90,-3.52,1.07);
+    label('STRENGTH',-4.34,1.57,-3.45,.97);
     var tx=-3.2,tz=-1.54;ob(tx,tz,1.10,2.34);b(1.10,.18,2.35,metal,tx,.30,tz,{directSection:'gym'});b(.91,.105,2.08,dark,tx,.477,tz,{directSection:'gym'});for(var i=0;i<11;i++)b(.86,.012,.023,0x595c69,tx,.536,tz-.93+i*.185);
     [-.47,.47].forEach(dx=>{b(.14,1.20,.15,metal,tx+dx,.88,tz-.9);b(.16,.12,.83,metal,tx+dx,1.19,tz-.52);});
     b(1.02,.40,.16,metal,tx,1.39,tz-.91,{directSection:'gym'});b(.79,.25,.025,0x62c2ea,tx,1.41,tz-.81,null,0,true);for(var j=0;j<5;j++)b(.10,.045+j*.023,.03,cream,tx-.27+j*.13,1.37,tz-.788);
@@ -108,7 +117,7 @@ function build(o){
     b(.10,1.1,.10,metal,-4.57,.55,-.89);b(.10,1.1,.10,metal,-4.57,.55,.69);
     ob(-3.78,1.47,.86,1.14);part('soft',-3.78,.49,1.47,.72,.16,1.08,purple,0,0,0,false,{directSection:'gym'});part('soft',-3.78,.68,1.13,.68,.14,.63,purpleLight,0,-.42);b(.60,.10,.98,metal,-3.78,.08,1.47);[-.39,.39].forEach(z=>b(.12,.36,.12,metal,-3.78,.24,1.47+z));
     b(.8,.045,.9,purple,-3.85,.045,2.78);part('soft',-3.88,.12,2.59,.31,.13,.20,cream);cyl(.12,.30,.12,purpleLight,-3.61,.19,2.97);cyl(.09,.07,.09,cream,-3.61,.38,2.97);b(.50,.10,.35,trim,-4.46,.64,2.28);for(var k=0;k<3;k++)part('soft',-4.46,.76+k*.10,2.28,.38,.11,.24,k%2?purple:cream);
-    sphere(.64,.64,.64,purpleLight,-4.31,.32,-2.56);plant(-4.39,3.22,0,.77);cyl(.29,.3,.29,0x68a9d1,-4.46,1.02,2.28);b(.50,.80,.44,beam,-4.46,.4,2.28);ob(-4.46,2.28,.50,.44);label('GYM',-3.10,3.05,-3.52,1.05);
+    sphere(.64,.64,.64,purpleLight,-4.31,.32,-2.56);plant(-4.39,3.22,0,.77);cyl(.29,.3,.29,0x68a9d1,-4.46,1.02,2.28);b(.50,.80,.44,beam,-4.46,.4,2.28);ob(-4.46,2.28,.50,.44);
     // Central football lounge: two plush two-place couches represented as four cushions,
     // central lit table, pitch animation and banners, with existing active seat coords.
     rug(.17,.71,3.60,4.12,purple);

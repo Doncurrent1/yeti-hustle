@@ -10,6 +10,7 @@
   var PHASES = {
     morning: { hemi:[0xe5e9ff, 0xb7a3c3,1.72], sun:[0xffd1a5,1.40], rim:[0xffc2a0,.34], fog:0xc4cee8, density:.005, lamp:.78 },
     afternoon:{ hemi:[0xdaedff,0xa4accb,1.95], sun:[0xfff3dc,1.52], rim:[0xc9e4ff,.30], fog:0xc1d9ee, density:.004, lamp:.58 },
+    evening:{ hemi:[0xe7b4ba,0xa393bc,1.39], sun:[0xffb475,.98], rim:[0xf3c3b0,.39], fog:0xbda7bf, density:.0055, lamp:.88 },
     night:{ hemi:[0x8aa7e4,0x8292ba,1.04], sun:[0x92b5ff,.54], rim:[0xadc7ff,.43], fog:0x718bb9, density:.006, lamp:1.0 }
   };
   var WEATHER = {
@@ -23,8 +24,10 @@
   function phaseKey(p){return Object.prototype.hasOwnProperty.call(PHASES,p)?p:"morning";}
   function weatherKey(w){return Object.prototype.hasOwnProperty.call(WEATHER,w)?w:"Snow";}
   function copy(a){return a.slice();}
-  function profile(weather,phase,indoors){
-    var p=indoors?INDOOR:PHASES[phaseKey(phase)], w=WEATHER[weatherKey(weather)];
+  function mixColor(a,b,t){var c=0;for(var n of [16,8,0])c|=Math.round(((a>>n)&255)*(1-t)+((b>>n)&255)*t)<<n;return c;}
+  function mixProfile(a,b,t){function mix(x,y){return x+(y-x)*t;}return {hemi:[mixColor(a.hemi[0],b.hemi[0],t),mixColor(a.hemi[1],b.hemi[1],t),mix(a.hemi[2],b.hemi[2])],sun:[mixColor(a.sun[0],b.sun[0],t),mix(a.sun[1],b.sun[1])],rim:[mixColor(a.rim[0],b.rim[0],t),mix(a.rim[1],b.rim[1])],fog:mixColor(a.fog,b.fog,t),density:mix(a.density,b.density),lamp:mix(a.lamp,b.lamp)};}
+  function profile(weather,phase,indoors,blend,nextPhase){
+    var p=indoors?INDOOR:PHASES[phaseKey(phase)], w=WEATHER[weatherKey(weather)];if(!indoors&&finite(blend)&&blend>0&&nextPhase&&PHASES[nextPhase])p=mixProfile(p,PHASES[nextPhase],clamp(blend,0,1));
     var out={hemi:copy(p.hemi),sun:copy(p.sun),rim:copy(p.rim),fog:p.fog,density:p.density,lamp:p.lamp,tint:p.fog,mix:0};
     if(!indoors){out.hemi[2]*=w.hemi;out.sun[1]*=w.sun;out.tint=w.tint;out.mix=w.mix;out.density+=w.fog;}
     return out;
@@ -34,7 +37,7 @@
   // between these targets gives a gradual coating while the season advances.
   function snowAccumulationTarget(weather,phase,day){
     if(weatherKey(weather)!=='Snow')return 0;
-    var base={morning:.16,afternoon:.29,night:.44}[phaseKey(phase)];
+    var base={morning:.16,afternoon:.29,evening:.37,night:.44}[phaseKey(phase)];
     var variation=((seedFor(day,'Snow')>>>8)%7-3)*.008;
     return clamp(base+variation,.12,.48);
   }
@@ -57,7 +60,7 @@
     function pointBatch(count,color,size,opacity){var b=geo(count);b.mat=new T.PointsMaterial({color:color,size:size,sizeAttenuation:false,transparent:true,opacity:opacity,map:dotTexture,depthWrite:false,alphaTest:.012});b.object=new T.Points(b.geometry,b.mat);b.object.frustumCulled=false;b.object.visible=false;group.add(b.object);return b;}
     function lineBatch(count,color,opacity){var b=geo(count);b.mat=new T.LineBasicMaterial({color:color,transparent:true,opacity:opacity,depthWrite:false});b.object=new T.LineSegments(b.geometry,b.mat);b.object.frustumCulled=false;b.object.visible=false;group.add(b.object);return b;}
     var flakes=pointBatch(capacity,0xf3f9ff,2.7,.8), rain=lineBatch(capacity*2,0xbcdaf5,.48), rings=lineBatch(rippleCount*12*2,0xb0d5ee,.42),
-      breath=pointBatch(actorCap*3,0xe9f7ff,mobile?4.8:6,.36), smoke=pointBatch(8,0xdde6f1,mobile?6:8,.32);
+      breath=pointBatch(actorCap*3,0xe9f7ff,mobile?4.8:6,.36), smoke=pointBatch(8,0xdde6f1,mobile?6:8,.32), snowStep=pointBatch(9,0xf2fbff,mobile?3.2:4.0,.48), dustStep=pointBatch(9,0xc8b9a3,mobile?2.6:3.2,.29);
     var pawGeo=new T.CircleGeometry(1,8), pawMat=new T.MeshBasicMaterial({color:0x7798b4,transparent:true,opacity:.40,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
     var footprints=new T.InstancedMesh(pawGeo,pawMat,printLimit*4);footprints.count=0;footprints.frustumCulled=false;footprints.visible=false;group.add(footprints);
     // Ground-conforming irregular powder patches, one static mesh. Anchors away
@@ -75,10 +78,10 @@
     var powder=new T.Mesh(patchGeometry,patchMaterial);powder.name='weather-snow-accumulation';powder.visible=false;group.add(powder);
     var powderAmount=0;
     var dummy=new T.Object3D(), targetColor=new T.Color(), tintColor=new T.Color(), worldVec=new T.Vector3(), tmpVec=new T.Vector3();
-    var particles=[], rippleAnchors=[], marks=[], lastPlayer=null, whichFoot=0, npcPrintTracks=new Map(), runKey='', now=0, current=null, first=true, disposed=false, counts={};
+    var particles=[], rippleAnchors=[], marks=[], stepMarks=[], lastPlayer=null, whichFoot=0, npcPrintTracks=new Map(), runKey='', now=0, current=null, first=true, disposed=false, counts={};
     function setDraw(batch,count){batch.geometry.setDrawRange(0,count);batch.object.visible=count>0;if(count)batch.geometry.attributes.position.needsUpdate=true;}
     function write(arr,index,x,y,z){var k=index*3;arr[k]=x;arr[k+1]=y;arr[k+2]=z;}
-    function clearDynamic(){[flakes,rain,rings,breath,smoke].forEach(function(b){setDraw(b,0);});}
+    function clearDynamic(){[flakes,rain,rings,breath,smoke,snowStep,dustStep].forEach(function(b){setDraw(b,0);});}
     function seed(day,w,px,pz){
       var random=rng(seedFor(day,w)), radius=mobile?11:16;particles=[];rippleAnchors=[];
       for(var i=0;i<capacity;i++){var x=px+(random()*2-1)*radius,z=pz+(random()*2-1)*radius,h=height(x,z);particles.push({x:x,z:z,y:h+.25+random()*8,base:h,speed:.65+random()*.7,drift:random()*2-1,shift:random()*10});}
@@ -86,7 +89,7 @@
       // never visual collision meshes. Callers may provide exact path anchors.
       var anchors=options.rainAnchors||[[3,4],[2,6],[6,4],[8,5],[-2,2],[-5,0],[3,-1],[4,-6]];
       for(var k=0;k<rippleCount;k++){var a=anchors[k%anchors.length]||[px,pz];rippleAnchors.push({x:a[0]+(random()-.5)*.35,z:a[1]+(random()-.5)*.35,shift:random(),period:1+random()*.7});}
-      marks=[];footprints.count=0;lastPlayer=null;whichFoot=0;npcPrintTracks.clear();now=0;
+      marks=[];stepMarks=[];footprints.count=0;lastPlayer=null;whichFoot=0;npcPrintTracks.clear();now=0;
     }
     function lightColor(l,color,p,alpha){if(!l||!l.color)return;targetColor.setHex(color);if(p.mix)targetColor.lerp(tintColor,p.mix);l.color.lerp(targetColor,alpha);}
     function applyLight(p,alpha,inside){
@@ -166,25 +169,42 @@
         for(var i=0;i<8;i++){var a=(now*.35+i/8)%1;write(smoke.array,n++,chimney.x+a*.62+Math.sin(a*5+i)*.05,chimney.y+.08+a*1.45,chimney.z+a*.19);}}
       setDraw(smoke,n);
     }
+    // Reuse existing soft weather dot texture and the exact movement footfall,
+    // never spawn on a timer or on wood, water, ice, slush, interiors or reduced motion.
+    function footfall(state){
+      if(disposed||!state||state.indoors||state.reducedMotion||!finite(state.x)||!finite(state.z)||!['snow','stone'].includes(state.surface)||state.weather==='Rain'||state.surface==='snow'&&state.weather!=='Snow')return false;
+      var dx=finite(state.dx)?state.dx:0,dz=finite(state.dz)?state.dz:0,n=Math.hypot(dx,dz);if(n<.0001)return false;
+      var x=state.x-dx/n*.12,z=state.z-dz/n*.12;
+      stepMarks.push({x:x,z:z,at:now,kind:state.surface,dx:dx/n,dz:dz/n});if(stepMarks.length>3)stepMarks.shift();return true;
+    }
+    function updateStepPuffs(){
+      stepMarks=stepMarks.filter(function(m){return now-m.at<.26;});
+      var snow=0,dust=0;stepMarks.forEach(function(m){var age=Math.max(0,now-m.at),b=m.kind==='snow'?snowStep:dustStep;
+       for(var i=0;i<3;i++){var side=(i-1)*(.035+age*.14),back=.04+age*.12,x=m.x-m.dx*back+m.dz*side,z=m.z-m.dz*back-m.dx*side,y=height(x,z)+.035+Math.sin(Math.min(1,age/.26)*Math.PI)*.12;
+        write(b.array,m.kind==='snow'?snow++:dust++,x,y,z);}
+      });
+      snowStep.mat.opacity=snow?Math.max(.08,.48*(1-(now-stepMarks[0].at)/.3)):.48;dustStep.mat.opacity=dust?Math.max(.05,.29*(1-(now-stepMarks[0].at)/.3)):.29;
+      setDraw(snowStep,snow);setDraw(dustStep,dust);
+    }
     function update(dt,state){
       if(disposed)return;state=state||{};dt=clamp(finite(dt)?dt:0,0,.10);var w=weatherKey(state.weather),phase=phaseKey(state.phase),inside=!!state.indoors, reduced=!!state.reducedMotion;
       var px=state.player&&state.player.position&&finite(state.player.position.x)?state.player.position.x:0,pz=state.player&&state.player.position&&finite(state.player.position.z)?state.player.position.z:0;
       var key=String(state.day||1)+'|'+w;if(key!==runKey){runKey=key;seed(state.day,w,px,pz);}
-      var p=profile(w,phase,inside), transition=first||reduced?1:1-Math.exp(-dt*4.5);first=false;applyLight(p,transition,inside);
+      var p=profile(w,phase,inside,state.phaseBlend,state.nextPhase), transition=first||reduced?1:1-Math.exp(-dt*4.5);first=false;applyLight(p,transition,inside);
       var visible=state.playing!==false&&!inside;group.visible=visible;
-      if(!visible){clearDynamic();lastPlayer=null;npcPrintTracks.clear();footprints.visible=false;}
-      else {if(!reduced){now+=dt;rainOrSnow(dt,w,px,pz);updateRipples(w,px,pz);updateBreath(state,w,px,pz);updateSmoke(state);}else clearDynamic();updatePrints(state,w,px,pz);}
+      if(!visible){clearDynamic();stepMarks=[];lastPlayer=null;npcPrintTracks.clear();footprints.visible=false;}
+      else {if(!reduced){now+=dt;rainOrSnow(dt,w,px,pz);updateRipples(w,px,pz);updateBreath(state,w,px,pz);updateSmoke(state);updateStepPuffs();}else {clearDynamic();stepMarks=[];}updatePrints(state,w,px,pz);}
       var snowTarget=snowAccumulationTarget(w,phase,state.day||1);
       if(reduced)powderAmount=snowTarget;
       else powderAmount+=(snowTarget-powderAmount)*(1-Math.exp(-dt*1.7));
       if(snowTarget===0&&powderAmount<.006)powderAmount=0;
       patchMaterial.opacity=powderAmount;powder.visible=visible&&powderAmount>.005;
       current={weather:w,phase:phase,indoors:inside,day:state.day||1,reducedMotion:reduced,visible:visible,snowAccumulation:powderAmount,snowAccumulationTarget:snowTarget,npcFootprintTrackCount:npcPrintTracks.size};
-      counts={snow:flakes.geometry.drawRange.count,rain:rain.geometry.drawRange.count/2,ripples:rings.geometry.drawRange.count/24,breath:breath.geometry.drawRange.count,smoke:smoke.geometry.drawRange.count,footprints:footprints.visible?footprints.count/4:0,powderPatches:powder.visible?patchVertices.length/90:0};
+      counts={snow:flakes.geometry.drawRange.count,rain:rain.geometry.drawRange.count/2,ripples:rings.geometry.drawRange.count/24,breath:breath.geometry.drawRange.count,smoke:smoke.geometry.drawRange.count,footprints:footprints.visible?footprints.count/4:0,powderPatches:powder.visible?patchVertices.length/90:0,snowStep:snowStep.geometry.drawRange.count,dustStep:dustStep.geometry.drawRange.count};
     }
-    function dispose(){if(disposed)return;disposed=true;scene.remove(group);if(scene.fog===fog)scene.fog=oldFog;[flakes,rain,rings,breath,smoke].forEach(function(b){b.geometry.dispose();b.mat.dispose();});pawGeo.dispose();pawMat.dispose();patchGeometry.dispose();patchMaterial.dispose();dotTexture.dispose();
+    function dispose(){if(disposed)return;disposed=true;scene.remove(group);if(scene.fog===fog)scene.fog=oldFog;[flakes,rain,rings,breath,smoke,snowStep,dustStep].forEach(function(b){b.geometry.dispose();b.mat.dispose();});pawGeo.dispose();pawMat.dispose();patchGeometry.dispose();patchMaterial.dispose();dotTexture.dispose();
       Object.keys(original).forEach(function(k){var l=lights[k],o=original[k];l.color.copy(o.color);if(l.groundColor&&o.ground)l.groundColor.copy(o.ground);l.intensity=o.intensity;});lampOriginal.forEach(function(rec){rec.mat.opacity=rec.opacity;});}
-    return {update:update,dispose:dispose,debugState:function(){return Object.assign({},current,{counts:Object.assign({},counts),capacity:capacity,actorCap:actorCap,sunIntensity:lights.sun&&lights.sun.intensity,fogDensity:scene.fog===fog?fog.density:0});}};
+    return {update:update,footfall:footfall,dispose:dispose,debugState:function(){return Object.assign({},current,{counts:Object.assign({},counts),capacity:capacity,actorCap:actorCap,sunIntensity:lights.sun&&lights.sun.intensity,fogDensity:scene.fog===fog?fog.density:0});}};
   }
   return {create:create,visualProfile:profile,seedFor:seedFor,snowAccumulationTarget:snowAccumulationTarget};
 });

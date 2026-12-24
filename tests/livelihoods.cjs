@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),L=require('../dist/js/yeti-livelihoods.js'),Store=require('../dist/js/yeti-save-store.js');
+const init=()=>({day:1,runId:'qa',version:2,wallet:7.50,savings:0,energy:100,stats:{earned:0,gigs:0},settlements:{},receipts:[],gigs:[],usedEvents:[],badges:[],moodlets:[]});
+let s=init(),r=L.transact(s,'fish');
+assert(r.ok);assert.equal(s.energy,100);assert.equal(r.state.energy,90);assert.equal(r.state.wallet,7.50);s=r.state;assert(!L.transact(s,'fish').ok);
+r=L.transact(s,'sell-fish');assert(r.ok);s=r.state;assert.equal(s.wallet,7.85);assert(!L.transact(s,'sell-fish').ok);assert.equal(s.stats.gigs,0);assert.equal(s.receipts.length,0);
+r=L.transact(s,'craft');assert(r.ok);s=r.state;assert.equal(s.energy,75);r=L.transact(s,'sell-craft');assert(r.ok);s=r.state;assert.equal(s.wallet,8.35);assert(!L.transact(s,'sell-craft').ok);
+r=L.transact(s,'cafe');assert(r.ok);s=r.state;assert.equal(s.wallet,8.80);assert.equal(s.energy,60);assert(!L.transact(s,'cafe').ok);
+r=L.transact(s,'meal');assert(r.ok);s=r.state;assert.equal(s.wallet,8.65);assert.equal(s.energy,72);assert(!L.transact(s,'rest').ok);assert(!L.transact(s,'meal').ok);
+assert.equal(s.stats.earned,1.30);assert.equal(s.livelihoods.receipts.length,3);
+const map=new Map(),storage={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+const store=Store.create(storage,'qa');assert(store.save(s).ok);s=store.load().state;assert(!L.transact(s,'cafe').ok);assert(!L.transact(s,'rest').ok);
+s.day=2;assert(L.transact(s,'fish').ok);s.energy=0;assert(!L.transact(s,'cafe').ok);r=L.transact(s,'rest');assert(r.ok);assert.equal(r.state.energy,8);assert.equal(r.state.wallet,s.wallet);
+for(const flag of [{over:true},{pendingNextDay:true},{finalPending:true},{sleepingDay:2},{settlements:{2:{}}}])assert(!L.transact({...s,...flag},'rest').ok);
+assert(!L.transact({...s,livelihoods:{version:99}},'rest').ok);
+let less=init();less.energy=0;less.wallet=.10;assert(!L.transact(less,'meal').ok);assert(L.transact(less,'rest').ok);
+let carry=L.transact(init(),'fish').state;carry.day=2;assert(!L.transact(carry,'fish').ok);assert(L.transact(carry,'sell-fish').ok);assert(L.transact(L.transact(carry,'sell-fish').state,'fish').ok);
+let failStorage={...storage,setItem(){throw Error('storage fault')}};const failure=Store.create(failStorage,'err'),before=init(),cand=L.transact(before,'cafe');assert(!failure.save(cand.state).ok);assert.equal(before.wallet,7.5);assert.equal(before.energy,100);
+console.log('PASS: pure transitions, receipts, cap, reload, carry, insolvency guard, zero energy, storage failure');
