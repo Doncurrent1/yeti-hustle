@@ -294,13 +294,15 @@
 </div>
 
 <div id="labels"></div><div id="destChevrons" aria-hidden="false"></div><div id="doorFade" aria-hidden="true"></div><div id="homeDock" hidden aria-label="Home interactions"></div>
+<div id="saveStatus" hidden role="status" aria-live="polite"><strong id="saveStatusText"></strong><div><button id="saveRetryBtn" type="button">Retry save</button><button id="saveExportBtn" type="button">Export recovery</button></div></div>
 <div id="toast" role="status"></div>
 <div id="floaters"></div>
 <section id="seasonReveal" class="seasonReveal" hidden aria-label="Your starting season" aria-live="polite">
-  <div class="revealIcon" aria-hidden="true"><svg viewBox="0 0 64 64" width="58" height="58"><path d="M12 20 44 12 54 23 54 47 18 54 10 43Z" fill="#163c43" stroke="#a3e9d8" stroke-width="2.5"/><path d="M13 22 43 16 50 24 17 32Z" fill="#4f8e92"/><path d="M42 31h16v12H42a6 6 0 0 1 0-12Z" fill="#ffbf5a"/><circle cx="44" cy="37" r="2.4" fill="#714b23"/><path d="m31 4 2.8 6.2 6.8 1-5 4.6 1.2 6.8-5.8-3.4-6 3.4 1.1-6.8-4.9-4.6 6.7-1z" fill="#ffd879"/></svg></div>
-  <p class="revealEyebrow">YOUR SEASON STARTS HERE</p><h2 id="revealTitle"></h2>
+  <div class="revealIcon" aria-hidden="true"><img src="assets/design/concept-c-approved-entry.webp" alt="" width="58" height="58"></div>
+  <p class="revealEyebrow">LOFI WELCOMES YOU TO ALPINE VALLEY</p><h2 id="revealTitle"></h2>
   <p id="revealTag"></p><div class="revealStats"><span><small>STARTING CASH</small><b id="revealCash"></b></span><span><small>ENERGY</small><b>100%</b></span><span><small>GOAL</small><b>30 days</b></span></div>
-  <p class="revealMission">Earn, save and manage your Cash to survive 30 days in Alpine Valley.</p>
+  <p class="revealMission">Welcome, hustler! Walk to the Gig Board, accept a free job, then use your Home computer to earn. Survive 30 days.</p>
+  <button id="revealFirstGig" type="button">Guide me to my first gig</button>
   <button id="revealDismiss" type="button">Let's hustle</button>
 </section>
 
@@ -340,6 +342,10 @@
 <script src="js/yeti-gym-poses.js"></script>
 <script src="js/yeti-outdoor-routes.js"></script>
 <script src="js/yeti-navigation-ui.js"></script>
+<script src="js/yeti-context-dialogue.js"></script>
+<script src="js/yeti-world-interactions.js"></script>
+<script src="js/yeti-context-runtime.js"></script>
+<script src="js/yeti-save-store.js"></script>
 <link rel="stylesheet" href="ui/navigation.css">
 <script>
 "use strict";
@@ -435,24 +441,31 @@ function freshState() {
   };
 }
 var S = freshState();
-var saveFailedOnce = false;
-function save() {
-  if (!playing && !S.over) return true;
+var saveStore=window.YetiSaveStore?.create(()=>localStorage,SAVE_KEY),lastSaveStatus=null;
+function presentSaveStatus(result){
+  lastSaveStatus=result;
+  var el=$("saveStatus"),label=$("saveStatusText");if(!el||!label)return;
+  if(result?.committed){el.hidden=true;return;}
+  var text=result?.recoverable?"Progress is in a verified recovery copy. Retry when storage is available.":"Progress may only be in memory. Retry or export before closing.";
+  if(label.textContent!==text)label.textContent=text;
+  var hud=$("hud"),rect=hud&&!hud.hidden?hud.getBoundingClientRect():null;
+  el.style.setProperty("--save-top",Math.ceil((rect?.bottom||8)+8)+"px");
+  el.hidden=false;
+}
+function save(force) {
+  if (!force&&!playing&&!S.over) return true;
   try {
-    var raw = JSON.stringify(S);
-    localStorage.setItem(SAVE_KEY + ".tmp", raw);
-    JSON.parse(localStorage.getItem(SAVE_KEY + ".tmp"));
-    localStorage.setItem(SAVE_KEY, raw);
-    localStorage.removeItem(SAVE_KEY + ".tmp");
-    return true;
-  } catch (e) {
-    if (!saveFailedOnce) { saveFailedOnce = true; try { toast("Progress not saved. Free browser storage, then keep playing to retry.", 4200); } catch (_) {} }
-    return false;
-  }
+    var result=saveStore?.save(S)||{ok:false,committed:false,recoverable:false,reason:"save-module-missing"};
+    presentSaveStatus(result);
+    return result.ok;
+  } catch (e) {presentSaveStatus({ok:false,committed:false,recoverable:false,reason:"save-failed"});return false;}
 }
 function loadSave() {
   try {
-    var raw = localStorage.getItem(SAVE_KEY), migrated = false;
+    var recovered=saveStore?.load();
+    var raw=recovered?.state?JSON.stringify(recovered.state):null,migrated=false;
+    if(!saveStore){raw=localStorage.getItem(SAVE_KEY);}
+    if(recovered?.state&&!recovered.committed)presentSaveStatus(recovered);
     if (!raw) {
       raw = localStorage.getItem(V1_SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY);
       if (raw) {
@@ -467,10 +480,11 @@ function loadSave() {
     var base = freshState();
     for (var k in base) if (s[k] === undefined) s[k] = base[k];
     s.energy = Math.max(0, Math.min(100, Math.round(s.energy)));
-    if (migrated) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
+    if (migrated) {var result=saveStore?.save(s);if(result)presentSaveStatus(result);}
     return s;
   } catch (e) { return null; }
 }
+function exportGuestRecovery(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));a.download="yeti-guest-save.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
 function netWorth(){return stateNetWorth(S,OUTFITS,HOME_TIERS);}
 function score() {
   return Math.max(0, Math.round(netWorth() * 20 + S.rep * 5 + new Set(S.badges).size * 50 + new Set(S.outfits).size * 30 + S.homeTier * 40));
@@ -504,7 +518,7 @@ function syncAudioWorld() {
 }
 
 /* ---------------- Three.js town ---------------- */
-var scene, camera, renderer, clock;
+var scene, camera, renderer, clock, playerRing=null, graphicsMode="high", graphicsAutoLite=false, qualityClock=0, qualityFrames=0, qualityElapsed=0;
 var yeti, yetiParts = {}, flame, flameSparkles, coins = [], clouds = [], npcs = [], lampGlows = [];
 var walkTarget = null, onArrive = null, walkTimer = 0, facing = Math.PI / 4, walkPhase = 0, stepTimer = 0;
 var movementMode="hybrid",manualVector={x:0,z:0,source:null},manualVelocity={x:0,z:0},routeSpeed=0,navigationUI=null,pressedMovementKeys=new Set(),routeLine=null,routeLineSignature="";
@@ -860,7 +874,7 @@ function buildTown() {
   window.__occluders.forEach(function(g){g.userData.occluder=true;});
 }
 var activeRoom=null, roomHeroPosition=null, roomSection=null;
-var livingNPCs=null,livingWeather=null,gymActivity=null,greetTime=0,playerSeat=null,seatRequest=null,sleepActivity=null,fittingMode=null;
+var livingNPCs=null,livingWeather=null,gymActivity=null,greetTime=0,playerSeat=null,seatRequest=null,sleepActivity=null,fittingMode=null,worldContext=null;
 function roomFree(x,z){var sx=activeRoom?.userData.sx||1,sz=activeRoom?.userData.sz||1,px=.20/sx,pz=.20/sz;return x>=-4.25&&x<=4.25&&z>=-3.15&&z<=3.35&&!(activeRoom?.userData.obstacles||[]).some(r=>Math.abs(x-r[0])<r[2]/2+px&&Math.abs(z-r[1])<r[3]/2+pz);}
 function roomLocal(x,z){var o=activeRoom.position;return {x:(x-o.x)/(activeRoom.userData.sx||1),z:(z-o.z)/(activeRoom.userData.sz||1)};}
 function roomFloorHeight(x,z){return activeRoom?.userData.floorHeight?.(x,z)||0;}
@@ -1028,13 +1042,14 @@ function enterRoom(id,floor){
   if(window.YetiAudio){YetiAudio.setIndoors(true);YetiAudio.sfx("indoorFilter");}
 }
 function leaveRoom(){
+  if(typeof worldContext!=="undefined")worldContext?.cancel();
   if(typeof clearFitting==='function')clearFitting();
   if(typeof cancelGymActivity==="function")cancelGymActivity(false);
   if(typeof standPlayer==="function")standPlayer();
   if(typeof cancelBedSleep==="function")cancelBedSleep(false);
   if (window.__noWebGL) { activeRoom = null; return; }
   if(!activeRoom)return;
-  if(typeof document.getElementById==='function')hideHomeDock();walkTarget=null;onArrive=null;routeQueue=[];
+  if(typeof document.getElementById==='function')hideHomeDock();walkTarget=null;onArrive=null;routeQueue=[];if(typeof clearManual==='function')clearManual();if(typeof routeSpeed!=='undefined')routeSpeed=0;
   scene.remove(activeRoom);
   activeRoom.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose();}});
   activeRoom=null;roomSection=null;window.__alpineTown.visible=true;
@@ -1047,21 +1062,24 @@ function initScene() {
   camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 120);
   camTarget = new THREE.Vector3(0, 0.8, 0);
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  var prefs={};try{prefs=JSON.parse(localStorage.getItem("yeti-display")||"{}")}catch(e){}; renderer.shadowMap.enabled=prefs.shadows!==false; if(typeof prefs.motion==="boolean")reducedMotion=prefs.motion;if(["hybrid","tap","joystick"].includes(prefs.movementMode))movementMode=prefs.movementMode;if([.72,1,1.26].includes(prefs.camera))window.__cameraZoom=prefs.camera;
+  var prefs={};try{prefs=JSON.parse(localStorage.getItem("yeti-display")||"{}")}catch(e){}; graphicsMode=["high","lite","auto"].includes(prefs.graphics)?prefs.graphics:prefs.shadows===false?"lite":"high"; applyGraphicsQuality(); if(typeof prefs.motion==="boolean")reducedMotion=prefs.motion;if(["hybrid","tap","joystick"].includes(prefs.movementMode))movementMode=prefs.movementMode;if([.72,1,1.26].includes(prefs.camera))window.__cameraZoom=prefs.camera;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding;
   $("scene").appendChild(renderer.domElement);
   var hemi = new THREE.HemisphereLight(0xebf4ff, 0x9b8ab8, 1.85); scene.add(hemi);
   var sun = new THREE.DirectionalLight(0xfff2d8, 1.25);
   sun.position.set(12, 20, 7); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(innerWidth<700?1024:2048, innerWidth<700?1024:2048);
   sun.shadow.camera.left = -16; sun.shadow.camera.right = 16;
   sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16;
   sun.shadow.camera.far = 55; sun.shadow.bias = -0.0006;
   scene.add(sun);
   var rim = new THREE.DirectionalLight(0xffbca0, 0.45); rim.position.set(-10, 8, -12); scene.add(rim);
   buildTown();
+  // Player-only, high-contrast ground locator: does not alter the approved 1Y model or NPCs.
+  playerRing=new THREE.Group();
+  for(var ring of [[.46,.62,0x173841],[.49,.59,0xffd166]]){var mesh=new THREE.Mesh(new THREE.RingGeometry(ring[0],ring[1],32),new THREE.MeshBasicMaterial({color:ring[2],transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false}));mesh.rotation.x=-Math.PI/2;mesh.position.y=ring[2]===0xffd166?.003:0;playerRing.add(mesh);}
+  playerRing.userData.playerLocator=true;playerRing.visible=false;scene.add(playerRing);
   if(window.YetiOutdoorRoutes){
     var solidKinds=new Set(["pine","birch","boulder","planter","mailbox","bins","mapKiosk","hangingSign","curvedBench","cafe","bollards","bikeRack","lantern","campfire","delivery","woodcutting","chest","signpost"]);
     var solids=(window.__worldProps?.debugState().placements||[]).filter(p=>p.r>=.4&&solidKinds.has(p.kind)).map(p=>({x:p.x,z:p.z,r:p.r,kind:p.kind}));
@@ -1079,8 +1097,22 @@ function initScene() {
   renderer.domElement.addEventListener("pointerdown", onGroundTap);
   animate();
 }
+function applyGraphicsQuality(){
+  if(!renderer||window.__noWebGL)return;
+  var lite=graphicsMode==="lite"||(graphicsMode==="auto"&&graphicsAutoLite);
+  var mobile=innerWidth<700,cap=lite?(mobile?1:1.25):(mobile?1.5:2);
+  renderer.shadowMap.enabled=!lite;var ratio=Math.min(window.devicePixelRatio||1,cap);if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
+}
+function monitorGraphics(dt){
+  if(graphicsMode!=="auto"||!playing||document.hidden||doorTransitionActive||dt>.5){qualityClock=0;qualityFrames=0;qualityElapsed=0;return;}
+  qualityClock+=dt;qualityElapsed+=dt;qualityFrames++;if(qualityClock<3)return;
+  var fps=qualityFrames/Math.max(.001,qualityElapsed);qualityClock=qualityFrames=qualityElapsed=0;
+  // Once a slow device downshifts, keep Lite for this session to avoid quality oscillation.
+  if(fps<26&&!graphicsAutoLite){graphicsAutoLite=true;applyGraphicsQuality();resize();}
+}
 function resize() {
   if (window.__noWebGL) return;
+  applyGraphicsQuality();
   var w = window.innerWidth, h = window.innerHeight, aspect = w / h;
   renderer.setSize(w, h);
   var viewH = (window.YetiCamera?YetiCamera.viewHeight(aspect, window.__cameraZoom||1):((aspect >= 1.35 ? 23 : 25)*(window.__cameraZoom||1)));
@@ -1089,7 +1121,7 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 var camRig = window.YetiCamera ? YetiCamera.createState() : null;
-var occlusionClock = 0, occlusionRay=null, treeFades={};
+var occlusionClock = 0, occlusionRay=null, treeFades={}, overlayClock=.1;
 var chevronEls = {};
 function hudSafeRect() {
   var hud = $("hud"), bar = $("bottomBar");
@@ -1117,11 +1149,11 @@ function updateCameraRig(dt) {
     dt: dt, yetiX: yeti.position.x,
     yetiZ: yeti.position.z,
     camX: camTarget.x, camZ: camTarget.z, reducedMotion: reducedMotion,
-    indoors: !!activeRoom, viewH: viewH, aspect: aspect, approach: approach
+    indoors: !!activeRoom, viewH: viewH, aspect: aspect, approach: null
   });
   camTarget.x = follow.x; camTarget.z = follow.z;
   if(activeRoom){var roomTravel=!!walkTarget||Math.hypot(manualVelocity.x,manualVelocity.z)>.1,prefRoom=window.__cameraZoom||1,portraitRoom=aspect<1;
-    var followWeight=prefRoom>1.1?0:portraitRoom?(roomTravel?.87:.72):(roomTravel?.40:.20);
+    var followWeight=prefRoom>1.1?0:portraitRoom?.80:.32;
     camTarget.x=YetiCamera.damp(prevCamX,activeRoom.position.x+(yeti.position.x-activeRoom.position.x)*followWeight,dt,6);
     camTarget.z=YetiCamera.damp(prevCamZ,activeRoom.position.z+(yeti.position.z-activeRoom.position.z)*followWeight,dt,6);
   }
@@ -1169,7 +1201,7 @@ function updateCameraRig(dt) {
   var pref=window.__cameraZoom||1,portrait=aspect<1;
   var travel=!!walkTarget||Math.hypot(manualVelocity.x,manualVelocity.z)>.1,roomId=activeRoom?.userData.id||null;
   var interacting=!!activeRoom&&($('panelScrim').classList.contains('open')||$('modalScrim').classList.contains('open'));
-  var targetPx=YetiCamera.contextualZoomTarget({portrait:portrait,mode:pref,room:roomId,moving:travel,interacting:interacting,approach:approach&&approach.active?approach:null,reducedMotion:reducedMotion});
+  var targetPx=YetiCamera.contextualZoomTarget({portrait:portrait,mode:pref,room:roomId,moving:travel,interacting:interacting,approach:null,reducedMotion:reducedMotion,stableTravel:true});
   if(sceneFocus&&focusBlend>.001)targetPx+=(sceneFocus.px-targetPx)*focusBlend;
   if(camRig.introActive&&!reducedMotion)targetPx=33+(targetPx-33)*Math.min(1,camRig.introT/2.5);
   var desiredZoom=Math.max(.8,Math.min(sceneFocus?.kind==='fitting'&&focusBlend>.01?7.6:sceneFocus?.kind==='strength'&&focusBlend>.01?5.6:4.2,targetPx*viewH/(window.innerHeight*1.08)));
@@ -1245,7 +1277,7 @@ function onGroundTap(ev) {
   var nx = (ev.clientX / window.innerWidth) * 2 - 1;
   var ny = -(ev.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera({ x: nx, y: ny }, camera);
-  if(livingNPCs&&livingNPCs.interact){var person=livingNPCs.interact(raycaster);if(person){if(!person.section){if(livingNPCs.greet(person,yeti)){walkTarget=null;onArrive=null;routeQueue=[];greetTime=1.35;facing=Math.atan2(person.world[0]-yeti.position.x,person.world[1]-yeti.position.z);toast("Hello, fellow Yeti!");}else toast("Walk closer to greet.");return;}if(activeRoom&&person.approach){var id=activeRoom.userData.id;roomWalk(person.approach[0],person.approach[1],()=>{if(!activeRoom||activeRoom.userData.id!==id)return;var q=roomLocal(yeti.position.x,yeti.position.z);if(Math.hypot(q.x-person.approach[0],q.z-person.approach[1])>.8){toast("Approach the counter again.");return;}hideHomeDock();openPanel(id,true,person.section);});}else if(person.id==="gigs")goToLocation("gigs");return;}}
+  if(livingNPCs&&livingNPCs.interact){var person=livingNPCs.interact(raycaster);if(person){if(worldContext?.speak(person))return;if(!person.section){if(livingNPCs.greet(person,yeti)){walkTarget=null;onArrive=null;routeQueue=[];greetTime=1.35;facing=Math.atan2(person.world[0]-yeti.position.x,person.world[1]-yeti.position.z);toast("Hello, fellow Yeti!");}else toast("Walk closer to greet.");return;}if(activeRoom&&person.approach){var id=activeRoom.userData.id;roomWalk(person.approach[0],person.approach[1],()=>{if(!activeRoom||activeRoom.userData.id!==id)return;var q=roomLocal(yeti.position.x,yeti.position.z);if(Math.hypot(q.x-person.approach[0],q.z-person.approach[1])>.8){toast("Approach the counter again.");return;}hideHomeDock();openPanel(id,true,person.section);});}else if(person.id==="gigs")goToLocation("gigs");return;}}
   if(activeRoom){
     var chair=raycaster.intersectObjects(activeRoom.children,true).find(h=>h.object.userData.seat);
     if(chair){var slot=chair.object.userData.seat,xx=slot.local[0],zz=slot.local[1],approaches=[[xx,zz+1.02],[xx-1.02,zz],[xx+1.02,zz],[xx,zz-1.02]],near=approaches.find(p=>roomFree(p[0],p[1]));if(near){sitPlayer(slot.local,near);return;}}
@@ -1258,6 +1290,7 @@ function onGroundTap(ev) {
       var name=actions[section];if(name){var button=Array.from($("homeDock").querySelectorAll("button")).find(b=>b.textContent.startsWith(name));if(button){button.click();return;}}
     }
   }
+  if(activeRoom&&worldContext){var actual=raycaster.intersectObjects(activeRoom.children,true)[0];if(actual&&worldContext.propHit(actual))return;}
   if(!activeRoom&&window.__outdoorBenches){
     var benchHit=raycaster.intersectObjects(window.__outdoorBenches,true)[0];
     if(benchHit){var b=benchHit.object;while(b&&!b.userData.bench)b=b.parent;if(b){sitOutdoorBench(b.userData.bench);return;}}
@@ -1272,6 +1305,7 @@ function onGroundTap(ev) {
 }
 function clearManual(){manualVector={x:0,z:0,source:null};manualVelocity={x:0,z:0};pressedMovementKeys.clear();}
 function cancelRoute(message){
+ if(typeof worldContext!=="undefined")worldContext?.cancel();
  walkTarget=null;onArrive=null;routeQueue=[];routeSpeed=0;walkTimer=0;
  if(gymActivity?.phase==="walk")cancelGymActivity(true);
  if(seatRequest){seatRequest=null;livingNPCs?.releaseSeat?.();}
@@ -1319,7 +1353,7 @@ function applyMotion(dx,dz,slide){
 function updateManualMovement(dt){
  if(!playing||S.over||modalOpen()||doorTransitionActive||gymActivity||sleepActivity){clearManual();return null;}
  if(!manualVector.source&&Math.hypot(manualVelocity.x,manualVelocity.z)<.035){manualVelocity={x:0,z:0};return null;}
- var w=manualWorld(manualVector.x,manualVector.z),speed=activeRoom?2.6:6.4,a=1-Math.exp(-dt*(manualVector.source?13:19));
+ var w=manualWorld(manualVector.x,manualVector.z),speed=activeRoom?2.4:5.4,a=1-Math.exp(-dt*(manualVector.source?17:42));
  manualVelocity.x+=(w.x*speed-manualVelocity.x)*a;manualVelocity.z+=(w.z*speed-manualVelocity.z)*a;
  var moved=applyMotion(manualVelocity.x*dt,manualVelocity.z*dt,true);
  if(!moved.x)manualVelocity.x=0;if(!moved.z)manualVelocity.z=0;return moved;
@@ -1327,9 +1361,9 @@ function updateManualMovement(dt){
 function updateAutoMovement(dt){
  if(!walkTarget||S.over||(playing&&(modalOpen()||doorTransitionActive)))return null;
  var dx=walkTarget.x-yeti.position.x,dz=walkTarget.z-yeti.position.z,dist=Math.hypot(dx,dz);walkTimer+=dt;
- if(dist<.005){walkTarget=null;if(routeQueue.length){walkTarget=routeQueue.shift();walkTimer=0;}else{routeSpeed=0;var fn=onArrive;onArrive=null;if(fn)fn();}return null;}
+ if(dist<.005){if(dist>1e-8){var exact=applyMotion(dx,dz,false);if(!exact.x&&!exact.z){cancelRoute("Path blocked. Use an open path or crossing.");return null;}}walkTarget=null;if(routeQueue.length){walkTarget=routeQueue.shift();walkTimer=0;}else{routeSpeed=0;var fn=onArrive;onArrive=null;if(fn)fn();}return null;}
  if(walkTimer>12){cancelRoute("Path blocked. Choose another route.");return null;}
- var max=activeRoom?2.6:6.4,desired=routeQueue.length?max:Math.min(max,Math.max(.55,Math.sqrt(2*14*dist)));routeSpeed+=(desired-routeSpeed)*(1-Math.exp(-dt*8.5));
+ var max=activeRoom?2.3:4.8,desired=routeQueue.length?max:Math.min(max,Math.max(.55,Math.sqrt(2*12*dist)));routeSpeed+=(desired-routeSpeed)*(1-Math.exp(-dt*8.5));
  var step=Math.min(dist,Math.max(.12,routeSpeed)*dt),moved=applyMotion(dx/dist*step,dz/dist*step,false);
  if(!moved.x&&!moved.z){cancelRoute("Path blocked. Use an open path or crossing.");return null;}
  return moved;
@@ -1343,9 +1377,9 @@ function updateRouteIndicator(){
 }
 function gameNavigationState(){
  var job=S.gigs?.find(g=>g.id===S.activeJob);if(job){var poi=job.name==="Deliver ice parcels"?["home","bank","hangout"][Math.min(2,job.parcelStops||0)]:job.name==="Create a meme"?"home":"gigs";job=Object.assign({},job,{poi,location:poi});}
- return {playing:playing&&!S.over,room:activeRoom?.userData.id||null,noWebGL:!!window.__noWebGL,blocked:gameModalOpen()||doorTransitionActive||!!gymActivity||!!sleepActivity||!!startRevealActive,player:yeti?{x:yeti.position.x,z:yeti.position.z,facing}:null,locations:LOCATIONS,riverSamples:riverWaterSamples,bridges:bridgeSurfaces,paths:window.__navPaths||LOCATIONS.map(locationPath),route:[walkTarget,...routeQueue].filter(Boolean),activeJob:S.activeJob,job,energy:S.energy,day:S.day,mode:movementMode,manual:manualVector};
+ return {playing:playing&&!S.over,room:activeRoom?.userData.id||null,firstGig:S.day===1&&!S.activeJob&&!S.gigs?.some(g=>g.done),guideStage:S.day===1?(S.activeJob&&job?.name==="Create a meme"?"meme":S.gigs?.some(g=>g.done)?"rest":!S.activeJob?"gig":null):S.day===2&&S.eventPending?"phone":null,newGigs:gigBoardSeenRun!==S.runId||gigBoardSeenDay!==S.day,noWebGL:!!window.__noWebGL,blocked:gameModalOpen()||doorTransitionActive||!!gymActivity||!!sleepActivity||!!startRevealActive,player:yeti?{x:yeti.position.x,z:yeti.position.z,facing}:null,locations:LOCATIONS,riverSamples:riverWaterSamples,bridges:bridgeSurfaces,paths:window.__navPaths||LOCATIONS.map(locationPath),route:[walkTarget,...routeQueue].filter(Boolean),activeJob:S.activeJob,job,energy:S.energy,day:S.day,mode:movementMode,manual:manualVector};
 }
-function navigateMapDestination(id){if(activeRoom)closePanel(()=>goToLocation(id));else goToLocation(id);}
+function navigateMapDestination(id){goToLocation(id);}
 function navigateMapWaypoint(x,z){if(window.__noWebGL)return;if(activeRoom)closePanel(()=>walkTo(x,z,null));else walkTo(x,z,null);}
 var BUILDING_R = 2.35;
 function animate() {
@@ -1354,13 +1388,17 @@ function animate() {
   var t = clock.elapsedTime;
   try {
     // One movement engine: manual input always wins and all steps share collision checks.
-    var motion=updateManualMovement(dt);if(!motion)motion=updateAutoMovement(dt);
+    // Movement advances in small collision-safe steps independent of render rate.
+    // Bound catch-up after suspension; never teleport through water or walls.
+    var remaining=Math.min(Math.max(0,rawDt),.25),motion=null;
+    while(remaining>1e-5){var stepDt=Math.min(remaining,1/30);remaining-=stepDt;var part=updateManualMovement(stepDt);if(!part)part=updateAutoMovement(stepDt);if(part){if(!motion)motion={x:0,z:0};motion.x+=part.x;motion.z+=part.z;}if(doorTransitionActive)break;}
     var moving=!!(motion&&Math.hypot(motion.x,motion.z)>.0001);
     if(moving){var targetFacing=Math.atan2(motion.x,motion.z),diff=targetFacing-facing;
       while(diff>Math.PI)diff-=Math.PI*2;while(diff< -Math.PI)diff+=Math.PI*2;
       facing+=diff*Math.min(1,dt*12);walkPhase+=dt*11;stepTimer-=dt;
       if(stepTimer<=0){stepTimer=.29;if(playing){var surf=window.YetiAudio?YetiAudio.surfaceFromWorld(yeti.position.x,yeti.position.z,activeRoom,S.weather,bridgeSurfaces):"snow";sfx("step",{surface:surf});}}
     }
+    worldContext?.beforePose(yetiParts);
     yeti.rotation.y = facing;
     var bob = moving ? Math.abs(Math.sin(walkPhase)) * 0.055 : Math.sin(t * 2.2) * 0.008;
     yeti.position.y = (activeRoom?indoorSurfaceHeight(yeti.position.x,yeti.position.z):surfaceHeight(yeti.position.x,yeti.position.z))+(reducedMotion ? 0 : bob);
@@ -1397,6 +1435,7 @@ function animate() {
       activeRoom.userData.matchActors.forEach(a=>{a.mesh.position.x=a.x+Math.sin(t*.65+a.i*1.5)*.14;a.mesh.position.y=a.y+Math.cos(t*.78+a.i)*.08;});
       var ball=activeRoom.userData.matchBall;ball.position.x=.23+Math.sin(t*.85)*.92;ball.position.y=2.12+Math.sin(t*1.2)*.43;
     }
+    worldContext?.afterPose(yetiParts,dt,t,reducedMotion,moving,!!(gymActivity||sleepActivity||playerSeat||fittingMode));worldContext?.updatePrompt(dt);
     updateGymActivity(dt);updateBedSleep(dt);
     if(livingWeather)livingWeather.update(dt,{weather:S.weather,phase:phaseForEnergy(S.energy),day:S.day,indoors:!!activeRoom,reducedMotion,playing,player:yeti,npcActors:livingNPCs?.actorGroups?.()||[]});
     coins.forEach(function (c, i) {
@@ -1412,9 +1451,10 @@ function animate() {
       g.scale.set(s, s, 1);
     });
     updateCameraRig(dt);updateRouteIndicator();
+    if(playerRing){playerRing.visible=playing&&!S.over&&!playerSeat&&!sleepActivity;playerRing.position.set(yeti.position.x,(activeRoom?indoorSurfaceHeight(yeti.position.x,yeti.position.z):surfaceHeight(yeti.position.x,yeti.position.z))+.025,yeti.position.z);}
+    monitorGraphics(rawDt);
     renderer.render(scene, camera);
-    positionLabels();
-    updateChevrons();
+    overlayClock+=dt;if(overlayClock>=.08){overlayClock=0;positionLabels();updateChevrons();}
     updateOcclusion(dt);
 
     if (window.YetiAudio) YetiAudio.tick(dt);
@@ -1432,7 +1472,7 @@ function animate() {
 }
 
 /* ---------------- UI shell ---------------- */
-var playing = false;
+var playing = false, gigBoardSeenDay=0, gigBoardSeenRun=null;
 var labelEls = {};
 function gameModalOpen(){return !!phoneEventTimer || $("panelScrim").classList.contains("open") || $("modalScrim").classList.contains("open");}
 function modalOpen(){return gameModalOpen()||!!navigationUI?.isOpen?.();}
@@ -1457,13 +1497,13 @@ function updateHUD() {
   $("hudWallet").textContent = fmt(S.wallet);
   $("hudSavings").textContent = "Cash · saved " + fmt(S.savings) +
     (S.tokenUnits > 0 ? " · $LOFI " + fmt(S.tokenUnits * S.tokenPrice) : "");
-  $("hudMood").textContent = "◉ " + moodScore();
+  $("hudMood").textContent = "◉ " + moodScore(); $("hudMood").title="Mood "+moodScore()+"/100 · affected by rest, jobs, activities and phone choices";
   $("hudHeat").innerHTML = "<span style=\"filter:hue-rotate(170deg) saturate(2)\">"+("🔥".repeat(S.heat||0))+"</span>"+"○".repeat(5-(S.heat||0)); $("hudHeat").title="Heat "+(S.heat||0)+"/5 blue flames";
-  $("phoneDot").hidden = !S.eventPending;
+  $("phoneDot").hidden = !S.eventPending; $("phoneBtn").setAttribute("aria-label",S.eventPending?"Burner Phone · new message":"Burner Phone · no new messages");
   document.body.classList.toggle("night", phaseForEnergy(S.energy) === "night");
   document.body.classList.toggle("dusk", phaseForEnergy(S.energy) === "afternoon");
   $("energyFill").style.width = S.energy + "%";
-  $("energyPct").textContent = S.energy + "%";
+  $("energyPct").textContent = S.energy + "%"; $("statEnergy").title="Energy "+S.energy+"% · "+phaseForEnergy(S.energy)+" · movement and accepting gigs are free";
   $("statEnergy").classList.toggle("nightPulse", playing && S.energy <= 30);
   var weatherGlyph = { Rain: "☔", Snow: "❄", Freezing: "✧" }[S.weather] || "";
   if ($("weatherIcon")) { $("weatherIcon").textContent = weatherGlyph; $("weatherIcon").title = S.weather || ""; }
@@ -1535,10 +1575,16 @@ function positionLabels() {
 }
 function goToLocation(id, arrived) {
   if (!playing || S.over || modalOpen() || doorTransitionActive || gymActivity || sleepActivity) return;
+  var loc = LOCATIONS.find(l=>l.id===id); if(!loc)return;
   if(playerSeat&&playerSeat.outdoor)standPlayer();
   if (window.__noWebGL) { if(typeof arrived==="function")arrived();else openPanel(id, true); return; }
+  // All world-destination paths (keyboard, HUD, map, controller) use the same room exit.
+  // Never solve outdoor coordinates against an indoor collision mesh.
+  if(activeRoom){
+    if(activeRoom.userData.id===id&&typeof arrived!=="function"){roomContext();return;}
+    cancelRoute();clearManual();closePanel(()=>goToLocation(id,arrived));return;
+  }
   ensureAudio(); sfx("pop");
-  var loc = LOCATIONS.filter(function (l) { return l.id === id; })[0];
   var dist = Math.hypot(yeti.position.x - loc.door[0], yeti.position.z - loc.door[1]);
   var finish = function(){if(typeof arrived==="function"){if(Math.hypot(yeti.position.x-loc.door[0],yeti.position.z-loc.door[1])<.6)arrived();else toast("Could not reach the delivery stop. Resume the gig from the board.");}else if(Math.hypot(yeti.position.x-loc.door[0],yeti.position.z-loc.door[1])<.6)openPanel(id);else toast("Could not reach the destination. Try again.");};
   if (dist < 0.6) { finish(); return; }
@@ -1546,7 +1592,7 @@ function goToLocation(id, arrived) {
   // Walk the shared plaza and the graded approach instead of clipping across façades.
   var path=locationPath(loc), prior=LOCATIONS.find(l=>l.id!==id&&Math.hypot(yeti.position.x-l.door[0],yeti.position.z-l.door[1])<1.5);
   if(prior)path=locationPath(prior).slice(0,-1).reverse().concat(path.slice(1));
-  if(Math.hypot(yeti.position.x-path[0][0],yeti.position.z-path[0][1])<.8)path.shift();
+  if(path.length>1&&Math.hypot(yeti.position.x-path[0][0],yeti.position.z-path[0][1])<.8)path.shift();
   outdoorWalk(path,finish,false);
 }
 
@@ -1717,7 +1763,7 @@ function completeGig(gig, captionBonus, galleryEntry) {
   S.activeJob = null;
   if(galleryEntry){S.memeGallery=S.memeGallery||[];var mc=S.memeGallery.length+1;galleryEntry.frame=mc>=10?"gold":mc>=6?"moon":mc>=3?"rare":"standard";galleryEntry.milestone=memeMilestone(mc);S.memeGallery.push(galleryEntry);S.memeTitle=memeMilestone(mc);if(mc===3||mc===6||mc===10)setTimeout(function(){toast("Meme gallery milestone: "+memeMilestone(mc)+" ("+mc+" memes)",3600);sfx("rareMeme");},600);}
   floater("+" + fmt(pay) + " Cash", "#7dff8a"); sfx("gigSuccess"); sfx("energy"); sfx("cash", { coins: Math.max(1, Math.min(5, Math.round(pay))) }); sfx("receipt");
-  toast("Receipt " + receipt.id + ": +" + fmt(pay) + " Cash, -" + receipt.energyCost + "% energy.");
+  toast("GIG COMPLETE · +" + fmt(pay) + " Cash · -" + receipt.energyCost + "% energy. Receipt created.",4200);
   if (Math.random() < 0.35) changeRep(1);
   updateHUD();
   if (!afterAction()){if(activeRoom?.userData.id==='home')homeContext();else reopen(activeRoom?.userData.id||"gigs");}
@@ -1761,9 +1807,10 @@ function memeCaptionChoice(gig) {
   choices.forEach((c,i)=>card.appendChild(actionBtn(c[2],"#ffb02e",(i===template?"Selected: ":"")+c[0],"Choose an illustration template.","",i===template,()=>{sfx("shutter");render(i,-1);})));
   if(template>=0){var preview=document.createElement("div");preview.className="memePreview";preview.innerHTML="<span class='memeScene'>"+choices[template][2]+"</span><strong>"+(caption>=0?choices[caption][1]:"Choose a caption")+"</strong>";card.appendChild(preview);
     draft.order.forEach(i=>{var c=choices[i];card.appendChild(actionBtn("C","#1477d4",(i===caption?"Selected: ":"")+c[1],"Match your caption to the template.","",i===caption,()=>render(template,i)))});
+    var feedback=document.createElement("p");feedback.className="memeFeedback";feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");feedback.textContent=caption<0?"Select a caption to enable submission.":"You can preview your selection above. Wrong matches cost nothing.";card.appendChild(feedback);
     var submit=document.createElement("button");submit.className="bigBtn";submit.textContent="Submit meme";submit.disabled=caption<0;
-    submit.onclick=()=>{if(caption!==template){toast("That caption does not match. Try again; no energy used.");sfx("memeWrong");sfx("sad");return;}if(S.energy<gig.cost||gig.done){toast("Not enough energy, or already paid.");sfx("error");return;}
-      sfx("memeSuccess");closeModal();completeGig(gig,1,{day:S.day,jobId:gig.id,caption:choices[caption][1],template:choices[template][0],matched:true});};
+    submit.onclick=()=>{if(caption!==template){feedback.classList.add("memeFeedbackError");feedback.textContent="That caption does not match the image. Choose another caption and retry. No energy or Cash used.";sfx("memeWrong");sfx("sad");return;}if(S.energy<gig.cost||gig.done||S.activeJob!==gig.id||settlementPending(S)){feedback.classList.add("memeFeedbackError");feedback.textContent="This job cannot be paid now. Check the active job, energy and receipts.";sfx("error");return;}
+      submit.disabled=true;sfx("memeSuccess");closeModal();if(!completeGig(gig,1,{day:S.day,jobId:gig.id,caption:choices[caption][1],template:choices[template][0],matched:true})){memeCaptionChoice(gig);var err=card.querySelector(".memeFeedback");if(err){err.classList.add("memeFeedbackError");err.textContent="No payment was made. Check your active job and try again.";}}};
     card.appendChild(submit);
   }
   var back=document.createElement("button");back.className="ghostBtn";back.textContent="Back";back.onclick=closeModal;card.appendChild(back);
@@ -1771,6 +1818,7 @@ function memeCaptionChoice(gig) {
  render(draft.template,draft.caption);$("modalScrim").classList.add("open");
 }
 function panelGigs(body) {
+  gigBoardSeenDay=S.day;gigBoardSeenRun=S.runId;try{var prefs=JSON.parse(localStorage.getItem("yeti-display")||"{}");prefs.gigBoardSeen={day:S.day,run:S.runId};localStorage.setItem("yeti-display",JSON.stringify(prefs));}catch(e){}
   body.innerHTML = "<h2>Gig Board</h2><p class='lede'>Accept one active job, then complete or cancel it. Energy: <b>" + S.energy + "%</b>." + (shadyLocked() ? " <b class='bad'>Shady Gigs locked today (Heat).</b>" : "") + "</p>";
   if (!S.gigs.length) rollGigs();
   if (S.activeJob) {
@@ -2638,7 +2686,7 @@ function showSettings(){
  item('Master mute: '+(S.muted?'on':'off'),'Mute all music, ambience and game sounds',()=>{S.muted=!S.muted;if(window.YetiAudio)YetiAudio.setMuted(S.muted);updateHUD();showSettings()});
  function slider(label,key){var row=document.createElement('label');row.className='audioSlider';row.innerHTML='<span>'+label+'</span>';var input=document.createElement('input');input.type='range';input.min='0';input.max='100';input.value=String(window.YetiAudio?YetiAudio.getPrefs()[key]:70);input.setAttribute('aria-label',label+' volume');var output=document.createElement('output');output.textContent=input.value+'%';input.addEventListener('input',()=>{output.textContent=input.value+'%';if(window.YetiAudio){YetiAudio.setBus(key,+input.value);YetiAudio.sfx('slider');}persist({[key]:+input.value});});row.append(input,output);card.appendChild(row);}
  slider("Music","music");slider("Ambience","ambience");slider("SFX","sfx");
- item('Graphics: '+(renderer.shadowMap.enabled?'high':'lite'),'Switch shadow rendering',()=>{renderer.shadowMap.enabled=!renderer.shadowMap.enabled;persist({shadows:renderer.shadowMap.enabled});showSettings()});
+ item('Graphics: '+graphicsMode,'High: device-capped detail; Lite: lower resolution, no shadows; Auto: downshift on sustained slow rendering',()=>{graphicsMode=graphicsMode==='high'?'lite':graphicsMode==='lite'?'auto':'high';graphicsAutoLite=false;persist({graphics:graphicsMode,shadows:graphicsMode!=='lite'});applyGraphicsQuality();resize();showSettings()});
  item('Reduced motion: '+(reducedMotion?'on':'off'),'Reduce decorative animation',()=>{persist({motion:!reducedMotion});applyReducedMotion(!reducedMotion);showSettings()});
  item('Wait until night','Confirm to spend unused daylight; energy becomes at most 30%, no reward',()=>{if(S.energy<=30){toast("It is already night.");return;}if(card.querySelector(".waitNightConfirm"))return;var ask=document.createElement("button");ask.className="bigBtn waitNightConfirm";ask.textContent="Confirm wait until night";ask.onclick=()=>{S.energy=Math.min(S.energy,30);updateHUD();closeModal();toast("Nightfall. No reward for waiting.");};card.appendChild(ask);});
  item('Movement: '+movementMode,'Hybrid tap + joystick, tap only, or joystick only; keyboard and controller remain available',()=>{setMovementMode(movementMode==='hybrid'?'tap':movementMode==='tap'?'joystick':'hybrid');showSettings()});
@@ -2668,7 +2716,7 @@ function showHelp() {
 }
 var startRevealActive=false,startRevealTimer=null;
 function dismissStartReveal(){if(startRevealTimer){clearTimeout(startRevealTimer);startRevealTimer=null;}startRevealActive=false;var card=$('seasonReveal');if(card)card.hidden=true;navigationUI?.update?.(.1);}
-function showStartReveal(){var card=$('seasonReveal');if(!card||S.day!==1||S.over)return;dismissStartReveal();var rekt=S.startType==='rekt';card.dataset.kind=rekt?'rekt':'airdrop';$('revealTitle').textContent=rekt?'Rekt Baby':'Airdrop Baby';$('revealTag').textContent=rekt?'A smaller wallet. A faster gym grind: Pro in 2 sessions instead of 3.':'A lucky airdrop gave you a little head start. Make it last.';$('revealCash').textContent=fmt(S.wallet)+' Cash';card.dataset.run=S.runId;card.hidden=false;startRevealActive=true;$('revealDismiss').onclick=dismissStartReveal;startRevealTimer=setTimeout(dismissStartReveal,7000);navigationUI?.update?.(.1);}
+function showStartReveal(){var card=$('seasonReveal');if(!card||S.day!==1||S.over)return;dismissStartReveal();var rekt=S.startType==='rekt';card.dataset.kind=rekt?'rekt':'airdrop';$('revealTitle').textContent=rekt?'Rekt Baby':'Airdrop Baby';$('revealTag').textContent=rekt?'A smaller wallet. A faster gym grind: Pro in 2 sessions instead of 3.':'A lucky airdrop gave you a little head start. Make it last.';$('revealCash').textContent=fmt(S.wallet)+' Cash';card.dataset.run=S.runId;card.hidden=false;startRevealActive=true;$('revealDismiss').onclick=dismissStartReveal;$('revealFirstGig').onclick=()=>{dismissStartReveal();goToLocation('gigs');};startRevealTimer=setTimeout(dismissStartReveal,7000);navigationUI?.update?.(.1);}
 function startGame(fresh) {
   dismissStartReveal();if(fresh)delete $("modalCard").dataset.locked;
   if(phoneEventTimer){clearTimeout(phoneEventTimer);phoneEventTimer=null;}cancelSummaryTimers();
@@ -2681,11 +2729,12 @@ function startGame(fresh) {
   sfx("guest");
   if (window.YetiAudio) { YetiAudio.setMuted(!!S.muted, false); YetiAudio.sfx("title"); }
   if (!S.gigs.length) rollGigs();
+  try{var gigSeen=JSON.parse(localStorage.getItem("yeti-display")||"{}").gigBoardSeen;if(gigSeen){gigBoardSeenDay=gigSeen.day;gigBoardSeenRun=gigSeen.run;}}catch(e){}
   playing = true;
   $("title").classList.add("hidden");
   $("hud").hidden = false;
   $("bottomBar").hidden = false;
-  if (window.__noWebGL) { $("navRow").style.display = "flex"; $("labels").style.display = "none"; }
+  if (window.__noWebGL) { $("navRow").style.display = "flex"; $("labels").style.display = "none"; if($("webglFallback"))$("webglFallback").hidden=true; toast("3D unavailable. Use the town location list. Guest gameplay and saves still work.",4000); }
   closeModal(); closePanel();
   refreshOutfitVisuals();
   yeti.position.set(-8, 0, 0); facing = Math.PI / 4; cancelRoute();clearManual();
@@ -2721,7 +2770,7 @@ function boot() {
     camera = { updateProjectionMatrix: function () {} };
     renderer = { shadowMap: { enabled: false }, setSize: function () {}, domElement: document.createElement("div") };
     document.body.insertAdjacentHTML("beforeend",
-      "<div id='webglFallback' role='status' style='position:fixed;inset:118px 12px auto 12px;z-index:40;background:#fff;color:#123;padding:14px;border-radius:14px;font-weight:800'>3D is unavailable on this device, so guest play uses the location list below. Your save, energy, gigs and badges still work.</div>");
+      "<div id='webglFallback' role='status' style='position:fixed;inset:118px 12px auto 12px;z-index:40;pointer-events:none;background:#fff;color:#123;padding:8px;border-radius:14px;font-weight:800'>3D is unavailable on this device, so guest play uses the location list below. Your save, energy, gigs and badges still work.</div>");
   }
   try{var mp=JSON.parse(localStorage.getItem("yeti-display")||"{}").movementMode;if(["hybrid","tap","joystick"].includes(mp))movementMode=mp;}catch(e){}
   buildLabelsAndNav();
@@ -2751,6 +2800,7 @@ function boot() {
     } else startGame(true);
   });
   $("continueBtn").addEventListener("click", function () { startGame(false); });
+  $("saveRetryBtn").onclick=()=>{if(save(true)&&lastSaveStatus?.committed)toast("Progress saved successfully.");};$("saveExportBtn").onclick=exportGuestRecovery;
   $("googleBtn").addEventListener("click", function () {
     ensureAudio();
     var card = $("modalCard");
@@ -2803,10 +2853,10 @@ function boot() {
   document.addEventListener("keydown", function (ev) {
     if (!playing || doorTransitionActive) return;
     if(gymActivity||sleepActivity){if(ev.key==="Escape"){if(gymActivity)cancelGymActivity(true);else cancelBedSleep(true);}return;}
-    if(ev.key==="Escape"){if(navigationUI?.isOpen?.())return;if($("modalCard").dataset.locked){toast("Finish this first: make a choice.",2400);return;}if($("modalScrim").classList.contains("open")){closeModal();return;}if(activeRoom&&$("panelScrim").classList.contains("open")){$("panelScrim").classList.remove("open");roomContext();return;}closePanel();return;}
+    if(ev.key==="Escape"){if(worldContext?.isOpen()){worldContext.close();return;}if(navigationUI?.isOpen?.())return;if(!activeRoom&&!gameModalOpen()&&walkTarget){cancelRoute("Route cancelled.");clearManual();return;}if($("modalCard").dataset.locked){toast("Finish this first: make a choice.",2400);return;}if($("modalScrim").classList.contains("open")){closeModal();return;}if(activeRoom&&$("panelScrim").classList.contains("open")){$("panelScrim").classList.remove("open");roomContext();return;}closePanel();return;}
     if(modalOpen())return;
     var key=ev.key.toLowerCase();if(["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright"].includes(key)){ev.preventDefault();pressedMovementKeys.add(key);refreshKeyboardVector();return;}
-    if(ev.key.toLowerCase()==="e"){if(activeRoom){$('homeDock').querySelector('.primary')?.click();return;}var nearest=LOCATIONS.find(l=>Math.hypot(yeti.position.x-l.door[0],yeti.position.z-l.door[1])<2.5);if(nearest)goToLocation(nearest.id);return;}
+    if(ev.key.toLowerCase()==="e"){if(worldContext?.interactNearby())return;if(activeRoom){$('homeDock').querySelector('.primary')?.click();return;}var nearest=LOCATIONS.find(l=>Math.hypot(yeti.position.x-l.door[0],yeti.position.z-l.door[1])<2.5);if(nearest)goToLocation(nearest.id);return;}
     if(ev.key.toLowerCase()==="m"){navigationUI?.openMap?.();return;}
     if(ev.key.toLowerCase()==="p"){$("phoneBtn").click();return;}
     var keys = { "1": "home", "2": "gigs", "3": "bank", "4": "market", "5": "hangout" };
@@ -2819,6 +2869,7 @@ function boot() {
     if (!playing || S.over || !navigator.getGamepads) return;
     var gp = Array.from(navigator.getGamepads()).filter(Boolean)[0];if(!gp){setManualVector(0,0,"gamepad");return;}
     if(gymActivity||sleepActivity){if(gp.buttons[1]?.pressed&&!padPrev[1]){if(gymActivity)cancelGymActivity(true);else cancelBedSleep(true);}gp.buttons.forEach((b,i)=>padPrev[i]=b.pressed);return;}
+    if(worldContext?.isOpen()){clearManual();gp.buttons.forEach((b,i)=>{if(b.pressed&&!padPrev[i])worldContext.handlePad(i);padPrev[i]=b.pressed;});return;}
     if(navigationUI?.isOpen?.()){
       setManualVector(0,0,"gamepad");
       gp.buttons.forEach((b,i)=>{if(b.pressed&&!padPrev[i]){if(i===0)document.activeElement?.click?.();else if(i===1||i===8)navigationUI.close?.();else if(i>=12&&i<=15)document.dispatchEvent(new KeyboardEvent("keydown",{key:["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"][i-12],bubbles:true,cancelable:true}));}padPrev[i]=b.pressed;});
@@ -2839,7 +2890,24 @@ function boot() {
       padPrev[i] = b.pressed;
     });
   }, 90);
-  if(window.YetiNavigationUI){navigationUI=YetiNavigationUI.mount({getState:gameNavigationState,onDestination:navigateMapDestination,onWaypoint:navigateMapWaypoint,onJoystick:(x,z)=>setManualVector(x,z,"joystick"),onMode:setMovementMode});if(window.__noWebGL)setInterval(()=>navigationUI?.update(.2),200);}
+  if(window.YetiContextRuntime&&!window.__noWebGL)worldContext=YetiContextRuntime.create({
+    THREE, card:$("modalCard"),scrim:$("modalScrim"),dock:$("homeDock"),
+    getRoom:()=>activeRoom,getTier:()=>S.homeTier,getWorld:()=>yeti?.position,
+    getLocal:()=>activeRoom&&yeti?roomLocal(yeti.position.x,yeti.position.z):null,
+    isFree:roomFree,walk:roomWalk,
+    unavailable:()=>!playing||S.over||doorTransitionActive||!!gymActivity||!!sleepActivity||!!phoneEventTimer,
+    blocked:()=>!playing||S.over||modalOpen()||doorTransitionActive||!!gymActivity||!!sleepActivity||!!startRevealActive,
+    day:()=>S.day,weather:()=>S.weather,actorGroups:()=>livingNPCs?.actorGroups?.()||[],
+    greet:person=>livingNPCs?.greet?.(person,yeti),
+    stopMovement:()=>{clearManual();cancelRoute();},
+    face:world=>{if(world&&yeti)facing=Math.atan2(world[0]-yeti.position.x,world[1]-yeti.position.z);},
+    toast,
+    openModal:()=>{clearManual();$("modalScrim").classList.add("open");sfx("open");window.YetiAudio?.duck?.("modal",Infinity);},
+    closeModal,
+    openService:(room,section)=>{hideHomeDock();openPanel(room,true,section);},
+    changeFloor:floor=>{sfx("stairs");enterRoom("hangout",floor);roomContext();}
+  });
+  if(window.YetiNavigationUI){navigationUI=YetiNavigationUI.mount({getState:gameNavigationState,onDestination:navigateMapDestination,onWaypoint:navigateMapWaypoint,onJoystick:(x,z)=>setManualVector(x,z,"joystick"),onMode:setMovementMode,onGuideAction:stage=>{if(stage==="gig")goToLocation("gigs");else if(stage==="meme"){if(activeRoom?.userData.id==="home")$("homeDock").querySelector(".primary")?.click();else goToLocation("home");}else if(stage==="rest"){if(activeRoom?.userData.id==="home")toast("Use the bed or End Day to sleep. Nightly living costs 0.40 Cash.");else goToLocation("home");}else if(stage==="phone")$("phoneBtn").click();}});if(window.__noWebGL)setInterval(()=>navigationUI?.update(.2),200);}
   // idle title stroll: Yeti wanders the plaza behind the title card
   setInterval(function () {
     if (!playing && !walkTarget) {
