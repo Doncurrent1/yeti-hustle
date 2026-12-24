@@ -4,6 +4,15 @@
   'use strict';
   var TAU=Math.PI*2, CLEARANCE=.34, WALK_SPEED=1.35;
   var PALETTES=[{blue:0xf6f1f8,dark:0x6475aa,lav:0x7588bb},{blue:0xe6e8fa,dark:0x7885b5,lav:0x8a9bc8},{blue:0xfff2e9,dark:0x586a9e,lav:0x7084b5},{blue:0xf2e9fb,dark:0x5b6eab,lav:0x8092c2}];
+  // The orange Concept C scarf is the hero's visual signature. Residents retain
+  // white faceted fur/blue features and use restrained non-orange occupation accents.
+  var ROLE_COLORS={banker:0x335b98,merchant:0x34877f,trainer:0x775ba3,courier:0x52835a,supporter:0x9d475f,customer:0x587f9b,shopper:0x527e72,guest:0x8b70a5,gamer:0x375b8b,nightWatch:0x59678f,fisher:0x568286,boardClerk:0x685b9b,boardReader:0x587f91,socialGuestA:0x37968e,socialGuestB:0x835b9c};
+  function roleColor(role,i){
+    // Merchants and service roles have recognizable uniforms; visitors vary even
+    // when sharing an occupation tag, rather than appearing as identical shoppers.
+    if(role==='shopper'||role==='customer'||role==='guest')return [0x368982,0x686aa1,0x57819b,0x936387][i%4];
+    return ROLE_COLORS[role]||[0x368982,0x686aa1,0x57819b,0x936387][i%4];
+  }
   function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
   function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
   function point(p){return Array.isArray(p)?{x:p[0],z:p[1]}:{x:p.x,z:p.z};}
@@ -169,12 +178,16 @@
     function applyShadows(a){a.g.traverse(function(o){if(!o.isMesh)return;if(o.userData.npcOriginalShadow===undefined)o.userData.npcOriginalShadow=!!o.castShadow;o.castShadow=!shadowLite&&o.userData.npcOriginalShadow;});}
     function actor(i){
       if(pool[i])return pool[i];var model=opts.makeModel(scale,PALETTES[i%PALETTES.length],i);if(!model||!model.group)throw Error('Invalid NPC model');
-      var a={g:model.group,parts:model.parts||{},i:i,hold:0,blocked:0,t:0};compactRig(a.parts);a.g.scale.setScalar(scale);a.g.name='LivingWorld NPC '+i;a.g.visible=false;container.add(a.g);a.props=accessories(a);applyShadows(a);pool.push(a);return a;
+      var a={g:model.group,parts:model.parts||{},i:i,hold:0,blocked:0,t:0};compactRig(a.parts);a.g.scale.setScalar(scale);a.g.name='LivingWorld NPC '+i;a.g.visible=false;container.add(a.g);a.props=accessories(a);
+      // Private copies ensure a reused/cached model material cannot recolor the hero.
+      if(a.parts.outfits&&a.parts.outfits.scarf)a.parts.outfits.scarf.traverse(function(m){if(m.isMesh&&m.material&&m.material.color)m.material=m.material.clone();});
+      applyShadows(a);pool.push(a);return a;
     }
     function style(a,s){
       var p=a.props,parts=a.parts,role=s.role;['bag','rod','umbrella','ledger'].forEach(function(k){p[k].visible=false;});p.weights.forEach(function(w){w.visible=false;});
       var outfits=parts.outfits||{};Object.keys(outfits).forEach(function(k){outfits[k].visible=false;});
-      if(outfits.scarf&&['courier','supporter','merchant','banker'].includes(role)){outfits.scarf.visible=true;if(parts.conceptScarf)parts.conceptScarf.visible=false;}
+      var accent=roleColor(role,a.i);
+      if(outfits.scarf){outfits.scarf.visible=true;outfits.scarf.traverse(function(m){if(m.isMesh&&m.material&&m.material.color)m.material.color.setHex(accent);});if(parts.conceptScarf)parts.conceptScarf.visible=false;}
       else if(parts.conceptScarf)parts.conceptScarf.visible=true;
       if(outfits.cap&&['trainer','fisher','customer','nightWatch'].includes(role)){outfits.cap.visible=true;outfits.cap.traverse(function(o){if(o.isMesh&&o.material&&o.material.color){o.material.color.setHex(role==='fisher'?0xf4bd4d:role==='nightWatch'?0x8162a3:role==='trainer'?0xef8540:0x7a90b5);}});}
       if(outfits.shades&&role==='gamer')outfits.shades.visible=true;
@@ -182,7 +195,7 @@
       p.weights.forEach(function(w){w.visible=s.activity==='strength';});
       p.umbrella.visible=!room&&weather==='Rain'&&s.activity==='walk'&&a.i%2===0;
       if(parts.flame)parts.flame.visible=false;
-      a.g.userData.npc={role:role,activity:s.activity,section:s.section||null};
+      a.g.userData.npc={role:role,activity:s.activity,section:s.section||null,accent:accent};
     }
     function setActor(a,s){
       a.spec=s;a.role=s.role;a.activity=s.activity;a.activityAge=0;a.carrying=false;a.cycleCount=0;a.greetTime=0;a.itinerary=s.itinerary||null;a.stageIndex=0;a.roomPath=[];a.roomPathIndex=0;a.dwell=0;a.stageMode='walk';a.retryIn=0;a.exited=false;a.outdoorShelter=0;a.mount=null;a.seatLocal=null;a.route=s.route||[];a.routeIndex=0;a.direction=1;a.hold=0;a.blocked=0;a.t=(a.i+1)*.73;a.baseY=s.seat||0;
@@ -332,7 +345,11 @@
       if(activity==='stretch'){if(p.armL)p.armL.rotation.z=-1.35;if(p.armR)p.armR.rotation.z=1.35;}
       if(activity==='disappointed'){if(p.armL)p.armL.rotation.x=-1.15;if(p.armR)p.armR.rotation.x=-1.15;}
       if(p.head){p.head.rotation.z=reduced?0:Math.sin(t*.9)*.045;p.head.rotation.x=activity==='disappointed'?.24:0;}
-      if(p.eyes)(p.eyes||[]).forEach(function(e){e.scale.y=!reduced&&t%4.5>4.33?.13:1;});
+      if(p.eyes)(p.eyes||[]).forEach(function(e,i){
+        var happy=activity==='cheer'||activity==='celebrate'||activity==='wave'||a.greetTime>0,down=activity==='disappointed',focused=activity==='desk'||activity==='trade'||activity==='strength';
+        e.scale.y=!reduced&&t%4.5>4.33?.13:happy?.68:down?.75:focused?.90:1;
+        e.rotation.z=happy?(i?-.10:.10):down?(i?.14:-.14):0;
+      });
       var floor=room?0:surface(a.g.position.x,a.g.position.z);
       a.g.position.y=floor+(a.spec.platform||0)+(sitting?Math.max(0,seat-hip):running||activity==='fish'||a.spec.equipment==='treadmill'?seat:0)+(moving||running?reduced?0:Math.abs(swing)*.04:0);
       if(activity==='pushup'){a.g.rotation.x=Math.PI/2-.12;a.g.position.y=.23+(reduced?0:.045*Math.sin(t*4));if(p.armL)p.armL.rotation.x=-1.3;if(p.armR)p.armR.rotation.x=-1.3;}

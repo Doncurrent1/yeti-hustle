@@ -5,7 +5,7 @@
   else root.YetiNavigationUI=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  const NS='http://www.w3.org/2000/svg', GUIDE_KEY='yeti-nav-guide-v1';
+  const NS='http://www.w3.org/2000/svg', GUIDE_KEY='yeti-nav-guide-v1', JOURNEY_KEY='yeti-nav-journey-v1';
   const BOUNDS={minX:-19.5,maxX:19.5,minZ:-19.5,maxZ:19.5};
   const iconPaths={
     home:'M3 11l9-8 9 8v10h-6v-7H9v7H3Z',
@@ -38,6 +38,26 @@
     }
     return {id:'gigs',label:job.name||'Active job'};
   }
+  // The journal is a projection of persisted, real game events. No tutorial rewards
+  // or counters: accepted/paid/slept/message are never marked by clicking a hint.
+  function journey(state={}){
+    const day=Number(state.day)||1,paid=!!state.firstPaid,hasJob=!!state.activeJob;
+    const firstDaySettled=!!state.firstDaySettled||day>1;
+    const messageRead=!!state.firstMessageRead;
+    const step=day===1?(paid?2:hasJob?1:0):day===2&&!messageRead?3:4;
+    const job=state.job?.name||'your active job';
+    const name=['Accept your first gig','Finish your first job','Rest at Home','Day 2: read your phone',paid&&messageRead?'First steps complete':'Your season continues'][step];
+    const detail=[
+      'Visit the Gig Board and choose a job. Acceptance and walking cost no energy.',
+      job==='Create a meme'?'Use the Home computer, match the template and caption, then submit.':('Complete '+job+' at its job location.'),
+      'Your first receipt is in the journal. Use the bed or End Day. Rent and food cost 0.40 Cash.',
+      'A simulated airdrop offer is waiting. Read the options carefully before choosing.',
+      paid?'Keep taking gigs and managing your resources. Survive to Day 30.':'Your season continues. Take gigs and manage your resources to survive to Day 30.'
+    ][step];
+    return {step,name,detail,action:['gig',job==='Create a meme'?'meme':'job','rest','phone',null][step],
+      done:[hasJob||paid,paid,firstDaySettled,messageRead],finished:step===4,paid,
+      receipt:state.firstReceipt||null};
+  }
   function model(state={}){
     const locations=(Array.isArray(state.locations)?state.locations:[]).filter(l=>l&&typeof l.id==='string'&&point(l.pos)&&point(l.door)).map(l=>{
       let p=point(l.pos),d=point(l.door),f=l.footprint||{};
@@ -55,7 +75,7 @@
       river:points(state.riverSamples),paths:(Array.isArray(state.paths)?state.paths:[]).map(points).filter(p=>p.length>1),
       bridges:(Array.isArray(state.bridges)?state.bridges:[]).filter(b=>point(b)).map(b=>({...point(b),angle:finite(b.angle)?b.angle:0})),
       lake:{x:12,z:-7,rx:3.7,rz:2.775},dock:{x:12,z:-5.64,w:1.9,d:2.72},
-      mode:modeValue(state.mode),firstGig:!!state.firstGig,guideStage:state.guideStage||null,newGigs:!!state.newGigs,playing:!!state.playing,blocked:!!state.blocked,noWebGL:!!state.noWebGL};
+      journey:journey(state),runId:state.runId||'',day:state.day||1,weather:state.weather||'Weather unknown',energy:finite(state.energy)?state.energy:100,mode:modeValue(state.mode),firstGig:!!state.firstGig,guideStage:state.guideStage||null,newGigs:!!state.newGigs,playing:!!state.playing,blocked:!!state.blocked,noWebGL:!!state.noWebGL};
   }
   // Transform a pointer vector into a bounded normalized circular analog joystick.
   function stickVector(cx,cy,x,y,radius){
@@ -77,7 +97,7 @@
     const miniCanvas=add('span',{class:'ynav-mapcanvas'},mini);
     const miniStatus=add('span',{class:'ynav-ministatus',text:'Alpine Valley'},mini);
     const guide=add('button',{class:'ynav-guide',type:'button','aria-label':'Open first-time player guide',html:icon('help',15)+'<span>Quick guide</span>'},base);
-    const firstGig=add('button',{class:'ynav-firstgig',type:'button',text:'First gig →',hidden:'','aria-label':'Walk to Gig Board for your first gig'},base);firstGig.onclick=()=>modelNow.guideStage?opts.onGuideAction?.(modelNow.guideStage):opts.onDestination?.('gigs');
+    const firstGig=add('button',{class:'ynav-firstgig',type:'button',text:'First gig →',hidden:'','aria-label':'Walk to Gig Board for your first gig'},base);firstGig.onclick=()=>{if(modelNow.journey.action)opts.onGuideAction?.(modelNow.journey.action);};
     const joystick=add('div',{class:'ynav-stick',hidden:'',role:'group','aria-label':'Movement joystick',id:'yetiJoystick'},host);
     const stickBase=add('div',{class:'ynav-stickbase','aria-hidden':'true'},joystick);
     add('span',{class:'ynav-sticktick up',text:'▲'},stickBase);add('span',{class:'ynav-sticktick down',text:'▼'},stickBase);
@@ -91,6 +111,14 @@
     const title=add('h2',{text:'Town map'},headingWords);
     const close=add('button',{class:'ynav-close',type:'button','aria-label':'Close navigation dialog',html:icon('close',21)},heading);
     const mapPane=add('div',{class:'ynav-pane'},dialog);
+    const journal=add('section',{class:'ynav-journal','aria-label':'First season objective journal'},mapPane);
+    const journalHead=add('div',{class:'ynav-journal-head'},journal);
+    add('span',{class:'ynav-kicker',text:'YOUR FIRST STEPS'},journalHead);
+    const journalToggle=add('button',{type:'button',class:'ynav-secondary ynav-journal-toggle'},journalHead);
+    const journalProgress=add('ol',{class:'ynav-journey-progress','aria-label':'Tutorial milestones'},journal);
+    const journalChecks=['Accept','Earn','Sleep','Day 2'].map(t=>add('li',{text:t},journalProgress));
+    const journalTitle=add('h3',{},journal),journalBody=add('p',{},journal),journalReceipt=add('p',{class:'ynav-note',hidden:''},journal),journalWeather=add('p',{class:'ynav-note'},journal);
+    const journalAction=add('button',{type:'button',class:'ynav-primary ynav-journey-action'},journal);
     const largeCanvas=add('div',{class:'ynav-largecanvas'},mapPane);
     const legend=add('div',{class:'ynav-legend'},mapPane);
     [['player','You'],['route','Your route'],['job','Job stop'],['water','Water'],['bridge','Bridge']].forEach(([c,t])=>{const e=add('span',{class:'ynav-key'},legend);add('i',{class:'ynav-swatch '+c},e);e.append(doc.createTextNode(t));});
@@ -107,6 +135,7 @@
     const skip=add('button',{class:'ynav-secondary',type:'button',text:'Skip guide'},navButtons);
     const back=add('button',{class:'ynav-secondary',type:'button',text:'Back'},navButtons);
     const next=add('button',{class:'ynav-primary',type:'button',text:'Next'},navButtons);
+    let hiddenRun='';try{hiddenRun=win.localStorage.getItem(JOURNEY_KEY)||'';}catch(e){}
     let pane=null,activePointer=null,firstFocus=null,modelNow=model(opts.getState()),lastSignature='',step=0,acc=1,destSignature='',seen=false;
     const modalInert=new Map();
     function setBackgroundInert(on){
@@ -269,6 +298,8 @@
       for(let i=0;i<STEPS.length;i++)add('i',{class:i===step?'on':''},stepsDots);
       back.disabled=step===0;setText(next,step===STEPS.length-1?'Start exploring':'Next');
     }
+    journalToggle.onclick=()=>{hiddenRun=hiddenRun===modelNow.runId?'':modelNow.runId;try{win.localStorage.setItem(JOURNEY_KEY,hiddenRun);}catch(e){}update(1);};
+    journalAction.onclick=()=>{const action=modelNow.journey.action;if(!action)return;closeDialog(false);opts.onGuideAction?.(action);};
     mini.onclick=()=>openDialog('map');guide.onclick=()=>{step=0;openDialog('guide');};
     if(!seen)guide.classList.add('ynav-new');
     mapHelp.onclick=()=>{step=0;openDialog('guide');};
@@ -325,12 +356,20 @@
       const sig=JSON.stringify([v.locations,v.river,v.paths,v.bridges]);
       if(sig!==lastSignature){lastSignature=sig;maps.forEach(m=>staticDraw(m,v));}
       maps.forEach(m=>{if(!m.large||pane==='map')dynamicDraw(m,v);});
-      const hintLabels={gig:'First gig →',meme:'Finish your meme →',rest:'Rest at Home →',phone:'Day 2 message →'};
-      // Keep the map, but move optional guidance into its expanded panel indoors.
-      // The full portrait guide stack obscured actual staff/counter targets.
-      guide.hidden=!!v.room;firstGig.hidden=!!v.room||seen||!v.guideStage;setText(firstGig,hintLabels[v.guideStage]||'First gig →');firstGig.setAttribute('aria-label',({gig:'Walk to Gig Board for your first gig',meme:'Go to Home computer to finish your meme',rest:'Return home to rest',phone:'Read your Day 2 phone message'})[v.guideStage]||'Walk to Gig Board for your first gig');
+      const j=v.journey,hidden=!!v.runId&&hiddenRun===v.runId;
+      const hintLabels={gig:'First gig →',meme:'Finish your meme →',job:'Finish your job →',rest:'Rest at Home →',phone:'Day 2 message →'};
+      // Keep the optional prompts out of indoor world geometry. The map journal
+      // remains available in every room and derives progress from the live save.
+      guide.hidden=!!v.room;firstGig.hidden=!!v.room||hidden||!j.action;setText(firstGig,hintLabels[j.action]||'First gig →');
+      firstGig.setAttribute('aria-label',j.name);
+      setText(journalToggle,hidden?'Resume hints':'Hide hints');
+      journalToggle.setAttribute('aria-pressed',String(hidden));
+      journalChecks.forEach((el,i)=>{el.classList.toggle('done',j.done[i]);el.classList.toggle('current',i===j.step);el.setAttribute('aria-label',el.textContent+(j.done[i]?', complete':i===j.step?', current':', not complete'));});
+      setText(journalTitle,j.name);setText(journalBody,j.detail);setText(journalWeather,'Day '+v.day+'/30 · '+v.weather+' · '+v.energy+'% energy');
+      journalReceipt.hidden=!j.receipt;setText(journalReceipt,j.receipt?'First payment: '+Number(j.receipt.pay).toFixed(2)+' Cash · −'+j.receipt.energyCost+'% energy':'');
+      journalAction.hidden=!j.action||hidden;setText(journalAction,j.action==='rest'&&v.room?.id==='home'?'Sleep · 0.40 Cash':hintLabels[j.action]||'Continue');
       const txt=v.noWebGL?'3D fallback · locations':v.room?'You: inside '+v.room.shortName:v.selected?'To '+v.selected.shortName:v.endpoint?'Walking…':'You · Alpine Valley';
-      setText(miniStatus,txt);
+      setText(miniStatus,txt);mini.setAttribute('aria-label','Open Alpine Valley town map'+(v.newGigs?' · new gigs available':''));
       setText(mapStatus,v.newGigs&&!v.objective&&!v.room?'New gigs on the board.':v.objective?'Active job: '+v.objective.label:(v.room?'You are inside '+v.room.name+'.':v.endpoint?'Route: '+(v.selected?.name||'selected waypoint'):'You are in Alpine Valley.'));
       setText(mapHint,v.room?'Choose a destination to leave this building and walk there.':v.noWebGL?'3D controls unavailable. Use destination buttons.':'Tap a destination or open terrain to walk there. Water crossings use bridges.');
       const ds=v.locations.map(l=>l.id+l.name).join('|');
@@ -354,5 +393,5 @@
     return {update,isOpen,occupiedRects,openMap:()=>openDialog('map'),openTutorial:()=>{step=0;return openDialog('guide');},close:()=>closeDialog(),
       destroy(){closeDialog(false);releaseStick();doc.removeEventListener('keydown',keyCapture,true);doc.removeEventListener('visibilitychange',visibility);win.removeEventListener('blur',blur);win.removeEventListener('resize',resize);base.remove();joystick.remove();overlay.remove();}};
   }
-  return {mount,create:mount,model,activeObjective,stickVector,pathData,BOUNDS};
+  return {mount,create:mount,model,journey,activeObjective,stickVector,pathData,BOUNDS};
 });
