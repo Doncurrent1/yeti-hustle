@@ -2,7 +2,7 @@
 
 Play: https://doncurrent1.github.io/yeti-hustle/ — no wallet or real money.
 
-1. Start as guest, pick a look/name, and follow Nori. Check keyboard, tap or joystick control and map routing across the bridge; water isn't walkable.
+1. Start as guest, pick a look/name, and follow Nori. In Create your Yeti, open Mystic collection, search #1691 or browse live pages. Try left/right controls and normal/large joystick/D-pad, the visible +/- zoom, keyboard and free map routing across bridges. Water isn't walkable. Skip Nori to try the optional Next Objective chip.
 2. Accept Create a meme at the Gig Board, walk to Home, use the computer and submit. Confirm the receipt, Cash and energy update once.
 3. Explore Bank, Market, Lifestyle Hub, Town Square and Stadium. Look for resident conversations, visits, seating and moving football players.
 4. Optional: try fishing, a café shift, crafting or a warm meal. Observe actual step completion, daily caps, receipts and the separate energy/mood effects. Sell goods at the Market.

@@ -4,10 +4,10 @@
 
 **Play:** https://doncurrent1.github.io/yeti-hustle/ — browser, guest-first, no wallet required. Built for the CLAY Hackathon (Lofi x Sui), as a milestone in a longer-term game.
 
-## Living World V16 public playtest
+## Living World V16.1 public playtest
 
-- Start a season with your own named, customizable Yeti. Nori's optional, action-gated First Steps guide teaches movement, navigation, gigs, earnings, sleeping and the Day 2 phone choice.
-- Explore the alpine town with tap/click-to-move, keyboard, joystick or supported gamepad. Follow terrain-aware routes over bridges and use the map to find destinations.
+- Start a season with your own named, customizable Yeti. Browse live Mystic collection metadata or search by exact collection number. Four verified featured looks load immediately, and a dated, lazy-sharded index covers all 5,555 serials; optional live refresh verifies the selected record. No NFT artwork or ownership check. Nori's optional, action-gated First Steps guide teaches movement, navigation, gigs, earnings, sleeping and the Day 2 phone choice.
+- Explore the alpine town with tap/click-to-move, keyboard, joystick or supported gamepad. Follow terrain-aware routes over bridges and use the map to find destinations. Mobile controls support left/right position, normal/large joystick or directional pad, gentle cardinal assistance, and visible camera zoom buttons. A skippable Next Objective tracker offers directions without forcing quests.
 - Accept digital gigs without spending energy; finish them successfully for a single receipt and fictional Cash. Create memes on your home computer; sell fish and crafted ornaments at Market or work a café shift.
 - Meet residents in town, at the café, shops, bank and fishing shore. Children play on swings, customers browse and order, workers serve, bank visitors queue and use terminals, and conversations have contextual follow-ups. Café shifts use matching customer orders; fishing offers optional timing.
 - Sit for meals, recover at the fireplace, train in the gym, change outfits, decorate your home, and watch or practice football in the stadium. A stadium ticket costs 0.25 in-game Cash; practice is free and no wagering is available.

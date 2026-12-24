@@ -1,0 +1,16 @@
+/* One optional compact control, co-existing with the approved HUD; no Nori
+   bubble while this is visible, no backdrop-filter or world input overlay. */
+.ynext-chip[hidden],.ynext-journal[hidden],.ynext-journal button[hidden]{display:none!important}
+.ynext-chip{position:fixed;z-index:23;bottom:var(--ynext-bottom,110px);left:50%;transform:translateX(-50%);width:min(288px,calc(100vw - 24px));display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:3px;padding:3px;background:var(--ice-glass,#123b46);border:1px solid var(--ice-rim,#9dd7d2);border-radius:15px;box-shadow:var(--ice-depth,0 4px 12px #0b273b5c);pointer-events:none}
+.ynext-open,.ynext-hide{min-height:44px;min-width:44px;border:0;color:#f2fff9;cursor:pointer;touch-action:manipulation;pointer-events:auto}
+.ynext-open{display:grid;align-content:center;text-align:left;background:transparent;padding:3px 7px;min-width:0;gap:1px;border-radius:11px}
+.ynext-kicker{color:#b7f2df;font:800 9px/1.2 system-ui;letter-spacing:.06em}
+.ynext-title{font:800 13px/1.2 system-ui;color:#fff4ce;overflow-wrap:anywhere}
+.ynext-hide{font:700 22px/1 system-ui;background:var(--ice-control,#254f5b);border-radius:11px;box-shadow:var(--ice-control-depth,none)}
+.ynext-chip button:focus-visible,.ynext-journal button:focus-visible{outline:2px solid #ffce59;outline-offset:2px}
+.ynext-journal{background:#143e49;border:1px solid #a5e9cf55;border-radius:11px;padding:6px;display:grid;gap:5px;min-width:0}
+.ynext-journal-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.ynext-journal-title{font:850 13px/1.3 system-ui;color:#fff4ce}
+.ynext-journal-detail{color:#dfefea;font:650 12px/1.35 system-ui;margin:0}
+.ynext-journal .ynext-toggle{min-height:44px;padding:5px 9px;background:#254f5b;border:1px solid #83cabc62;border-radius:11px;color:#eafff7;font:750 12px/1 system-ui}
+.ynext-journal .ynext-route{min-height:44px;background:var(--ice-amber,#ffce59);color:#153641}

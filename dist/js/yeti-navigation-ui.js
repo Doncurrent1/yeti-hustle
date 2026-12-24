@@ -309,12 +309,18 @@
       journey:journey(state),runId:state.runId||'',playerName:typeof state.playerName==='string'?state.playerName.slice(0,40):'',day:state.day||1,weather:state.weather||'Weather unknown',energy:finite(state.energy)?state.energy:100,mode:modeValue(state.mode),firstGig:!!state.firstGig,guideStage:state.guideStage||null,newGigs:!!state.newGigs,playing:!!state.playing,blocked:!!state.blocked,noWebGL:!!state.noWebGL};
   }
   // Transform a pointer vector into a bounded normalized circular analog joystick.
-  function stickVector(cx,cy,x,y,radius){
+  function stickVector(cx,cy,x,y,radius,assist=false){
     const dx=x-cx,dz=y-cy,mag=Math.hypot(dx,dz);
     if(!finite(mag)||mag<2||!(radius>0))return {x:0,z:0,px:0,py:0};
     const limit=Math.min(1,mag/radius),amp=limit<.12?0:(limit-.12)/.88;
-    return {x:dx/mag*amp,z:dz/mag*amp,px:dx/mag*limit*radius,py:dz/mag*limit*radius};
+    let ux=dx/mag,uz=dz/mag;
+    // A narrow cardinal cone helps thumb drift without removing diagonals or
+    // changing analog magnitude. The authoritative movement engine still caps speed.
+    if(assist){if(Math.abs(uz)<Math.abs(ux)*.2126){ux=Math.sign(ux);uz=0;}else if(Math.abs(ux)<Math.abs(uz)*.2126){uz=Math.sign(uz);ux=0;}}
+    return {x:ux*amp,z:uz*amp,px:ux*limit*radius,py:uz*limit*radius};
   }
+  function touchPreferences(value={}){value=value&&typeof value==='object'?value:{};return {side:value.side==='right'?'right':'left',size:value.size==='large'?'large':'normal',style:value.style==='dpad'?'dpad':'stick',assist:value.assist!==false};}
+  function dpadVector(cx,cy,x,y,radius){const dx=x-cx,dy=y-cy;if(!finite(dx)||!finite(dy)||!(radius>0)||Math.hypot(dx,dy)<radius*.24)return {x:0,z:0};return Math.abs(dx)>Math.abs(dy)?{x:Math.sign(dx),z:0}:{x:0,z:Math.sign(dy)};}
   // Presentation-only target for the current factual coach step. Does not
   // select destinations, create routes, or change movement/camera/game state.
   function coachWorldObjective(coach,room){
@@ -352,6 +358,11 @@
     const miniHeader=add('span',{class:'ynav-minihead',html:icon('map',14)+'<span>PLACES</span>'+icon('expand',13)},mini);
     const miniCanvas=add('span',{class:'ynav-mapcanvas'},mini);
     const miniStatus=add('span',{class:'ynav-ministatus',text:'Alpine Valley'},mini);
+    const zoom=add('div',{class:'ynav-zoom',role:'group','aria-label':'Camera zoom'},base);
+    const zoomIn=add('button',{type:'button',text:'+',title:'Zoom in','aria-label':'Zoom in'},zoom),zoomOut=add('button',{type:'button',text:'−',title:'Zoom out','aria-label':'Zoom out'},zoom);
+    zoomIn.onclick=()=>{if(!pane&&!modelNow.blocked){opts.onZoom?.(-1);update(1);}};
+    zoomOut.onclick=()=>{if(!pane&&!modelNow.blocked){opts.onZoom?.(1);update(1);}};
+
     const guide=add('button',{class:'ynav-guide',type:'button','aria-label':'Open first-time player guide',title:'Quick guide',html:icon('help',15)+'<span>Quick guide</span>'},base);
     const coach=add('aside',{class:'ynav-coach',hidden:'','aria-label':'First season guide'},host);
     const coachHead=add('div',{class:'ynav-coach-head'},coach);
@@ -369,9 +380,13 @@
     firstGig.onclick=()=>{if(currentCoach?.action&&!modelNow.blocked&&!pane)doCoachAction(currentCoach.action);};
     const joystick=add('div',{class:'ynav-stick',hidden:'',role:'group','aria-label':'Movement joystick',id:'yetiJoystick'},host);
     const stickBase=add('div',{class:'ynav-stickbase','aria-hidden':'true'},joystick);
-    add('span',{class:'ynav-sticktick up',text:'▲'},stickBase);add('span',{class:'ynav-sticktick down',text:'▼'},stickBase);
-    add('span',{class:'ynav-sticktick left',text:'◀'},stickBase);add('span',{class:'ynav-sticktick right',text:'▶'},stickBase);
+    const directionIcon='<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 3 13 12H3Z"/></svg>';
+    for(const dir of ['up','down','left','right'])add('span',{class:'ynav-sticktick '+dir,html:directionIcon},stickBase);
     const stickKnob=add('span',{class:'ynav-knob'},stickBase);
+    const pad=add('div',{class:'ynav-dpad','aria-hidden':'true'},joystick);
+    for(const dir of ['up','left','right','down'])add('span',{class:'ynav-dpad-dir '+dir,html:directionIcon},pad);
+    let touchPrefs=touchPreferences();
+
     const overlay=add('div',{class:'ynav-overlay',hidden:'',id:'yetiNavigationOverlay'},host);
     const dialog=add('section',{class:'ynav-dialog',role:'dialog','aria-modal':'true','aria-label':'Alpine Valley map'},overlay);
     const heading=add('header',{class:'ynav-dialogheader'},dialog);
@@ -388,6 +403,7 @@
     const journalChecks=CORE_LABELS.map(t=>add('li',{text:t},journalProgress));
     const journalTitle=add('h3',{},journal),journalBody=add('p',{},journal),journalReceipt=add('p',{class:'ynav-note',hidden:''},journal),journalWeather=add('p',{class:'ynav-note'},journal);
     const journalAction=add('button',{type:'button',class:'ynav-primary ynav-journey-action'},journal);
+    const nextObjective=win.YetiNextObjective?.create({doc,host,journal,openMap:()=>openDialog('map'),runAction:action=>{if(!modelNow.playing||modelNow.blocked)return;closeDialog(false);opts.onGuideAction?.(action);},refresh:()=>update(1)});
     const styleRow=add('div',{class:'ynav-mapstyle'},mapPane);
     const styleStatus=add('span',{class:'ynav-mapstyle-label',text:'Town layout'},styleRow);
     const styleToggle=add('button',{type:'button',class:'ynav-secondary ynav-style-toggle','aria-label':'Change map style','aria-pressed':'false',text:'Satellite'},styleRow);
@@ -629,10 +645,12 @@
       const id=activePointer;activePointer=null;
       try{if(joystick.hasPointerCapture(id))joystick.releasePointerCapture(id);}catch(e){}
       stickKnob.style.setProperty('--sx','0px');stickKnob.style.setProperty('--sy','0px');
-      joystick.classList.remove('held');opts.onJoystick?.(0,0);
+      joystick.classList.remove('held');delete joystick.dataset.direction;opts.onJoystick?.(0,0);
     }
     function drive(e){
-      const r=stickBase.getBoundingClientRect(),v=stickVector(r.left+r.width/2,r.top+r.height/2,e.clientX,e.clientY,r.width*.35);
+      const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+      if(touchPrefs.style==='dpad'){const v=dpadVector(cx,cy,e.clientX,e.clientY,r.width*.44),direction=v.x<0?'left':v.x>0?'right':v.z<0?'up':v.z>0?'down':'';joystick.dataset.direction=direction;opts.onJoystick?.(v.x,v.z);return;}
+      const v=stickVector(cx,cy,e.clientX,e.clientY,r.width*.35,touchPrefs.assist);
       stickKnob.style.setProperty('--sx',v.px+'px');stickKnob.style.setProperty('--sy',v.py+'px');
       opts.onJoystick?.(v.x,v.z);
     }
@@ -744,12 +762,17 @@
       const top=Math.max(10,(hRect?.bottom||0)+6);
       const toastRect=toast?.classList.contains('show')&&visible(toast)?toast.getBoundingClientRect():null;
       const low=Math.min(bottomRect?.top||vh,dockRect?.top||vh,toastRect&&toastRect.top>vh*.48?toastRect.top:vh);
-      const compact=vw<=600&&vw<vh;const bottomOffset=compact&&!dockRect?Math.max(10,vh-(bottomRect?.bottom||vh)+10):Math.max(9,vh-low+8);
-      const signature=[Math.round(top),Math.round(bottomOffset),vw,vh].join('|');
+      const compact=vw<=600&&vw<vh;const side=touchPrefs.side;
+      // Portrait left pad may share the Locations row on the opposite side;
+      // right pad rises above it. Indoor docks and toast always win.
+      const loc=visible(byId('placesBtn'))?byId('placesBtn').getBoundingClientRect():null;const end=visible(byId('endDayBtn'))?byId('endDayBtn').getBoundingClientRect():null;
+      const bottomOffset=compact&&!dockRect&&side==='left'&&(!loc||loc.left>=150)&&(!end||end.left>=150)&&!toastRect?Math.max(10,vh-(bottomRect?.bottom||vh)+10):Math.max(9,vh-low+8);
+      const available=vh-bottomOffset-top-12;
+      const signature=[Math.round(top),Math.round(bottomOffset),vw,vh,touchPrefs.side,touchPrefs.size,touchPrefs.style].join('|');
       if(signature!==previousLayout&&activePointer===null){
         previousLayout=signature;base.style.setProperty('--nav-top',Math.round(top)+'px');
         coach.style.setProperty('--coach-top',Math.round(top)+'px');coach.style.setProperty('--coach-room',Math.max(0,Math.round(vw-(vw<=600?104:178)))+'px');
-        joystick.style.setProperty('--nav-bottom',Math.round(bottomOffset)+'px');joystick.classList.toggle('ynav-tight',low-top<210);
+        joystick.style.setProperty('--nav-bottom',Math.round(bottomOffset)+'px');joystick.style.setProperty('--stick-size',Math.max(84,Math.min(touchPrefs.size==='large'?128:112,available))+'px');joystick.classList.remove('ynav-tight');
       }
       if(!coach.hidden){const stickRect=visible(joystick)?joystick.getBoundingClientRect():null;
         const floor=Math.min(low,stickRect?.top||vh);
@@ -777,7 +800,7 @@
       else if(!desktopGuide&&guide.parentNode!==base)base.appendChild(guide);
       hud?.classList.toggle('ynav-has-guide',desktopGuide);
       guide.hidden=!v.playing||v.blocked||(win.innerWidth<=600&&win.innerWidth<win.innerHeight);
-      if(!v.playing){stopSpeech();opts.onCoachGuide?.(false);if(pane)closeDialog(false);releaseStick();base.hidden=true;coach.hidden=true;joystick.hidden=true;setHighlights();return;}
+      if(!v.playing){nextObjective?.hide();stopSpeech();opts.onCoachGuide?.(false);if(pane)closeDialog(false);releaseStick();base.hidden=true;coach.hidden=true;joystick.hidden=true;setHighlights();return;}
       if(currentRun!==v.runId||!progress){
         currentRun=v.runId;spokenPrompts.clear();selectedVenue=null;previousVenue=null;stopSpeech();progress=coachProgress(raw,coachRecords[currentRun],hiddenRun);
         tracker.reset();bridgeTracker.reset();if(progress.started)saveProgress();
@@ -798,6 +821,9 @@
       // Existing panels, activities and door transitions take precedence; never
       // put instructional UI on top of them. Existing controls get an outline.
       if(v.blocked&&pane)closeDialog(false);
+      const nextPrefs=touchPreferences(raw.touchControls);if(JSON.stringify(nextPrefs)!==JSON.stringify(touchPrefs)){releaseStick();touchPrefs=nextPrefs;previousLayout='';}
+      joystick.dataset.side=touchPrefs.side;joystick.dataset.style=touchPrefs.style;joystick.setAttribute('aria-label',touchPrefs.style==='dpad'?'Directional movement pad':'Movement joystick');
+      zoom.hidden=!!pane||v.noWebGL;zoomIn.disabled=raw.cameraLevel===.72;zoomOut.disabled=raw.cameraLevel===1.26;
       base.hidden=v.blocked;base.classList.toggle('ynav-stadium-compact',!!v.room);miniHeader.querySelector('span').textContent=v.room?'MAP':'PLACES';joystick.hidden=v.blocked||!!pane||v.noWebGL||!(v.mode==='joystick'||(v.mode==='hybrid'&&isTouch()));
       // The paid stadium gate already gives the first-visit lesson; once admitted,
       // keep marked lesson accessible in Places/journal, not over the pitch.
@@ -817,8 +843,9 @@
       opts.onCoachGuide?.(!coach.hidden);speakPrompt();
       if(joystick.hidden)releaseStick();
       teachHighlights(raw,currentCoach);
-      if(v.blocked)return;
+      if(v.blocked){nextObjective?.hide();return;}
       layout();
+      nextObjective?.update(raw,{coachActive:!!currentCoach,blocked:v.blocked,pane:!!pane,globalHidden:!!progress?.hidden});
       const key=geometryKey(v);
       if(key!==geoKey){geoKey=key;cachedSatellite=null;lastSignature='';}
       syncBaked(v);const sig=key+'|'+renderedStyle()+'|'+pendingImage;
@@ -848,7 +875,7 @@
       destinations.classList.toggle('ynav-coached-places',!!coachWorldObjective(currentCoach,v.room?.id)&&!hidden);
       destinations.querySelectorAll('[data-destination]').forEach(btn=>{
         const id=btn.dataset.destination,coachTarget=!hidden?coachWorldObjective(currentCoach,v.room?.id)?.location:null;
-        const current=(coachTarget||v.objective?.id)===id;
+        const current=(coachTarget||v.objective?.id||nextObjective?.mapTarget())===id;
         btn.classList.toggle('active-job',v.objective?.id===id);btn.classList.toggle('selected',v.selected?.id===id);btn.classList.toggle('ynav-coach-destination',current);
         const name=v.locations.find(l=>l.id===id)?.name||id;
         btn.setAttribute('aria-label','Walk to '+name+(current?' · current objective':''));
@@ -859,14 +886,14 @@
       const arr=[];
       if(visible(base))arr.push(base.getBoundingClientRect());
       if(visible(coach))arr.push(coach.getBoundingClientRect());
-      if(visible(joystick))arr.push(joystick.getBoundingClientRect());
+      if(visible(joystick))arr.push(joystick.getBoundingClientRect());const nr=nextObjective?.rect();if(nr)arr.push(nr);
       return arr;
     }
     const resize=()=>{acc=1;update(1);};
     win.addEventListener('resize',resize);
     update(1);
-    return {update,isOpen,occupiedRects,replayTutorial,skipTutorial,worldObjective:()=>coach.hidden||pane||modelNow?.blocked?null:coachWorldObjective(currentCoach,modelNow?.room?.id||null),mapDiagnostics:()=>({style:renderedStyle(),source:renderedStyle()==='satellite'?'baked':'schematic',captureCount:0,captureMs:0,pending:pendingImage,bakedCacheEntries:bakedCache.size(),bounds:modelNow.bounds}),openMap:()=>openDialog('map'),openTutorial:()=>{step=0;return openDialog('guide');},close:()=>closeDialog(),
-      destroy(){disposed=true;stopSpeech();doc.body.classList.remove('navigation-ready');guide.remove();byId('hud')?.classList.remove('ynav-has-guide');opts.onCoachGuide?.(false);closeDialog(false);releaseStick();doc.removeEventListener('keydown',keyCapture,true);doc.removeEventListener('visibilitychange',visibility);win.removeEventListener('blur',blur);win.removeEventListener('resize',resize);setInlineLesson();setHighlights();base.remove();coach.remove();joystick.remove();overlay.remove();}};
+    return {update,isOpen,occupiedRects,replayTutorial,skipTutorial,worldObjective:()=>pane||modelNow?.blocked?null:!coach.hidden?coachWorldObjective(currentCoach,modelNow?.room?.id||null):nextObjective?.target()||null,mapDiagnostics:()=>({style:renderedStyle(),source:renderedStyle()==='satellite'?'baked':'schematic',captureCount:0,captureMs:0,pending:pendingImage,bakedCacheEntries:bakedCache.size(),bounds:modelNow.bounds}),openMap:()=>openDialog('map'),openTutorial:()=>{step=0;return openDialog('guide');},close:()=>closeDialog(),
+      destroy(){disposed=true;nextObjective?.destroy();stopSpeech();doc.body.classList.remove('navigation-ready');guide.remove();byId('hud')?.classList.remove('ynav-has-guide');opts.onCoachGuide?.(false);closeDialog(false);releaseStick();doc.removeEventListener('keydown',keyCapture,true);doc.removeEventListener('visibilitychange',visibility);win.removeEventListener('blur',blur);win.removeEventListener('resize',resize);setInlineLesson();setHighlights();base.remove();coach.remove();joystick.remove();overlay.remove();}};
   }
-  return {mount,create:mount,model,journey,coachProgress,coachState,chooseCoach,venueTip,observeCore,coreMilestones,coachPresentation,coachPrompt,createBridgeTracker,matchedDraft,createMovementTracker,activeObjective,stickVector,pathData,coachWorldObjective,separatePlayerMarker,BOUNDS,mapBounds,boundsViewBox,symbolScale,captureSatellite,terrainRaster,matchingBakedAerial,createBakedCache};
+  return {mount,create:mount,model,journey,coachProgress,coachState,chooseCoach,venueTip,observeCore,coreMilestones,coachPresentation,coachPrompt,createBridgeTracker,matchedDraft,createMovementTracker,activeObjective,stickVector,touchPreferences,dpadVector,pathData,coachWorldObjective,separatePlayerMarker,BOUNDS,mapBounds,boundsViewBox,symbolScale,captureSatellite,terrainRaster,matchingBakedAerial,createBakedCache};
 });

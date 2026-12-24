@@ -9,3 +9,10 @@
 .ymystic div:last-child{display:flex;gap:8px;margin-top:8px}
 
 .ymystic-item{padding:5px 8px;background:#16434a;border-radius:8px;border:1px solid #4b8584}.ymystic-item summary{min-height:44px;box-sizing:border-box}.ymystic-item p{font-size:.78rem}.ymystic-item button{width:100%}.ymystic>div:not(.ymystic-list){display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+/* The indexed serial lookup is lazy; no collection network load on the title screen. */
+.ymystic .ymystic-search{display:flex;align-items:flex-end;gap:8px;margin:10px 0}
+.ymystic-search label{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px;font-size:.78rem;color:#d5f3ee;font-weight:700}
+.ymystic-search input{width:100%;min-width:0;box-sizing:border-box;min-height:44px;border:1px solid #528382;border-radius:8px;background:#0d282c;color:#f0fffa;padding:9px 10px;font-size:16px}
+.ymystic-search input:focus-visible{outline:2px solid #ffc477;outline-offset:2px}
+.ymystic .ymystic-search button{flex:0 0 auto;text-align:center;background:#fac46b;color:#152b2b;font-weight:800;border-color:#fac46b}
+.ymystic .ymystic-tabs button{flex:1;text-align:center}.ymystic [hidden]{display:none!important}

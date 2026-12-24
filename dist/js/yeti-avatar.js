@@ -1,4 +1,4 @@
-/* Original cosmetic guest avatar profiles and private metadata-only Mystic
+/* Original cosmetic guest avatar profiles and metadata-only Mystic
    recreation references. No ownership/wallet, economics, or NFT artwork. */
 (function(root,factory){
  const api=factory();
@@ -14,7 +14,7 @@
   {id:'cocoa',name:'Cocoa Snow',description:'Warm snow-cream fur with cocoa shadows and blue features.',blue:0xe5d0b9,dark:0x68779c,lav:0x8196b8,tuftLight:0xf6e6cf,tuftShade:0xc4ab94,fringe:0xeedcc6},
   {id:'mint',name:'Pine Frost',description:'Frosted mint fur with cool teal-blue paws.',blue:0xb4d6c8,dark:0x507986,lav:0x77a4ac,tuftLight:0xd4e8db,tuftShade:0x91b8ac,fringe:0xc5dfd1}
  ].map(Object.freeze));
- // Private-only approximate fur palettes; not free originals or exact NFT art.
+ // Approximate fur palettes; not free originals or exact NFT art.
  const MYSTIC_PALETTES=Object.freeze([
   {id:'rose',name:'Rose Frost',description:'Fuchsia-inspired fur with deep blue-violet features.',blue:0xd57fa7,dark:0x73527f,lav:0xa878a6,tuftLight:0xf2b0ce,tuftShade:0xad5d89,fringe:0xe79bb9},
   {id:'ember',name:'Ember Snow',description:'Warm orange-inspired fur with cool blue features.',blue:0xe19a5f,dark:0x586f90,lav:0x8496b6,tuftLight:0xf6c18a,tuftShade:0xbc7040,fringe:0xefad76},
@@ -27,12 +27,14 @@
   const id=value?.id,label=value?.name,match=typeof label==='string'&&/^Mystic Yeti #(\d{1,4})$/.exec(label);
   if(typeof id!=='string'||!/^0x[0-9a-f]{64}$/.test(id)||!match||Number(match[1])<1||Number(match[1])>5555||label!=='Mystic Yeti #'+Number(match[1]))return null;
   const out={id,name:label,mapped:value.mapped===true},style={};
-  if(value.style?.face==='blue'||value.style?.face==='pink')style.face=value.style.face;
+  if(['blue','pink','purple'].includes(value.style?.face))style.face=value.style.face;
   if(value.style?.jersey==='sport')style.jersey='sport';
   if(Object.keys(style).length)out.style=style;
-  if(value.snapshotAt==="2026-12-24T12:43:54.000Z")out.snapshotAt=value.snapshotAt;
+  if(typeof value.snapshotAt==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value.snapshotAt)&&Number.isFinite(Date.parse(value.snapshotAt)))out.snapshotAt=value.snapshotAt;
+  if(value.frozen===true)out.frozen=true;
   return out;
  }
+ function snapshotDate(value){return new Date(value).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}).replace(',','');}
  function name(value){
   const cleaned=String(value||'').normalize('NFKC').replace(/[\p{Cc}\p{Cf}]/gu,'').replace(/[^\p{L}\p{M}\p{N}\s'’\-]/gu,'').trim().replace(/\s+/g,' ');
   return Array.from(cleaned).slice(0,20).join('');
@@ -48,11 +50,11 @@
  }
  function displayLabel(value){
   const p=normalize(value),look=palette(p.palette).name;
-  return p.mystic?p.mystic.name+' · '+look+' playable recreation'+(p.mystic.snapshotAt?' · verified snapshot Dec 24 2026':'')+' (not ownership)':look;
+  return p.mystic?p.mystic.name+' · '+look+' playable recreation'+(p.mystic.snapshotAt?' · verified snapshot '+snapshotDate(p.mystic.snapshotAt):'')+' (not ownership)':look;
  }
  function effectivePalette(value){
   const p=normalize(value),base=palette(p.palette),face=p.mystic?.style?.face;
-  return face?{...base,lav:face==='pink'?0xc68ea8:0x7899c4}:base;
+  return face?{...base,lav:face==='pink'?0xc68ea8:face==='purple'?0x9a82c8:0x7899c4}:base;
  }
  // Re-use the existing resident-style sport jersey silhouette on the original
  // torso bone, WITHOUT brand artwork, paid wardrobe entitlement or collider.
@@ -102,7 +104,7 @@
   function btn(text,cls,parent){const e=el('button',cls,text,parent);e.type='button';return e;}
   let current=initial,armed=false,dead=false;
   const header=el('header','yavatar-head');el('span','yavatar-kicker','ALPINE VALLEY · GUEST SETUP',header);el('h2','', 'Create your Yeti',header);
-  const intro=el('p','yavatar-copy','Choose an original look or a private Mystic metadata recreation, and an optional name. Every starter has the same gameplay.');
+  const intro=el('p','yavatar-copy','Choose an original look or a Mystic metadata recreation, and an optional name. Every starter has the same gameplay.');
   const preview=el('div','yavatar-preview');
   const canvas=el('canvas','yavatar-canvas',null,preview);canvas.width=240;canvas.height=240;canvas.setAttribute('aria-label','Preview of your selected Yeti appearance');
   const portrait=el('img','yavatar-portrait',null,preview);portrait.src='assets/design/concept-c-approved-entry.webp';portrait.alt='Approved Classic Alpine Concept C Yeti';portrait.width=160;portrait.height=160;
@@ -113,7 +115,7 @@
   const sourceId=el('small','yavatar-source-id');sourceId.hidden=true;
   const hasCatalog=!!globalThis.YetiMysticCatalog?.mount;
   const tabs=el('div','yavatar-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Appearance source');tabs.hidden=!hasCatalog;
-  const origTab=btn('Original looks','yavatar-tab',tabs),mysticTab=btn('Mystic collection · Private','yavatar-tab',tabs);
+  const origTab=btn('Original looks','yavatar-tab',tabs),mysticTab=btn('Mystic collection','yavatar-tab',tabs);
   origTab.id='yavatar-original-tab';mysticTab.id='yavatar-mystic-tab';
   origTab.setAttribute('role','tab');mysticTab.setAttribute('role','tab');
   origTab.setAttribute('aria-controls','yavatar-original-panel');mysticTab.setAttribute('aria-controls','yavatar-mystic-panel');
@@ -132,7 +134,7 @@
         const next=normalize({palette:choice,name:current.name,mystic:ref});
         current.palette=next.palette;current.mystic=next.mystic;armed=false;render(true);if(catalog?.panel)catalog.panel.open=false;sourceLabel.focus();
       }});
-      // Opening the private tab is the first explicit metadata request. No
+      // Opening the Mystic tab is the first explicit metadata request. No
       // network while the original creator is opened or kept on Originals.
       if(typeof catalog.open==='function')catalog.open();else if(catalog.panel)catalog.panel.open=true;
     }
@@ -150,7 +152,7 @@
     buttons.forEach(b=>b.setAttribute('aria-pressed',String(!current.mystic&&b.dataset.palette===p.id)));
     description.textContent=p.description;
     sourceLabel.hidden=sourceId.hidden=!current.mystic;
-    sourceLabel.textContent=current.mystic?current.mystic.name+' · '+(current.mystic.mapped?'Approximate fur palette':'Unsupported fur: Classic Alpine fallback')+(current.mystic.style?.face?' · '+current.mystic.style.face+' face-pad color':'')+(current.mystic.style?.jersey?' · original unbranded sport jersey':'')+(current.mystic.snapshotAt?' · verified featured snapshot Dec 24 2026, not live ownership':'')+' · playable recreation, not ownership. All unlisted traits remain metadata only.':'';
+    sourceLabel.textContent=current.mystic?current.mystic.name+(current.mystic.frozen?' · Frozen':'')+' · '+(current.mystic.mapped?'Approximate fur palette':'Unsupported fur: Classic Alpine fallback')+(current.mystic.style?.face?' · '+current.mystic.style.face+' face-pad color':'')+(current.mystic.style?.jersey?' · original unbranded sport jersey':'')+(current.mystic.snapshotAt?' · verified metadata snapshot '+snapshotDate(current.mystic.snapshotAt)+', not live ownership':'')+' · playable recreation, not ownership. All unlisted traits remain metadata only.':'';
     sourceId.textContent=current.mystic?current.mystic.id:'';
     confirm.hidden=true;start.textContent='Start season';
     if(withPreview){

@@ -154,3 +154,20 @@ body[data-room]:not([data-room=""]) #yetiNavTools .ynav-guide{display:none!impor
  #hud .ynav-guide.ynav-new{background:#ffce59;color:#123441}
  #hud .ynav-guide[hidden]{display:none!important}
 }
+
+/* Ergonomic movement controls use ample touch targets and respect active docks. */
+.ynav-stick{width:var(--stick-size,112px);height:var(--stick-size,112px);left:max(10px,env(safe-area-inset-left));bottom:max(var(--nav-bottom,10px),calc(env(safe-area-inset-bottom) + 8px))}
+.ynav-stick[data-side="right"]{left:auto;right:max(10px,env(safe-area-inset-right))}
+.ynav-dpad{display:none;position:relative;width:100%;height:100%;border-radius:25%;border:2px solid #b6efe783;background:#0f3f4dea;box-shadow:0 4px 12px #102f4950;pointer-events:none}
+.ynav-stick[data-style="dpad"] .ynav-stickbase{display:none}.ynav-stick[data-style="dpad"] .ynav-dpad{display:block}
+.ynav-dpad-dir{position:absolute;display:grid;place-items:center;width:33%;height:33%;border:1px solid #a6ded07a;background:#235763;border-radius:8px;color:#d8fff2;font-size:17px;line-height:1;font-weight:900}
+.ynav-dpad-dir.up{top:3%;left:33.5%}.ynav-dpad-dir.down{bottom:3%;left:33.5%}.ynav-dpad-dir.left{left:3%;top:33.5%}.ynav-dpad-dir.right{right:3%;top:33.5%}
+.ynav-stick[data-direction="up"] .ynav-dpad-dir.up,.ynav-stick[data-direction="down"] .ynav-dpad-dir.down,.ynav-stick[data-direction="left"] .ynav-dpad-dir.left,.ynav-stick[data-direction="right"] .ynav-dpad-dir.right{background:#ffce59;border-color:#ffedba;color:#173d44}
+.ynav-zoom{display:grid;grid-template-columns:repeat(2,minmax(44px,1fr));gap:3px;margin-top:4px;pointer-events:none}
+.ynav-zoom[hidden]{display:none!important}.ynav-zoom button{min-width:44px;min-height:44px;border:1px solid #a6e3df75;border-radius:11px;background:#123f4dea;font:800 22px/1 system-ui;box-shadow:0 3px 8px #082e3844}
+.ynav-zoom button:disabled{opacity:.45;cursor:default}.ynav-zoom button:active:not(:disabled){background:#ffce59;color:#123441}
+@media(max-width:600px) and (orientation:portrait){.ynav-tools{width:92px}.ynav-stick{width:var(--stick-size,112px);height:var(--stick-size,112px)}.ynav-zoom{gap:4px}}
+
+/* Inline vector arrows avoid platform emoji rendering on directional controls. */
+.ynav-sticktick svg{display:block;width:10px;height:10px}.ynav-dpad-dir svg{display:block;width:18px;height:18px}
+.ynav-sticktick.down svg,.ynav-dpad-dir.down svg{transform:rotate(180deg)}.ynav-sticktick.left svg,.ynav-dpad-dir.left svg{transform:rotate(-90deg)}.ynav-sticktick.right svg,.ynav-dpad-dir.right svg{transform:rotate(90deg)}
