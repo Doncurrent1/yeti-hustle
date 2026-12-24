@@ -141,6 +141,7 @@
   var playingWorld = false;
   var officialEl = null;
   var officialSrc = null;
+  var radioMusicHolds = 0;
   var activeDucks = {};
   var log = [];
   var peak = 0;
@@ -263,11 +264,15 @@
 
   function applyDucks() {
     if (!graph) return;
-    var deep = deepestDuck(Object.keys(activeDucks).map(function (k) { return activeDucks[k]; }));
+    var keys = Object.keys(activeDucks);
+    var deep = deepestDuck(keys.map(function (k) { return activeDucks[k]; }));
+    // The radio deliberately uses the Music bus. Its own modal must not dim
+    // that source; preserve all other ducks and normal ambience/FX behavior.
+    var musicDeep = radioMusicHolds ? deepestDuck(keys.filter(function(k){return k!=="modal";}).map(function(k){return activeDucks[k];})) : deep;
     var t = now();
-    graph.music.duck.gain.setTargetAtTime(dbToGain(deep.music), t, 0.08);
+    graph.music.duck.gain.setTargetAtTime(dbToGain(musicDeep.music), t, 0.08);
     graph.ambience.duck.gain.setTargetAtTime(dbToGain(deep.ambience), t, 0.08);
-    graph.music.filter.frequency.setTargetAtTime(deep.lowpass, t, 0.1);
+    graph.music.filter.frequency.setTargetAtTime(musicDeep.lowpass, t, 0.1);
   }
 
   function duck(name, holdMs) {
@@ -697,6 +702,7 @@
   }
 
   function startMusic() {
+    if (radioMusicHolds) return;
     var cfg = root.YETI_AUDIO_CONFIG || {};
     if (cfg.officialTrackUrl) {
       if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
@@ -714,12 +720,24 @@
     stopOfficialTrack();
   }
 
+  // A radio hold owns only the existing game music scheduler/official layer.
+  // It never changes persistent sound preferences or touches environmental FX.
+  function acquireRadioMusicHold() {
+    radioMusicHolds++;
+    if (radioMusicHolds === 1) { stopMusic(); applyDucks(); }
+    var released=false;
+    return function releaseRadioMusicHold(){
+      if(released)return; released=true;
+      radioMusicHolds=Math.max(0,radioMusicHolds-1);
+      if(!radioMusicHolds){applyDucks();reconcilePlayback();}
+    };
+  }
   function isHidden() { return typeof document !== "undefined" && document.hidden; }
   function reconcilePlayback() {
     if (!unlocked || !audioCtx || !graph) return;
     if (muted || !playingWorld) { stopMusic(); stopAmbience(); stopComputerHum(); return; }
     if (isHidden() || audioCtx.state !== "running") return;
-    startMusic(); startAmbience();
+    if (!radioMusicHolds) startMusic(); startAmbience();
   }
 
   // Only one initialization/priming source. Later gestures can retry a suspended
@@ -873,7 +891,8 @@
     setIndoors: setIndoors,
     duck: duck,
     unduck: unduck,
-    lifecycle: function () { return Object.assign({}, lifecycle, { activeLoops: Object.keys(ambienceNodes), musicScheduled: !!musicTimer }); },
+    acquireRadioMusicHold: acquireRadioMusicHold,
+    lifecycle: function () { return Object.assign({}, lifecycle, { activeLoops: Object.keys(ambienceNodes), musicScheduled: !!musicTimer, radioMusicHolds: radioMusicHolds, officialMusicActive: !!officialEl }); },
     tick: tick,
     stopComputerHum: stopComputerHum,
     getPrefs: function () { return prefs; },

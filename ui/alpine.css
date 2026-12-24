@@ -5,6 +5,7 @@ body.night { background:linear-gradient(#10253e,#264766 65%,#156271)!important }
 button:focus-visible { outline:3px solid #f58031;outline-offset:2px }
 svg { vertical-align:middle;flex:none }
 #title { background:#092c3ce0;justify-content:safe center }
+#title[data-startup]:not([data-startup="ready"]){background:#092c3c}
 #title .yetiArt { width:min(22vh,190px);border:4px solid var(--mint);border-radius:36%;box-shadow:none;transform:none }
 #title .titleCard { background:none;border:none;box-shadow:none;padding:12px 0;margin:0 }
 #title .titleCard h1,#title h1 .life { color:white;font:1000 clamp(32px,8vw,70px)/1 system-ui;letter-spacing:-.055em;text-shadow:none;transform:none;margin:0 0 12px }

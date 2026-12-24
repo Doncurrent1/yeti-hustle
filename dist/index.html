@@ -7,16 +7,14 @@
 <link rel="icon" href="data:," />
 <title>Yeti Hustle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
   body {
     margin: 0; overflow: hidden; color: #fff7e8;
     font-family: "Nunito", ui-rounded, system-ui, sans-serif;
-    background:
-      radial-gradient(ellipse 90% 60% at 72% 22%, rgba(255,150,190,.38), transparent 60%),
-      repeating-radial-gradient(circle at 72% 30%, #5b2ea6 0 54px, #47207f 54px 108px, #6d3bb8 108px 162px, #3d1a70 162px 216px);
+    background:#092c3c;
     user-select: none; -webkit-user-select: none;
   }
   #scene { position: fixed; inset: 0; touch-action: none; }
@@ -189,47 +187,33 @@
   .leaderRow .who { flex: 1; }
   .leaderRow .pts { font-variant-numeric: tabular-nums; }
 
-  /* ---------- Title screen ---------- */
+  /* ---------- Approved entry, from the FIRST paint ---------- */
   #title {
     position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; text-align: center; padding: 18px 16px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-    background: radial-gradient(ellipse 80% 55% at 50% 38%, rgba(70,25,140,.25), rgba(24,6,52,.72) 78%);
-    overflow-y: auto;
+    justify-content: safe center; text-align: center; padding: 18px 16px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background:#092c3ce0; overflow-y: auto;font-family:system-ui,sans-serif;
   }
-  #title.hidden { display: none; }
-  #title .yetiArt {
-    width: min(300px, 58vw); aspect-ratio: 1; object-fit: cover; border-radius: 30px;
-    border: 4px solid #fff; box-shadow: 0 16px 44px rgba(0,0,0,.55); transform: rotate(-2deg);
-  }
-  #title h1 {
-    font-family: "Baloo 2", ui-rounded, sans-serif; font-size: clamp(52px, 13vw, 92px); line-height: .95;
-    margin: 14px 0 2px; font-weight: 800; letter-spacing: .01em; color: #fff;
-    text-shadow: 0 4px 0 #1477d4, 0 8px 0 rgba(20,10,60,.85), 0 14px 30px rgba(0,0,0,.5);
-  }
-  #title h1 .life { color: #ffd23c; text-shadow: 0 4px 0 #d63a8a, 0 8px 0 rgba(20,10,60,.85), 0 14px 30px rgba(0,0,0,.5); }
-  #title .titleCard {
-    margin-top: 14px; padding: 6px 22px 14px; max-width: min(580px, 94vw);
-    background: rgba(24,6,52,.62); border: 2px solid rgba(255,255,255,.18);
-    border-radius: 26px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-    box-shadow: 0 14px 36px rgba(0,0,0,.38);
-  }
-  #title .titleCard h1 { margin-top: 6px; }
-  #title .tag { font-weight: 900; font-size: clamp(15px, 4vw, 19px); color: #f3eaff; margin: 4px auto 2px; max-width: 520px; line-height: 1.4; }
-  #title .how { font-weight: 800; font-size: 14px; color: #d9c9ff; margin: 2px auto 2px; max-width: 520px; line-height: 1.45; }
-  #title .btnCol { width: min(380px, 92vw); display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
-  #playBtn, #continueBtn {
-    min-height: 62px; border-radius: 999px; font-family: "Baloo 2", ui-rounded, sans-serif;
-    font-size: 25px; font-weight: 800; border: 3.5px solid #fff; color: #fff;
-    background: linear-gradient(180deg,#3ddc68,#0c9a44); box-shadow: 0 7px 0 #075c29, 0 14px 30px rgba(0,0,0,.45);
-    text-shadow: 0 2px 0 rgba(0,0,0,.3);
-  }
-  #continueBtn { background: linear-gradient(180deg,#2ea6ff,#1477d4); box-shadow: 0 7px 0 #0a4a86, 0 14px 30px rgba(0,0,0,.45); font-size: 21px; min-height: 56px; }
-  #playBtn:active, #continueBtn:active { transform: translateY(4px); }
-  #connectBtn {
-    min-height: 50px; border-radius: 999px; font-weight: 900; font-size: 15px;
-    background: rgba(26,10,54,.75); color: #bda8ec; border: 2.5px dashed rgba(255,255,255,.45);
-  }
-  #title .foot { margin-top: 14px; font-size: 12.5px; font-weight: 800; color: rgba(233,220,255,.75); }
+  #title[data-startup]:not([data-startup="ready"]){background:#092c3c}
+  #title.hidden,#title [hidden]{display:none!important}
+  #title .yetiArt{width:min(22vh,190px);aspect-ratio:1;object-fit:cover;border:4px solid #88efd1;border-radius:36%;flex:none}
+  #title .titleCard{background:none;border:0;box-shadow:none;padding:12px 0;margin:0;max-width:min(580px,94vw)}
+  #title .titleCard h1{color:white;font:1000 clamp(32px,8vw,70px)/1 system-ui;letter-spacing:-.055em;margin:0 0 12px}
+  #title h1 .life{color:#ffce59}
+  #title .tag,#title .how,#title .foot{color:#e6fff9;text-shadow:none}
+  #title .tag{font-weight:850;font-size:clamp(15px,4vw,19px);margin:4px auto 2px;line-height:1.4}
+  #title .how{max-width:380px;font-weight:500;font-size:14px;line-height:1.45;margin:2px auto}
+  #title .btnCol{width:min(380px,92vw);display:flex;flex-direction:column;gap:10px;margin-top:16px}
+  #title .btnCol button,#startupRetry{color:#103441;background:#ffce59;border:0;border-radius:15px;box-shadow:0 3px #c88730;text-shadow:none;font-weight:850;line-height:1.25;font-family:inherit;font-size:16px;min-height:46px;padding:10px 16px}
+  #title #googleBtn{background:#e4f6ed;box-shadow:none;color:#103441;font-size:14px}
+  #title #connectBtn{background:none;box-shadow:none;color:#88efd1;min-height:38px;font-size:14px}
+  #title .foot{margin-top:14px;font-size:12.5px;font-weight:750;line-height:1.4}
+  #startupGate{width:min(330px,90vw);margin-top:12px;color:#d9f7ed}
+  #startupGate p{margin:0 0 12px;font-size:14px;line-height:1.4}
+  #startupStatus{font-weight:800}
+  #startupGate .startupLine{height:4px;border-radius:9px;background:#315866;overflow:hidden;margin:0 auto 12px;width:100%}
+  #startupGate .startupLine::after{content:"";display:block;width:42%;height:100%;background:#88efd1;border-radius:9px}
+  #title[data-startup="failed"] .startupLine{display:none}
+  #webglFallback{z-index:40}
   .scoreHero { text-align: center; }
   .scoreHero .grade {
     font-family: "Baloo 2", sans-serif; font-size: 84px; font-weight: 800; line-height: 1; color: #ffd23c;
@@ -241,7 +225,6 @@
     .stat .v { font-size: 16.5px; }
     #toast { top: 138px; }
     .placeLabel { font-size: 13.5px; min-height: 36px; padding: 5px 10px; }
-    #title .yetiArt { width: min(230px, 52vw); }
   }
   @media (prefers-reduced-motion: reduce) {
     #endDayBtn.pulse { animation: none; }
@@ -278,6 +261,26 @@
   body.night { background: linear-gradient(180deg,#07031f 0%,#1b0f4a 55%,#312e81 100%) !important; }
   body.dusk { background: linear-gradient(180deg,#312e81 0%,#7c3aed 55%,#f59e0b 130%) !important; }
 </style>
+<script>
+(function(){
+ var theme=false,ready=false,failed=false,timer=null;
+ function render(){
+  var title=document.getElementById("title"),gate=document.getElementById("startupGate"),controls=document.getElementById("entryControls"),message=document.getElementById("startupStatus"),retry=document.getElementById("startupRetry");
+  if(!title||!gate||!controls||!message||!retry)return;
+  if(theme&&ready){clearTimeout(timer);title.dataset.startup="ready";title.setAttribute("aria-busy","false");gate.hidden=true;controls.hidden=false;return;}
+  title.dataset.startup=failed?"failed":"loading";controls.hidden=true;gate.hidden=false;retry.hidden=!failed;
+  message.textContent=failed?"Alpine Valley could not finish loading. Retry to reconnect. Your saved season stays on this device.":"Preparing Alpine Valley…";
+ }
+ window.YetiStartup={
+   theme:function(ok){theme=!!ok;if(!ok)failed=true;render();},
+   ready:function(){ready=true;render();},
+   start:function(){render();timer=setTimeout(function(){if(!(theme&&ready)){failed=true;render();}},12000);}
+ };
+ window.addEventListener("error",function(e){if(e.error&&!ready){failed=true;render();}},true);
+})();
+</script>
+<link id="alpineTheme" rel="stylesheet" href="ui/alpine.css" media="print"
+      onload="this.media='all';YetiStartup.theme(true)" onerror="YetiStartup.theme(false)">
 </head>
 <body>
 <div id="scene" aria-label="Yeti Hustle town. Tap a place label or tap the ground to walk there."></div>
@@ -314,22 +317,27 @@
 <div class="scrim" id="panelScrim"><div class="card" id="panelCard" role="dialog" aria-modal="true"></div></div>
 <div class="scrim center" id="modalScrim"><div class="card" id="modalCard" role="dialog" aria-modal="true"></div></div>
 
-<div id="title">
+<div id="title" data-startup="loading" aria-busy="true">
   <img class="yetiArt" src="assets/design/concept-c-approved-entry.webp" alt="Concept C Yeti: white faceted fur, blue face, orange scarf">
   <div class="titleCard">
     <h1>YETI <span class="life">HUSTLE</span></h1>
-    <p class="tag">One blocky Yeti. One crypto town on Sui. Thirty days to make it.</p>
-    <p class="how">Each day you get 100% energy: take gigs, save, lend, trade, shop and hang out. One life event pops up every day - dodge the scams, choose well. Grow your wallet and reputation before the season ends. Go broke and it's back to the cave.</p>
+    <p class="tag">30 days. One mountain town. Make it yours.</p>
+    <p class="how">Take gigs, dodge scams and grow your savings before the season ends.</p>
   </div>
-  <div class="btnCol">
+  <div id="startupGate" role="status" aria-live="polite">
+    <div class="startupLine" aria-hidden="true"></div><p id="startupStatus">Preparing Alpine Valley…</p>
+    <button id="startupRetry" type="button" hidden onclick="location.reload()">Retry loading</button>
+    <noscript><p>Enable JavaScript to play. Your local save will remain on this device.</p></noscript>
+  </div>
+  <div class="btnCol" id="entryControls" hidden>
     <button id="continueBtn" hidden>Continue Season</button>
+    <button id="playBtn">Play as Guest</button>
     <button id="googleBtn">Continue with Google</button>
-    <button id="playBtn">▶ Play as Guest</button>
     <button id="connectBtn">Sui Testnet badges: preview</button>
   </div>
-  <p class="foot">Guest play is always open · Google login is for Sui Testnet badges · built for the CLAY Hackathon (Lofi × Sui)</p>
+  <p class="foot">No login required · Google is optional for testnet badges</p>
 </div>
-
+<script>YetiStartup.start();</script>
 <script src="assets/three.min.js"></script>
 <script src="js/yeti-camera.js"></script>
 <script src="js/yeti-audio.js"></script>
@@ -350,6 +358,8 @@
 <script src="js/yeti-market-reference-ui.js"></script>
 <link rel="stylesheet" href="ui/navigation.css">
 <link rel="stylesheet" href="ui/market-reference.css">
+<link rel="stylesheet" href="ui/radio.css">
+<script src="js/yeti-radio.js"></script>
 <script>
 "use strict";
 /* ============================== YETI HUSTLE ============================== */
@@ -513,6 +523,7 @@ var modalDuckActive=false;
 function syncAudioWorld() {
   if (!window.YetiAudio) return;
   YetiAudio.setMuted(!!S.muted, false);
+  syncRadioPreferences();
   var hasModal=$("panelScrim").classList.contains("open")||$("modalScrim").classList.contains("open");if(hasModal!==modalDuckActive){modalDuckActive=hasModal;if(hasModal)YetiAudio.duck("modal",Infinity);else YetiAudio.unduck("modal");}
   YetiAudio.setWorld({
     weather: S.weather, phase: phaseForEnergy(S.energy),
@@ -2398,12 +2409,57 @@ function runScriptChoice(c) {
 function phoneEventDue() { return PHONE_SCRIPTS.some(function (ev) { return S.day === ev.day && S.usedEvents.indexOf(ev.id) < 0; }); } /* quiet no-message days between scripts */
 var phoneEventTimer=null;
 function queuePhoneEvent(delay){if(phoneEventTimer||$("modalCard").dataset.locked==="phone")return;phoneEventTimer=setTimeout(()=>{phoneEventTimer=null;showEvent();},delay);}
+var radioPlayer=null,radioAudioContext=null,radioStateListener=null,radioPrefsSignature="";
+function forgetRadio(){
+ if(radioAudioContext&&radioStateListener)radioAudioContext.removeEventListener("statechange",radioStateListener);
+ radioAudioContext=radioStateListener=null;radioPlayer=null;radioPrefsSignature="";
+ $("modalCard")?.classList.remove("radioCard");
+}
+function closeRadio(){if(radioPlayer)radioPlayer.destroy();else forgetRadio();}
+function syncRadioPreferences(){
+ if(!radioPlayer||!window.YetiAudio)return;
+ var p=YetiAudio.getPrefs(),signature=[p.muted,p.music].join("|");
+ if(signature!==radioPrefsSignature){radioPrefsSignature=signature;radioPlayer.setGlobalAudio(p);}
+}
+function openIdlePhone(){
+ if(S.over||S.eventPending||phoneEventDue()||phoneEventTimer||$("modalCard").dataset.locked)return;
+ clearManual();cancelRoute();closeRadio();
+ var card=$("modalCard");card.classList.remove("settingsCard");card.classList.add("phoneCard","radioHomeCard");card.setAttribute("aria-label","Burner Phone");
+ card.innerHTML='<div class="phoneHead">BURNER PHONE</div><h2>Alpine inbox</h2><p class="lede">No new messages. Take a moment to unwind.</p><p class="note">Mood '+moodScore()+'/100 · Heat '+(S.heat||0)+'/5</p>';
+ var radioBtn=document.createElement("button");radioBtn.type="button";radioBtn.className="bigBtn";radioBtn.textContent="Open Yeti Radio";
+ radioBtn.onclick=openYetiRadio;card.appendChild(radioBtn);
+ var done=document.createElement("button");done.type="button";done.className="ghostBtn";done.textContent="Back to town";done.onclick=closeModal;card.appendChild(done);
+ $("modalScrim").classList.add("open");syncAudioWorld();sfx("phoneOpen");window.YetiAudio?.duck?.("modal",Infinity);radioBtn.focus({preventScroll:true});
+}
+function openYetiRadio(){
+ var card=$("modalCard");
+ if(radioPlayer||!playing||S.over||card.dataset.locked||phoneEventTimer||!$("modalScrim").classList.contains("open"))return;
+ if(S.eventPending||phoneEventDue()){showEvent();return;}
+ if(!window.YetiRadio||!window.YetiAudio?.acquireRadioMusicHold){toast("Radio unavailable in this build.");return;}
+ card.classList.remove("phoneCard","settingsCard","radioHomeCard");card.classList.add("radioCard");card.setAttribute("aria-label","Yeti Radio");card.replaceChildren();
+ radioPlayer=YetiRadio.mount(card,{
+   acquireMusicHold:()=>YetiAudio.acquireRadioMusicHold(),
+   connectMedia:el=>{
+     YetiAudio.unlock();var ctx=YetiAudio.context(),graph=YetiAudio.graph();
+     if(!ctx||ctx.state!=="running"||!graph||typeof ctx.createMediaElementSource!=="function")throw Error("Music bus unavailable");
+     var node=ctx.createMediaElementSource(el);node.connect(graph.musicIn);
+     if(!radioAudioContext){
+       radioAudioContext=ctx;radioStateListener=()=>{if(ctx.state!=="running")radioPlayer?.engine.pause();};
+       ctx.addEventListener("statechange",radioStateListener);
+     }
+     return ()=>node.disconnect();
+   },
+   onDestroy:forgetRadio,onClose:()=>{if(S.eventPending||phoneEventDue())showEvent();else openIdlePhone();}
+ });
+ syncRadioPreferences();syncAudioWorld();
+}
 function showEvent() {
   if(S.over||$("modalCard").dataset.locked==="phone")return;
   var due = PHONE_SCRIPTS.filter(function (ev) {
     return S.day === ev.day && S.usedEvents.indexOf(ev.id) < 0;
   });
   if (!due.length) { toast("Burner Phone: no new messages. Mood " + moodScore() + ", Heat " + (S.heat || 0) + "/5.", 2800); return; }
+  closeRadio();
   var ev0 = due[0];
   var ev = { id: ev0.id, tag: ev0.tab, title: ev0.title, body: ev0.body,
     choices: scriptChoices(ev0).map(function (c) { return { label: c.label + (c.energy ? " (" + c.energy + "% energy)" : ""), can: !(c.energy < 0 && S.energy < -c.energy), run: runScriptChoice(c) }; }) };
@@ -2462,7 +2518,7 @@ function showEvent() {
   sfx("phoneOpen");if(window.YetiAudio)YetiAudio.duck("modal",Infinity);
   if (ev0 && /scam|LOFI|whitelist|faucet|script/i.test(ev0.title + ev0.body)) sfx("scamPing");
 }
-function closeModal() { if ($("modalCard").dataset.locked) { toast("Finish this first: make a choice.", 2400); return; } cancelSummaryTimers();var open=$("modalScrim").classList.contains("open");$("modalCard").classList.remove("phoneCard","settingsCard"); $("modalScrim").classList.remove("open"); if(open)sfx("close"); if (window.YetiAudio) YetiAudio.stopComputerHum(); updateHUD(); }
+function closeModal() { if ($("modalCard").dataset.locked) { toast("Finish this first: make a choice.", 2400); return; } var returnToPhone=$("modalCard").matches(".radioCard,.radioHomeCard");closeRadio();cancelSummaryTimers();var open=$("modalScrim").classList.contains("open");$("modalCard").classList.remove("phoneCard","settingsCard"); $("modalScrim").classList.remove("open"); if(open)sfx("close"); if (window.YetiAudio) YetiAudio.stopComputerHum(); updateHUD();if(returnToPhone)$("phoneBtn")?.focus({preventScroll:true}); }
 
 /* ---------------- End of day / season ---------------- */
 function earlyBankrupt(){return bankrupt(S);}
@@ -2616,7 +2672,7 @@ function recordLocalBest(pts,grade,finished){
  }catch(e){return [];}
 }
 function gameOver(finishedSeason) {
-  cancelRoute();clearManual();finishedSeason=!!finishedSeason;S.finishedSeason=finishedSeason;S.over = true; S.finalPending = false; S.pendingNextDay = false; delete $("modalCard").dataset.locked; save();
+  closeRadio();cancelRoute();clearManual();finishedSeason=!!finishedSeason;S.finishedSeason=finishedSeason;S.over = true; S.finalPending = false; S.pendingNextDay = false; delete $("modalCard").dataset.locked; save();
   closePanel();
   var pts = score(), grade = gradeFor(pts),localScores=recordLocalBest(pts,grade[0],finishedSeason);
   var rivals = [
@@ -2740,7 +2796,7 @@ var startRevealActive=false,startRevealTimer=null;
 function dismissStartReveal(){if(startRevealTimer){clearTimeout(startRevealTimer);startRevealTimer=null;}startRevealActive=false;var card=$('seasonReveal');if(card)card.hidden=true;navigationUI?.update?.(.1);}
 function showStartReveal(){var card=$('seasonReveal');if(!card||S.day!==1||S.over)return;dismissStartReveal();var rekt=S.startType==='rekt';card.dataset.kind=rekt?'rekt':'airdrop';$('revealTitle').textContent=rekt?'Rekt Baby':'Airdrop Baby';$('revealTag').textContent=rekt?'A smaller wallet. A faster gym grind: Pro in 2 sessions instead of 3.':'A lucky airdrop gave you a little head start. Make it last.';$('revealCash').textContent=fmt(S.wallet)+' Cash';card.dataset.run=S.runId;card.hidden=false;startRevealActive=true;$('revealDismiss').onclick=dismissStartReveal;$('revealFirstGig').onclick=()=>{dismissStartReveal();goToLocation('gigs');};startRevealTimer=setTimeout(dismissStartReveal,7000);navigationUI?.update?.(.1);}
 function startGame(fresh) {
-  dismissStartReveal();if(fresh)delete $("modalCard").dataset.locked;
+  closeRadio();dismissStartReveal();if(fresh)delete $("modalCard").dataset.locked;
   if(phoneEventTimer){clearTimeout(phoneEventTimer);phoneEventTimer=null;}cancelSummaryTimers();
   ensureAudio();
   if (fresh) {
@@ -2792,7 +2848,7 @@ function boot() {
     camera = { updateProjectionMatrix: function () {} };
     renderer = { shadowMap: { enabled: false }, setSize: function () {}, domElement: document.createElement("div") };
     document.body.insertAdjacentHTML("beforeend",
-      "<div id='webglFallback' role='status' style='position:fixed;inset:118px 12px auto 12px;z-index:40;pointer-events:none;background:#fff;color:#123;padding:8px;border-radius:14px;font-weight:800'>3D is unavailable on this device, so guest play uses the location list below. Your save, energy, gigs and badges still work.</div>");
+      "<div id='webglFallback' hidden role='status' style='position:fixed;inset:118px 12px auto 12px;z-index:40;pointer-events:none;background:#fff;color:#123;padding:8px;border-radius:14px;font-weight:800'>3D is unavailable on this device, so guest play uses the location list below. Your save, energy, gigs and badges still work.</div>");
   }
   try{var mp=JSON.parse(localStorage.getItem("yeti-display")||"{}").movementMode;if(["hybrid","tap","joystick"].includes(mp))movementMode=mp;}catch(e){}
   buildLabelsAndNav();
@@ -2845,13 +2901,11 @@ function boot() {
     if(gymActivity||sleepActivity)return;
     if (!playing || modalOpen() || doorTransitionActive) return;
     ensureAudio();
-    if (S.eventPending) {
+    if (S.eventPending || phoneEventDue()) {
       S.eventPending = false; updateHUD();
       toast("Burner Phone buzzes.", 1200);
       queuePhoneEvent(500);
-    } else {
-      toast("Burner Phone: no new messages. Mood " + moodScore() + ", Heat " + (S.heat || 0) + "/5.", 2800);
-    }
+    } else openIdlePhone();
   });
   $("endDayBtn").addEventListener("click", endDay);
   $("helpBtn").textContent="⚙";$("helpBtn").setAttribute("aria-label","Settings");$("helpBtn").addEventListener("click", function () { if(doorTransitionActive||modalOpen()||gymActivity||sleepActivity)return;ensureAudio(); sfx("settings"); showSettings(); });
@@ -2865,6 +2919,15 @@ function boot() {
   });
   document.addEventListener("focusin", function (ev) {
     if (ev.target && ev.target.tagName === "BUTTON") sfx("hover");
+  });
+  window.addEventListener("pagehide",()=>{if(radioPlayer){closeRadio();$("modalScrim").classList.remove("open");}});
+  $("modalCard").addEventListener("keydown",ev=>{
+    if(ev.key!=="Tab"||!$("modalCard").matches(".radioCard,.radioHomeCard"))return;
+    var controls=Array.from($("modalCard").querySelectorAll("button:not([disabled]),select:not([disabled]),input:not([disabled])")).filter(el=>el.getClientRects().length);
+    if(!controls.length)return;
+    if((ev.shiftKey&&document.activeElement===controls[0])||(!ev.shiftKey&&document.activeElement===controls[controls.length-1])){
+      ev.preventDefault();controls[ev.shiftKey?controls.length-1:0].focus({preventScroll:true});
+    }
   });
   $("panelScrim").addEventListener("click", function (ev) {
     if (ev.target === $("panelScrim")) closePanel();
@@ -2936,6 +2999,7 @@ function boot() {
       walkTo(rand(-2.6, 2.6), rand(-1.5, 3.2), null);
     }
   }, 3400);
+  window.YetiStartup?.ready();
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
 else boot();
