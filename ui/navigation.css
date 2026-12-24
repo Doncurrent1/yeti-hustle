@@ -75,3 +75,5 @@
 .ynav-tools .ynav-firstgig{background:#ffce59;color:#123441;border:1px solid #fff3bc;font-size:11px;line-height:1.1;font-weight:850;border-radius:9px;padding:5px 6px;min-height:32px}
 .ynav-tools .ynav-firstgig[hidden]{display:none!important}
 .ynav-tools .ynav-firstgig:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+.ynav-tools .ynav-guide[hidden]{display:none!important}

@@ -14,7 +14,25 @@
   function free(x,z){if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>bound+.001||Math.abs(z)>bound+.001||!waterFree(x,z))return false;
    if(obstacles.some(o=>{var dx=x-o.x,dz=z-o.z;if(o.w&&o.d){var c=Math.cos(o.yaw||0),s=Math.sin(o.yaw||0);return Math.abs(c*dx-s*dz)<o.w/2+.18&&Math.abs(s*dx+c*dz)<o.d/2+.18;}return Math.hypot(dx,dz)<(o.r||.2)+.18;}))return false;
    return !locs().some(l=>{var f=l.footprint,dx=x-l.pos[0],dz=z-l.pos[1];if(!f)return Math.hypot(dx,dz)<(l.r||2)+.23;var c=Math.cos(f.yaw||0),s=Math.sin(f.yaw||0);return Math.abs(c*dx-s*dz)<f.w/2+.23&&Math.abs(s*dx+c*dz)<f.d/2+.23;});}
-  function clear(a,b,onlyWater){var len=dist(a,b),steps=Math.max(1,Math.ceil(len/.15));for(var i=0;i<=steps;i++){var t=i/steps,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;if(!(onlyWater?waterFree(x,z):free(x,z)))return false;}return true;}
+  // A long route sampled every .15 units could miss a tiny building corner,
+  // while a shorter movement timestep detects it and cancels. Use continuous
+  // segment-vs-solid checks for BOTH planning and movement. Water/bridge masks
+  // are sampled more densely, since bridge and shoreline shape are not one solid.
+  function rectHit(a,b,x,z,w,d,yaw,pad){
+   var c=Math.cos(yaw||0),s=Math.sin(yaw||0),ax=c*(a.x-x)-s*(a.z-z),az=s*(a.x-x)+c*(a.z-z),bx=c*(b.x-x)-s*(b.z-z),bz=s*(b.x-x)+c*(b.z-z);
+   var lo=0,hi=1,axes=[[ax,bx-ax,w/2+pad-1e-9],[az,bz-az,d/2+pad-1e-9]];
+   for(var v of axes){var from=v[0],delta=v[1],half=v[2];if(Math.abs(delta)<1e-12){if(Math.abs(from)>=half)return false;continue;}var t0=(-half-from)/delta,t1=(half-from)/delta;lo=Math.max(lo,Math.min(t0,t1));hi=Math.min(hi,Math.max(t0,t1));if(lo>=hi)return false;}return lo<hi;
+  }
+  function solidSegment(a,b){
+   for(var o of obstacles){if(o.w&&o.d){if(rectHit(a,b,o.x,o.z,o.w,o.d,o.yaw,.18))return false;}else if(segmentDistance(o.x,o.z,a,b)<(o.r||.2)+.18-1e-9)return false;}
+   for(var l of locs()){var f=l.footprint;if(f){if(rectHit(a,b,l.pos[0],l.pos[1],f.w,f.d,f.yaw,.23))return false;}else if(segmentDistance(l.pos[0],l.pos[1],a,b)<(l.r||2)+.23-1e-9)return false;}
+   return true;
+  }
+  function clear(a,b,onlyWater){
+   if(![a.x,a.z,b.x,b.z].every(Number.isFinite))return false;
+   if(!onlyWater){if(Math.max(Math.abs(a.x),Math.abs(a.z),Math.abs(b.x),Math.abs(b.z))>bound+.001||!solidSegment(a,b))return false;}
+   var len=dist(a,b),steps=Math.max(1,Math.ceil(len/.04));for(var i=0;i<=steps;i++){var t=i/steps,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;if(!waterFree(x,z))return false;}return true;
+  }
   function coords(i){return {x:-bound+(i%n)*step,z:-bound+Math.floor(i/n)*step};}
   function makeGrid(){if(grid)return;grid=new Uint8Array(n*n);for(var i=0;i<grid.length;i++){var p=coords(i);grid[i]=free(p.x,p.z)?1:0;}}
   function nearestNode(p,requireLine){var ix=Math.round((p.x+bound)/step),iz=Math.round((p.z+bound)/step),best=-1,bestD=Infinity;

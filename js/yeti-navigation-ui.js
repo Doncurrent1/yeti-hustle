@@ -325,7 +325,10 @@
       const sig=JSON.stringify([v.locations,v.river,v.paths,v.bridges]);
       if(sig!==lastSignature){lastSignature=sig;maps.forEach(m=>staticDraw(m,v));}
       maps.forEach(m=>{if(!m.large||pane==='map')dynamicDraw(m,v);});
-      const hintLabels={gig:'First gig →',meme:'Finish your meme →',rest:'Rest at Home →',phone:'Day 2 message →'};firstGig.hidden=seen||!v.guideStage;setText(firstGig,hintLabels[v.guideStage]||'First gig →');firstGig.setAttribute('aria-label',({gig:'Walk to Gig Board for your first gig',meme:'Go to Home computer to finish your meme',rest:'Return home to rest',phone:'Read your Day 2 phone message'})[v.guideStage]||'Walk to Gig Board for your first gig');
+      const hintLabels={gig:'First gig →',meme:'Finish your meme →',rest:'Rest at Home →',phone:'Day 2 message →'};
+      // Keep the map, but move optional guidance into its expanded panel indoors.
+      // The full portrait guide stack obscured actual staff/counter targets.
+      guide.hidden=!!v.room;firstGig.hidden=!!v.room||seen||!v.guideStage;setText(firstGig,hintLabels[v.guideStage]||'First gig →');firstGig.setAttribute('aria-label',({gig:'Walk to Gig Board for your first gig',meme:'Go to Home computer to finish your meme',rest:'Return home to rest',phone:'Read your Day 2 phone message'})[v.guideStage]||'Walk to Gig Board for your first gig');
       const txt=v.noWebGL?'3D fallback · locations':v.room?'You: inside '+v.room.shortName:v.selected?'To '+v.selected.shortName:v.endpoint?'Walking…':'You · Alpine Valley';
       setText(miniStatus,txt);
       setText(mapStatus,v.newGigs&&!v.objective&&!v.room?'New gigs on the board.':v.objective?'Active job: '+v.objective.label:(v.room?'You are inside '+v.room.name+'.':v.endpoint?'Route: '+(v.selected?.name||'selected waypoint'):'You are in Alpine Valley.'));

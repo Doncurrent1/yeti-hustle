@@ -1361,7 +1361,7 @@ function updateManualMovement(dt){
 function updateAutoMovement(dt){
  if(!walkTarget||S.over||(playing&&(modalOpen()||doorTransitionActive)))return null;
  var dx=walkTarget.x-yeti.position.x,dz=walkTarget.z-yeti.position.z,dist=Math.hypot(dx,dz);walkTimer+=dt;
- if(dist<.005){walkTarget=null;if(routeQueue.length){walkTarget=routeQueue.shift();walkTimer=0;}else{routeSpeed=0;var fn=onArrive;onArrive=null;if(fn)fn();}return null;}
+ if(dist<.005){if(dist>1e-8){var exact=applyMotion(dx,dz,false);if(!exact.x&&!exact.z){cancelRoute("Path blocked. Use an open path or crossing.");return null;}}walkTarget=null;if(routeQueue.length){walkTarget=routeQueue.shift();walkTimer=0;}else{routeSpeed=0;var fn=onArrive;onArrive=null;if(fn)fn();}return null;}
  if(walkTimer>12){cancelRoute("Path blocked. Choose another route.");return null;}
  var max=activeRoom?2.3:4.8,desired=routeQueue.length?max:Math.min(max,Math.max(.55,Math.sqrt(2*12*dist)));routeSpeed+=(desired-routeSpeed)*(1-Math.exp(-dt*8.5));
  var step=Math.min(dist,Math.max(.12,routeSpeed)*dt),moved=applyMotion(dx/dist*step,dz/dist*step,false);
