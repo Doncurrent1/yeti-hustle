@@ -1,9 +1,5 @@
 // Install once, after the game script. All buttons keep Muse's own handlers.
 (() => {
-  const css = document.createElement('link');
-  css.rel = 'stylesheet';
-  css.href = new URL('alpine.css', document.currentScript.src);
-  document.head.append(css);
   const byId = id => document.getElementById(id);
   const paths = {
     home:'M3 11l9-8 9 8v10h-6v-7H9v7H3Z',
@@ -82,11 +78,6 @@
     if (!window.yeti || !window.renderer) return;
     const lighting = alpineTown();
     declutter();
-    byId('googleBtn').before(byId('playBtn'));
-    if (byId('continueBtn').hidden) byId('playBtn').textContent = 'Play as Guest';
-    byId('title').querySelector('.tag').textContent = '30 days. One mountain town. Make it yours.';
-    byId('title').querySelector('.how').textContent = 'Take gigs, dodge scams and grow your savings before the season ends.';
-    byId('title').querySelector('.foot').textContent = 'No login required  ·  Google is optional for testnet badges';
     byId('phoneBtn').firstChild.remove();
     byId('phoneBtn').insertAdjacentHTML('afterbegin',icon('phone'));
     [...byId('navRow').children].forEach((btn,i) => {

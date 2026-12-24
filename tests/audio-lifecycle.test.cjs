@@ -90,6 +90,25 @@ const world = { playing: true, weather: 'Rain', phase: 'morning', indoors: false
   doc.hidden = false; listeners.visibilitychange(); await flush();
   assert.equal(audio.context().state, 'running');
   assert.equal(counts.loops, resumed, 'visibility resume retains existing layers');
+  // Explicit radio ownership suppresses existing BGM independently; music
+  // settings and ambience remain identical. No audio bytes in this fake graph.
+  audio.duck('modal',Infinity);
+  const beforePrefs=JSON.stringify(audio.getPrefs()),beforeAmb=audio.lifecycle().activeLoops.slice();
+  const releaseRadio=audio.acquireRadioMusicHold(),releaseSecond=audio.acquireRadioMusicHold();
+  assert.equal(audio.lifecycle().radioMusicHolds,2);
+  assert.equal(audio.lifecycle().musicScheduled,false);
+  assert.equal(audio.graph().music.duck.gain.value,1,'radio modal does not duck radio Music bus');
+  assert.equal(audio.graph().ambience.duck.gain.value,audio.dbToGain(-4));
+  for(let i=0;i<5;i++){audio.ensureAudio();audio.unlock();audio.setWorld({playing:true});}
+  assert.equal(audio.lifecycle().musicScheduled,false);
+  assert.deepEqual(audio.lifecycle().activeLoops,beforeAmb);
+  assert.equal(JSON.stringify(audio.getPrefs()),beforePrefs);
+  releaseRadio();releaseRadio();assert.equal(audio.lifecycle().radioMusicHolds,1);
+  assert.equal(audio.lifecycle().musicScheduled,false);
+  releaseSecond();assert.equal(audio.lifecycle().radioMusicHolds,0);
+  assert.equal(audio.lifecycle().musicScheduled,true);
+  assert.equal(audio.graph().music.duck.gain.value,audio.dbToGain(-6),'normal modal duck restored');
+  audio.unduck('modal');
   audio.setWorld({ playing: false });
   assert.equal(audio.lifecycle().activeLoops.length, 0);
   assert.equal(intervals.size, 0, 'leaving game stops the soundtrack');
