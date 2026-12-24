@@ -14,3 +14,61 @@
 @media(max-width:600px){.ynav-coach{padding:7px;gap:4px}.ynav-coach-head .ynav-kicker{font-size:8px}.ynav-coach-title{font-size:13px}.ynav-coach-text{font-size:11px}.ynav-coach-skip,.ynav-coach .ynav-firstgig{font-size:11px}}
 @media(max-height:440px){.ynav-coach{max-height:calc(100dvh - var(--coach-top,112px) - 108px);overflow:auto;pointer-events:auto}}
 @media(prefers-reduced-motion:reduce){.ynav-coach,.ynav-lesson-target{animation:none!important;transition:none!important}}
+/* One existing coach, with optional speech-tail anchoring to Nori in the field. */
+.ynav-coach-dots{display:flex;gap:4px;align-items:center;height:9px;flex-wrap:nowrap;}
+.ynav-coach-dots i{display:inline-block;width:7px;height:7px;border-radius:50%;border:1px solid #9ab9b4;background:#284b55;box-sizing:border-box;}
+.ynav-coach-dots i.done{background:#9ee4c6;border-color:#d7f6e9;}.ynav-coach-dots i.current{background:#ffce59;border-color:#ffefb0;box-shadow:0 0 0 2px #347482;}
+.ynav-coach.ynav-coach-world{left:var(--coach-x);top:var(--coach-y)}
+.ynav-coach-world:after{content:'';position:absolute;top:100%;left:calc(50% - 7px);border:7px solid transparent;border-top-color:#8bd0c4;margin-top:-1px;}
+.ynav-coach-destination{border-color:#ffce59!important;box-shadow:inset 0 0 0 1px #ffce59;}
+.ynav-map-location.ynav-coach-map-target>circle:first-child{stroke:#ffbd49;stroke-width:.45;}
+@media(max-width:600px) and (orientation:portrait){
+ .ynav-coach{width:min(300px,var(--coach-room,240px));padding:5px 7px;gap:3px;border-radius:11px}
+ .ynav-coach-head{min-height:44px}
+ .ynav-coach-head .ynav-kicker{font-size:10px;letter-spacing:.03em}
+ .ynav-coach-skip{min-width:44px;padding:2px 6px}
+ .ynav-coach-dots{display:none!important}
+ .ynav-coach-title{font-size:13px;line-height:1.1}
+ .ynav-coach-text{font-size:12px;line-height:1.2}
+ .ynav-coach .ynav-firstgig{min-height:44px;padding:5px 7px;font-size:12px}
+}
+@media(max-width:600px) and (orientation:portrait){
+ .ynav-coach{grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:auto auto auto auto;gap:3px 6px}
+ .ynav-coach-head{display:contents}
+ .ynav-coach-head .ynav-kicker{grid-column:1;grid-row:1;align-self:end}
+ .ynav-coach-skip{grid-column:2;grid-row:1/3;align-self:start}
+ .ynav-coach-title{grid-column:1;grid-row:2;align-self:center}
+ .ynav-coach-text{grid-column:1/3;grid-row:3}
+ .ynav-coach .ynav-firstgig{grid-column:1/3;grid-row:4}
+}
+
+/* Inline progress dots + explicit optional Route assist, no second prompt. */
+@media(max-width:600px) and (orientation:portrait){
+ .ynav-coach{grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:auto auto auto auto auto;gap:3px 6px}
+ .ynav-coach-head .ynav-kicker{grid-column:1;grid-row:1}
+ .ynav-coach .ynav-coach-dots:not([hidden]){display:flex!important;grid-column:1;grid-row:2;height:7px;gap:3px;align-self:center}
+ .ynav-coach-dots i{width:5px;height:5px}
+ .ynav-coach-title{grid-column:1/3;grid-row:3}
+ .ynav-coach-text{grid-column:1/3;grid-row:4}
+ .ynav-coach .ynav-firstgig{grid-column:1/3;grid-row:5}
+ .ynav-coach[data-stage="move"]:has(.ynav-firstgig:not([hidden])){grid-template-columns:minmax(0,1fr) 48px 44px}
+ .ynav-coach[data-stage="move"]:has(.ynav-firstgig:not([hidden])) .ynav-coach-skip{grid-column:3}
+ .ynav-coach[data-stage="move"]:has(.ynav-firstgig:not([hidden])) .ynav-firstgig{grid-column:2;grid-row:1/3;min-width:44px;padding:3px}
+ .ynav-coach[data-stage="move"]:has(.ynav-firstgig:not([hidden])) .ynav-coach-title,.ynav-coach[data-stage="move"]:has(.ynav-firstgig:not([hidden])) .ynav-coach-text{grid-column:1/4}
+}
+/* Original Nori face cue inside the existing identity row, no new image asset. */
+.ynav-coach-identity{display:flex;align-items:center;gap:4px;min-width:0;}
+.ynav-nori-avatar{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#345864;box-shadow:inset 0 0 0 1px #8ad6c8;flex:0 0 22px;}
+.ynav-nori-avatar svg{display:block;width:19px;height:19px;}
+.ynav-coach-identity .ynav-kicker{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.ynav-coach-dots i.na:not(.done){background:transparent;border-style:dashed;opacity:.65;}
+.ynav-journal .ynav-journey-progress{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:5px;}
+.ynav-journey-progress li.na{opacity:.68;border-style:dashed;}
+.ynav-inline-lesson{font:700 12px/1.3 system-ui,sans-serif;background:#16444b;color:#fff3c5;padding:7px 9px;border-radius:8px;border:1px solid #79c7b7;margin:5px 0 8px;}
+.ynav-replay,.ynav-skip-firststeps{display:block;width:100%;min-height:44px;margin-top:8px;}
+@media(max-width:600px) and (orientation:portrait){
+ .ynav-coach-head .ynav-coach-identity{grid-column:1;grid-row:1;align-self:center;}
+ .ynav-nori-avatar{width:19px;height:19px;flex-basis:19px}.ynav-nori-avatar svg{width:17px;height:17px}
+ .ynav-coach-identity .ynav-kicker{font-size:9px;letter-spacing:0}
+ .ynav-inline-lesson{font-size:11px;padding:6px 8px;}
+}

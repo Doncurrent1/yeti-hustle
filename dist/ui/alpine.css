@@ -203,3 +203,75 @@ body[data-fitting="true"] #panelScrim .card{width:min(360px,36vw);max-height:67d
 #saveStatus>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 #saveStatus button{min-height:38px;border:1px solid #ffd776;border-radius:8px;padding:3px 8px;background:#ffce59;color:#123440;font:800 11px system-ui;cursor:pointer}
 body:has(#modalScrim.open) #saveStatus,body:has(#panelScrim.open) #saveStatus{top:max(8px,env(safe-area-inset-top));width:min(320px,calc(100vw - 16px))}
+
+/* Mobile clear: two rows, no duplicated destinations, safe thumb controls. */
+@media(max-width:600px) and (orientation:portrait){
+  #hud{top:max(5px,env(safe-area-inset-top));width:calc(100% - 12px);padding:5px 6px;gap:2px 4px;border-radius:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,.8fr) repeat(3,44px);grid-template-rows:auto 44px}
+  #hud .stat{padding:1px 0;line-height:1.15}
+  #hud .k{font-size:9px;letter-spacing:.045em}
+  #hud .v{font-size:14px;line-height:1.15;white-space:nowrap}
+  #statDay{grid-row:1;grid-column:1}
+  #statWallet{grid-row:1;grid-column:2}
+  #statMood{grid-row:1;grid-column:3/5}
+  #statHeat{grid-row:1;grid-column:5/7}
+  #statDay .phase{font-size:9px;line-height:1;white-space:nowrap}
+  #weatherIcon,#hudSavings{display:none!important}
+  #hud #statEnergy{grid-row:2;grid-column:1/4;margin:0}
+  #hud #phoneBtn,#hud #soundBtn,#hud #helpBtn{grid-row:2;margin:0;min-height:44px;min-width:44px;width:44px;padding:0;justify-self:center}
+  #hud #phoneBtn{grid-column:4}
+  #hud #soundBtn{grid-column:5}
+  #hud #helpBtn{grid-column:6}
+  #energyPips{gap:4px;padding-top:2px}
+  #energyBar{flex:1;height:8px}
+  #energyPct{font-size:13px}
+  #bottomBar{align-items:flex-end;flex-direction:row;justify-content:flex-end;padding:0 max(9px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom));gap:0}
+  #navRow{display:none!important}
+  #endDayBtn{min-height:44px;font-size:12px;line-height:1.2;padding:8px 12px;border-radius:12px;box-shadow:0 2px 5px #12343f44}
+  #labels button.placeLabel{min-height:44px}
+  #toast{bottom:calc(max(9px,env(safe-area-inset-bottom)) + 62px);max-width:calc(100vw - 20px)}
+  #homeDock button{min-height:44px}
+  body[data-room]:not([data-room=""]) #bottomBar{visibility:hidden!important}
+}
+#placesBtn{display:none}
+@media(max-width:600px) and (orientation:portrait){
+ body:not(.navigation-ready) #navRow{display:grid!important}
+ body.navigation-ready #placesBtn{display:inline-flex;align-items:center;justify-content:center;pointer-events:auto;min-height:44px;min-width:104px;padding:8px 13px;border-radius:12px;border:1px solid #b0e6dc88;background:#123e46f5;color:#eafff7;font:850 12px/1.2 system-ui}
+ #bottomBar{gap:6px}
+ #endDayBtn[hidden]{display:none!important}
+ #panelCard[data-location="gigs"]{padding:8px 10px 10px;max-height:92dvh}
+ #panelCard[data-location="gigs"] .closeX{width:44px;height:44px}
+ #panelCard[data-location="gigs"]::before{font-size:20px;top:20px;left:14px}
+ #panelCard[data-location="gigs"]>div{padding:3px 2px}
+ #panelCard[data-location="gigs"] .lede{font-size:13px;line-height:1.35;margin:0 0 7px}
+ #panelCard[data-location="gigs"] .actionBtn{min-height:44px;padding:8px;gap:3px 6px;margin:0 0 7px;border-radius:12px}
+ #panelCard[data-location="gigs"] .tx b{font-size:14px;line-height:1.2}
+ #panelCard[data-location="gigs"] .tx span{font-size:12px;line-height:1.25}
+ #panelCard[data-location="gigs"] .cost{font-size:12px;line-height:1.2}
+ #panelCard[data-location="gigs"] h2{font-size:18px!important;margin:5px 0}
+}
+@media(max-width:600px) and (orientation:portrait){
+ #toast{bottom:calc(max(9px,env(safe-area-inset-bottom)) + 98px)}
+}
+
+/* V15: room actions live in a compact reachable drawer; one nearby action
+   occupies the amber top row only while an actual station or actor is near. */
+#homeDock.indoorCompact:not([hidden]){width:max-content;max-width:calc(100vw - 18px);padding:5px;gap:5px;border-radius:14px;align-items:center;justify-content:center}
+#homeDock.indoorCompact button,#homeDock.indoorCompact summary{min-height:44px;min-width:44px;font:750 12px/1.15 system-ui}
+#homeDock.indoorCompact .contextNear{order:-1;flex:1 0 100%;background:#ffb84c;color:#30271b;max-width:100%;margin:0;padding:8px 12px}
+#homeDock.indoorCompact .indoorActivities{position:relative}
+#homeDock.indoorCompact summary{cursor:pointer;list-style:none;border-radius:10px;color:#eafff7;background:#285b5c;display:flex;align-items:center;padding:8px 12px}
+#homeDock.indoorCompact summary::-webkit-details-marker{display:none}
+#homeDock.indoorCompact summary::after{content:'⌃';margin-left:7px}
+#homeDock.indoorCompact .indoorActivityList{position:absolute;left:0;bottom:calc(100% + 8px);width:min(240px,calc(100vw - 32px));max-height:40dvh;overflow:auto;display:grid;gap:4px;padding:6px;background:#153a3bf5;border:1px solid #aadecd88;border-radius:13px;box-shadow:0 8px 25px #112d3670;z-index:1}
+#homeDock.indoorCompact details:not([open]) .indoorActivityList{display:none}
+#homeDock.indoorCompact .indoorActivityList button{text-align:left;min-height:44px}
+@media(max-width:600px) and (orientation:portrait){#homeDock.indoorCompact:not([hidden]){bottom:max(9px,env(safe-area-inset-bottom));}}
+#homeDock.indoorCompact .contextNear.worldPrompt{position:absolute;z-index:2;white-space:normal;width:max-content;max-width:210px;min-height:44px;box-shadow:0 3px 10px #25374880}
+/* Sleep is available at Home even when the persistent shortcut is hidden. */
+#endDayBtn[hidden]{display:none!important}
+
+/* Cosmetic sky palette; indoor authored cutaways retain their existing backdrop. */
+body[data-visual-clock="on"]:not([data-room]):not(.reduced-motion),body[data-visual-clock="on"][data-room=""]:not(.reduced-motion),body[data-visual-clock="on"].reduced-motion:not([data-room]),body[data-visual-clock="on"].reduced-motion[data-room=""]{background:linear-gradient(var(--clock-sky-top),var(--clock-sky-mid) 55%,var(--clock-sky-base))!important}
+
+#statDay .visualCelestial{width:11px;height:11px;display:inline-block;vertical-align:-1px;margin-left:4px;clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%);background:conic-gradient(from 25deg,#ffcf6b 0deg 70deg,#ffe6a3 70deg 145deg,#ffba58 145deg 225deg,#f6d285 225deg 300deg,#fff1ba 300deg);box-shadow:none}
+#statDay .visualCelestial[data-kind=moon]{background:conic-gradient(from 20deg,#aebfd8 0deg 70deg,#e5effb 70deg 145deg,#b8c8e4 145deg 225deg,#d2e4f5 225deg 300deg,#f1f6ff 300deg)}

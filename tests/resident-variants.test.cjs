@@ -2,6 +2,7 @@ const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
 require('../assets/three.min.js');const THREE=global.THREE,NPC=require('../js/yeti-npcs.js');
 const html=fs.readFileSync('index.html','utf8'),noop=()=>{};
 const ctx=vm.createContext({THREE,console,document:{createElement(){return {getContext:()=>new Proxy({}, {get(_,key){if(key==='createRadialGradient')return ()=>({addColorStop:noop});return noop;},set(){return true;}})}}},window:{},S:{equipped:[],homeTier:0},OUTFITS:['cap','scarf','shades','chain','crown'].map(id=>({id})),rand:(a,b)=>(a+b)/2,pick:a=>a[0]});
+require('./geometry-runtime.cjs')(ctx);
 vm.runInContext(html.slice(html.indexOf('/* ---------------- Three.js town'),html.indexOf('function initScene()')),ctx);
 vm.runInContext('scene=new THREE.Scene();buildTown();',ctx);
 function colors(g){let vals=new Set();g.traverseVisible(m=>{if(m.isMesh&&m.material?.color)vals.add(m.material.color.getHex());});return vals;}

@@ -1,0 +1,11 @@
+.ymystic{border:1px solid #3d7778;border-radius:12px;padding:10px;background:#102f34;color:#e5f4f4;font-size:.88rem;min-width:0}
+.ymystic summary{color:#ffc477;cursor:pointer;font-weight:650;padding:8px 0}
+.ymystic p{margin:8px 0;line-height:1.45}
+.ymystic-list{display:grid;gap:4px;max-height:14rem;overflow:auto}
+.ymystic button{min-height:44px;border:1px solid #4b8584;border-radius:8px;background:#16434a;color:#f2f8f8;padding:7px 10px;cursor:pointer;text-align:left}
+.ymystic button:focus-visible{outline:2px solid #ffc477;outline-offset:2px}
+.ymystic button:disabled{opacity:.5;cursor:default}
+.ymystic-id{font-size:.69rem;overflow-wrap:anywhere;color:#b0d0d0;padding:0 6px}
+.ymystic div:last-child{display:flex;gap:8px;margin-top:8px}
+
+.ymystic-item{padding:5px 8px;background:#16434a;border-radius:8px;border:1px solid #4b8584}.ymystic-item summary{min-height:44px;box-sizing:border-box}.ymystic-item p{font-size:.78rem}.ymystic-item button{width:100%}.ymystic>div:not(.ymystic-list){display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}

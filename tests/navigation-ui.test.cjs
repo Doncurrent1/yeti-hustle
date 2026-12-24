@@ -7,16 +7,18 @@ const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),
 const src=html.slice(html.indexOf('var WORLD_BENCHMARK='),html.indexOf('function mat(color, opts)'))
   .replace(/if\(outdoorRouter\)outdoorRouter\.invalidate\(\);npcRouteCache=\{\};/, '');
 const ctx=vm.createContext({Math,outdoorRouter:null,npcRouteCache:{},bridgeSurfaces:[]});
+require('./geometry-runtime.cjs')(ctx);
 vm.runInContext(src,ctx);
-const state={playing:true,player:{x:3,z:4,facing:0},locations:ctx.LOCATIONS,paths:ctx.LOCATIONS.map(ctx.locationPath),
+const state={playing:true,worldBounds:{minX:-31.5,maxX:31.5,minZ:-31.5,maxZ:31.5},player:{x:3,z:4,facing:0},locations:ctx.LOCATIONS,paths:ctx.LOCATIONS.map(ctx.locationPath),
   riverSamples:[{x:-18,z:-24},{x:-6,z:1},{x:-10,z:10},{x:-6,z:24}],bridges:[{x:-7,z:2,angle:.3}],
   route:[{x:3,z:4}, {x:-7,z:2},{x:ctx.LOCATIONS[0].door[0],z:ctx.LOCATIONS[0].door[1]}],mode:'hybrid',activeJob:'paid-job',
   job:{name:'Deliver ice parcels',parcelStops:1}};
 const m=nav.model(state);
-assert.equal(m.locations.length,5);
+assert.deepEqual(Array.from(m.locations,l=>l.id),['home','gigs','bank','market','hangout','stadium','square','fishing']);
+assert.deepEqual(m.bounds,state.worldBounds);
 assert.equal(m.locations.find(x=>x.id==='bank').name,'Frosty Finance Bank');
 assert.equal(m.locations.find(x=>x.id==='home').w,3.5);
-assert.equal(m.paths.length,5);
+assert.equal(m.paths.length,8);
 assert.equal(m.route.length,4);
 assert.equal(m.selected.id,'home');
 assert.equal(m.facing,180);

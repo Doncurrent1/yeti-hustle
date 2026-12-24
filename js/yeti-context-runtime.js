@@ -15,7 +15,7 @@
     const dialogue=C.create({
       card:o.card,scrim:o.scrim,open:ctx=>o.openModal(ctx),
       close:()=>{o.closeModal();if(pose==='read'){pose=null;poseTTL=0;}},
-      isAvailable:ctx=>!o.unavailable()&&o.getRoom()===ctx.roomRef,
+      isAvailable:ctx=>{if(o.unavailable()||o.getRoom()!==ctx.roomRef)return false;if(ctx.section&&Array.isArray(ctx.approach)){const p=o.getLocal();return !!p&&Math.hypot(p.x-ctx.approach[0],p.z-ctx.approach[1])<=1.15;}return true;},
       openService:(service,ctx)=>{if(o.getRoom()===ctx.roomRef&&!o.unavailable())o.openService(service.room,service.section);},
       playPose:(ctx,kind)=>setPose(kind,kind==='read'?Infinity:1.5)
     });
@@ -27,7 +27,7 @@
     function makeContext(person,section){
       const r=o.getRoom();
       return {roomRef:r,room:r?.userData.id||'outdoor',floor:r?.userData.floor||1,
-        role:person?.role||'guest',section:section||person?.section||null,actorIndex:person?.actorIndex,weather:o.weather?.(),day:o.day?.()};
+        role:person?.role||'guest',section:section||person?.section||null,actorIndex:person?.actorIndex,weather:o.weather?.(),day:o.day?.(),phase:o.phase?.(),approach:person?.approach};
     }
     function speak(person){
       const ctx=makeContext(person);
@@ -79,7 +79,7 @@
       const v=list.find(q=>Math.hypot(p.x-q[2][0],p.z-q[2][1])<=1.1);
       if(!v)return null;
       const section=v[0],role=v[1],approach=v[2];
-      const ctx=makeContext({role},section),speaker=C.model(ctx).speaker;
+      const ctx=makeContext({role,approach},section),speaker=C.model(ctx).speaker;
       return {key:'counter:'+section,label:speaker+': Talk',context:ctx,fn:()=>dialogue.show(ctx)};
     }
     function nearby(){
@@ -87,12 +87,13 @@
       const v=props.near();
       if(v){const t=v.target;return {key:'prop:'+t.id,label:t.label,fn:()=>props.start(t.id),context:t.action==='cafe'?makeContext({role:'cafe'},'crew'):null};}
       const c=counter();if(c)return c;
+      const station=o.stationNear?.();if(station)return station;
       const npc=neighbour();if(npc)return {key:'npc:'+npc.actorIndex,label:'Greet '+C.model(makeContext(npc)).speaker.toLowerCase(),fn:()=>speak(npc)};
       return null;
     }
     function updatePrompt(dt){
       promptTimer+=dt;if(promptTimer<.18)return;
-      promptTimer=0;const n=nearby(),dock=o.dock;
+      promptTimer=0;const n=o.traveling?.()?null:nearby(),dock=o.dock;
       nearAction=n;
       // Reuses existing room dock; no persistent button when outside or blocked.
       if(!n||dock.hidden||!o.getRoom()){
@@ -108,6 +109,13 @@
         // the player still chooses to open the conversation.
         if(n.context&&dialogue.offer(n.context))o.toast(C.model(n.context).speaker+': '+C.model(n.context).greeting,2800);
       }else if(nearBtn.textContent!==n.label)nearBtn.textContent=n.label;
+      // One existing control, anchored above the actual avatar only if the
+      // host confirms safe projected screen space. Otherwise dock fallback.
+      nearBtn.classList.toggle('worldPrompt',!!o.promptAnchor);
+      const anchor=o.promptAnchor?.(nearBtn);
+      nearBtn.classList.toggle('worldPrompt',!!anchor);
+      if(anchor){nearBtn.style.left=anchor.left+'px';nearBtn.style.top=anchor.top+'px';nearBtn.style.width=anchor.width+'px';}
+      else {nearBtn.style.removeProperty('left');nearBtn.style.removeProperty('top');nearBtn.style.removeProperty('width');}
     }
     function interactNearby(){const n=nearby();if(!n)return false;n.fn();return true;}
     function propHit(hit){if(o.blocked())return false;const t=props.pick(hit);if(!t)return false;props.start(t.id);return true;}

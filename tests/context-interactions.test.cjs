@@ -43,7 +43,7 @@ for(const [roomId,floor,section] of [['bank',1,'bank'],['market',1,'market'],['h
 }
 assert.equal(C.model({role:'guest'}).service,null);
 assert.notEqual(C.model({role:'courier'}).speaker,C.model({role:'trainer'}).speaker);
-assert.match(C.model({role:'guest',weather:'Freezing'}).greeting,/cold/);
+assert.match(C.model({role:'guest',weather:'Freezing'}).greeting,/freezing/i);
 const limiter=C.createLimiter();assert(limiter.offer({role:'banker',room:'bank',day:1},100));assert(!limiter.offer({role:'banker',room:'bank',day:1},200));assert(limiter.offer({role:'banker',room:'bank',day:2},300));assert(limiter.offer({role:'banker',room:'bank',day:2},20000));
 let r=room('home',2),p={x:.5,z:2.6},callback,acted=0,blocked=false;
 const it=W.create({getRoom:()=>r,getTier:()=>2,getPosition:()=>p,isFree:(x,z)=>free(r,x,z),walk:(x,z,fn)=>{callback=fn;return true;},act:()=>acted++,blocked:()=>blocked});

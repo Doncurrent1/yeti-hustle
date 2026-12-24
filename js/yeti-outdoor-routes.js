@@ -5,7 +5,7 @@
  function segmentDistance(x,z,a,b){var dx=b.x-a.x,dz=b.z-a.z,d=dx*dx+dz*dz,q=d?Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/d)):0;return Math.hypot(x-a.x-q*dx,z-a.z-q*dz);}
  function create(opts){
   var bound=opts.bound||18,step=opts.step||.45,n=Math.floor(bound*2/step)+1,shore=opts.riverHalfWidth||.95,river=(opts.riverSamples||[]).map(point),bridges=opts.bridges||[],lake=opts.lake||{x:12,z:-7,rx:3.7,rz:2.775},dock=opts.dock||{x:12,z:-4.45,minZ:-6.83,maxZ:-4.27,halfWidth:.70};
-  var grid=null,locs=()=>typeof opts.locations==='function'?opts.locations():opts.locations||[],obstacles=opts.obstacles||[];
+  var grid=null,locs=()=>((typeof opts.locations==='function'?opts.locations():opts.locations)||[]).filter(l=>!l.openArea),obstacles=opts.obstacles||[];
   function bridgeAt(x,z){return bridges.some(b=>{var dx=x-b.x,dz=z-b.z,c=Math.cos(b.angle||0),s=Math.sin(b.angle||0);return Math.abs(c*dx-s*dz)<=2.05&&Math.abs(s*dx+c*dz)<=.70;});}
   function dockAt(x,z){return Math.abs(x-dock.x)<=dock.halfWidth&&z>=dock.minZ&&z<=dock.maxZ;}
   function waterFree(x,z){if(bridgeAt(x,z)||dockAt(x,z))return true;

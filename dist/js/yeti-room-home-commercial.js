@@ -206,6 +206,16 @@ function build(o){
      b('market paper bag',C.dark,-1.55,1.09,-1.40,.18,.06,.11,0,0,0,id);
      b('market receipt tray',C.dark,.92,.733,-1.05,.42,.05,.26,0,0,0,id);
      b('market receipt slip',C.cream,.92,.765,-1.05,.30,.012,.19,0,0,0,id);
+     // Counter-mounted staff trading terminal, aligned with the existing raised
+     // clerk position [1.15,-2.18]. Face/chart is on staff side, tiny keyboard
+     // within arm reach. Uses existing section hit target; adds no collision.
+     b('market staff keyboard',C.black,1.15,.737,-1.855,.44,.040,.19,0,0,0,id);
+     for(var row=0;row<2;row++)for(var k=0;k<7;k++)b('market staff keyboard keys',C.metal,.97+k*.059,.764,-1.900+row*.075,.046,.012,.051,0,0,0,id);
+     b('market staff monitor stand',C.black,1.15,.781,-1.52,.18,.14,.15,0,0,0,id);
+     b('market staff monitor frame',C.black,1.15,.994,-1.49,.55,.34,.085,0,0,0,id);
+     b('market staff monitor display',C.indigo,1.15,.994,-1.541,.48,.28,.02,0,0,0,id,.10);
+     for(var j=0;j<5;j++)b('market staff mini chart',j%2?0x58d5aa:0xe56d63,.98+j*.08,.962+(j%3)*.04,-1.556,.035,.086,.012,0,0,0,id);
+
    }
    if(bank){
      // Hero gold-rim vault and safe deposit boxes, visual props only.

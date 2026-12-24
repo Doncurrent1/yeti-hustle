@@ -1,13 +1,12 @@
-# Yeti Hustle playtest (2 minutes)
+# Yeti Hustle playtest
 
-Open the local playable build `build/index.html` (or repo `index.html` on staging). No wallet, no login, no spend.
+Play: https://doncurrent1.github.io/yeti-hustle/ — no wallet or real money.
 
-1. Tap **Play as Guest**. Yeti should be visible in town.
-2. Go to **Gig Board**: Accept **Create a meme**, then **Complete active job**, pick a caption. Check Cash receipt, energy drop, meme gallery entry. Try Accept then **Cancel** on another gig.
-3. Use **Desk routes** to Bank / Trading / Shop + Hangout / Home.
-4. Save Cash at Bank, check Home badge previews (earned/locked, souvenir only).
-5. End Day. Day 2 Burner Phone trap should appear; reject it. Odd days are quiet no-message days.
-6. Reload page: save, receipts and gallery persist; completing same job again must not double-pay.
-7. Mobile: resize/narrow screen, HUD and panels should stay readable, Yeti visible.
+1. Start as guest, pick a look/name, and follow Nori. Check keyboard, tap or joystick control and map routing across the bridge; water isn't walkable.
+2. Accept Create a meme at the Gig Board, walk to Home, use the computer and submit. Confirm the receipt, Cash and energy update once.
+3. Explore Bank, Market, Lifestyle Hub, Town Square and Stadium. Look for resident conversations, visits, seating and moving football players.
+4. Optional: try fishing, a café shift, crafting or a warm meal. Observe actual step completion, daily caps, receipts and the separate energy/mood effects. Sell goods at the Market.
+5. Return Home, interact with bed, inspect the nightly bill, sleep and choose the Day 2 phone story. Reload and confirm your season and receipts are retained.
+6. On an iPhone, Android or desktop, check portrait/landscape HUD, camera, sound settings, transaction feedback, lag and whether the character or NPCs clip. Report device/browser, location, actions before the issue and a screenshot/short recording if possible.
 
-Known bugs / unfinished: Google/Enoki config empty, badge mint unpublished (previews only), Walrus not integrated, stadium/betting Season 2 exterior, physical-device touch/performance untested, Codex character sheets not on GitHub yet (off till 12:40).
+Visual time is three active minutes per phase (12 total). Sleep, not visual nighttime, settles the bill. All currency/rewards are fictional; wallet, zkLogin, minting and Walrus are deferred to V2.

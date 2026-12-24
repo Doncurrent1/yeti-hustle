@@ -39,7 +39,7 @@ for (const mobile of [true,false]) {
   try {
     c.update(.016,input);
     let s=c.debugState();assert(s.snowAccumulation<s.snowAccumulationTarget);assert.equal(s.weather,'Snow');assert.equal(s.day,7);assert.equal(s.counts.snow,mobile?90:155);assert.equal(s.counts.rain,0);assert(s.counts.breath>0);assert.equal(s.counts.smoke,8);
-    const fx=f.scene.getObjectByName('ambient-weather-fx');assert.equal(fx.children.length,7,'seven reusable GPU batches');
+    const fx=f.scene.getObjectByName('ambient-weather-fx');assert.equal(fx.children.length,9,'nine reusable GPU batches (including snow and dust footfalls)');
     const childIds=fx.children.map(x=>x.uuid);
     for(let i=0;i<32;i++){f.player.position.x+=.06;c.update(.03,input);}
     s=c.debugState();assert(s.snowAccumulation>.08&&s.snowAccumulation<s.snowAccumulationTarget);assert.equal(s.counts.powderPatches,mobile?12:20);assert(s.counts.footprints>0);

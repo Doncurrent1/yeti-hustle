@@ -106,3 +106,51 @@
 .bankAccountSummary>div{padding:8px;border:1px solid #bad6cd;background:#e7f3ed;border-radius:10px;min-width:0}
 .bankAccountSummary dt{font:750 11px/1.3 system-ui;color:#31535a}
 .bankAccountSummary dd{font:850 14px/1.3 system-ui;color:#103441;margin:4px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+/* Satellite imagery is a cached rendering of this exact town, never an external
+   map. Live player/route/POI layers remain vector, bright and accessible. */
+.ynav-mapstyle{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px;min-height:30px}
+.ynav-mapstyle-label{font-size:11px;font-weight:800;color:#b9e9df}
+.ynav-style-toggle{min-height:36px;padding:5px 11px;font-size:12px}
+.ynav-svg[data-map-style="satellite"]{background:#405563}
+.ynav-svg[data-map-style="satellite"] .ynav-route-shadow{stroke:#102e39;opacity:.94}
+.ynav-svg[data-map-style="satellite"] .ynav-route-line{stroke:#ffd061}
+.ynav-svg[data-map-style="satellite"] .ynav-map-location>circle:first-child{stroke:#f3fff1}
+@media(max-height:690px){.ynav-style-toggle{min-height:32px;padding:4px 9px}}
+@media(max-height:520px) and (orientation:landscape){.ynav-dialog:not(.ynav-guidepanel) .ynav-mapstyle{grid-column:2}}
+@media(max-width:600px) and (orientation:portrait){
+ .ynav-tools{width:86px;right:max(6px,env(safe-area-inset-right));gap:0}
+ .ynav-mini{padding:4px;gap:3px;min-height:44px;border-radius:11px}
+ .ynav-minihead{font-size:8px;letter-spacing:0;padding:0}
+ .ynav-minihead svg{width:11px;height:11px}
+ .ynav-minihead span{margin-left:2px}
+ .ynav-ministatus{font-size:9px;min-height:10px}
+ .ynav-guide{display:none!important}
+ .ynav-stick{width:88px;height:88px}
+ .ynav-maphelp,.ynav-journal-toggle,.ynav-style-toggle{min-height:44px}
+ .ynav-dialog{max-height:100%;overflow:auto}
+}
+@media(max-width:600px) and (orientation:portrait){
+ .ynav-coached-places .ynav-destbutton:not(.ynav-coach-destination):not(.selected):not(.active-job){background:#183e49;border-color:#76b5b447;color:#d6e6e2}
+}
+
+@media(max-width:600px) and (orientation:portrait){.ynav-stick{bottom:max(var(--nav-bottom,10px),calc(env(safe-area-inset-bottom) + 8px))}}
+
+.ynav-stadium-compact .ynav-mapcanvas,.ynav-stadium-compact .ynav-ministatus,.ynav-stadium-compact .ynav-guide{display:none!important}
+.ynav-stadium-compact .ynav-mini{min-height:44px;justify-content:center}
+body[data-room]:not([data-room=""]) #yetiNavTools .ynav-mapcanvas,
+body[data-room]:not([data-room=""]) #yetiNavTools .ynav-ministatus,
+body[data-room]:not([data-room=""]) #yetiNavTools .ynav-guide{display:none!important}
+
+/* V16: distinguish the current real objective, never imply disabled places. */
+.ynav-destbutton.ynav-coach-destination{background:#ffce59!important;color:#103441!important;border-color:#fff3bc!important}
+.ynav-destbutton.ynav-coach-destination svg{color:#103441}
+.ynav-destbutton.ynav-coach-destination::after{content:'CURRENT';font-size:9px;font-weight:900;letter-spacing:.03em;margin-left:auto;color:#103441}
+@media(min-width:850px) and (orientation:landscape){
+ #hud.ynav-has-guide{grid-template-columns:1.15fr 1.65fr .62fr .8fr 1.6fr repeat(4,44px)}
+ #hud .ynav-guide{grid-area:1/9;pointer-events:auto;touch-action:manipulation;width:44px;min-width:44px;min-height:44px;border-radius:12px;padding:0;display:flex;align-items:center;justify-content:center}
+ #hud .ynav-guide span{display:none}
+ #hud .ynav-guide svg{width:22px;height:22px}
+ #hud .ynav-guide.ynav-new{background:#ffce59;color:#123441}
+ #hud .ynav-guide[hidden]{display:none!important}
+}

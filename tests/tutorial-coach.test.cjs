@@ -32,7 +32,12 @@ const paid={firstPaid:true,firstReceipt:{pay:1.25,energyCost:20}};
 assert.equal(coachState({...fresh,...paid},progress).action,'rest');
 assert.equal(coachState({...fresh,...paid,firstDaySettled:true},progress).id,'wake');
 assert.equal(coachState({...fresh,...paid,day:2},progress).action,'phone');
-assert.equal(coachState({...fresh,...paid,day:2,firstMessageRead:true},progress),null);
+const day2={...fresh,...paid,day:2,firstMessageRead:true};
+let lesson=progress;
+for(const id of ['phase','bill','mood','bank','market']){assert.equal(coachState(day2,lesson).id,id);lesson={...lesson,observed:{...lesson.observed,[id]:true}};}
+assert.equal(coachState(day2,lesson).id,'complete');
+assert.equal(coachState(day2,{...lesson,dismissed:true}),null);
+assert.equal(coachState(day2,{...progress,extended:false}),null,'legacy core-only guide finishes after phone');
 assert.equal(coachState({...fresh,day:2,firstMessageRead:true},progress).action,'gig','missing first job remains optional after Day2');
-assert.equal(coachState({...fresh,day:3,...paid},progress),null,'expired phone never requested');
+assert.equal(coachState({...fresh,day:3,...paid},progress).id,'phase','expired phone never requested, optional knowledge remains');
 console.log('Coach contract PASS: fresh/resumed/hidden, actual motion, fallback, actual active jobs, parcel guard, receipt and story, old saves and no invented milestones');

@@ -160,7 +160,9 @@
       gigs: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M9 5V3h6v2M8 10h8M8 14h5"/>',
       bank: '<path d="M3 9 12 4l9 5M3 10h18M5 12v6M9 12v6M15 12v6M19 12v6M3 20h18"/>',
       market: '<path d="M3 10h18l-2-5H5l-2 5zM5 10v11h14V10M10 21v-6h4v6M3 10c0 2 4 2 4 0 0 2 5 2 5 0 0 2 5 2 5 0 0 2 4 2 4 0"/>',
-      hangout: '<path d="M7 7h10M5 9h14l-1 12H6L5 9zM9 9V6a3 3 0 0 1 6 0v3M9 14h6"/>'
+      hangout: '<path d="M7 7h10M5 9h14l-1 12H6L5 9zM9 9V6a3 3 0 0 1 6 0v3M9 14h6"/>',
+      stadium: '<rect x="3" y="8" width="18" height="11" rx="2"/><path d="M7 8V5m10 3V5M3 13h18M12 8v11"/>',
+      square: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 6 8 12h2l-3 5h10l-3-5h2z"/>'
     };
     return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(paths[id]||paths.home)+'</svg>';
   }
@@ -321,7 +323,7 @@
     var nextZ = damp(opts.camZ, followZ, dt, lambda);
 
     if (!indoors) {
-      var limits = frustumLimits(opts.viewH || 23, opts.aspect || 1);
+      var limits = frustumLimits(opts.viewH || 23, opts.aspect || 1, opts.worldBound);
       var clampedX = softClampTarget(nextX, limits.min, limits.max);
       var clampedZ = softClampTarget(nextZ, limits.min, limits.max);
       nextX = damp(nextX, clampedX, dt, EDGE_LAMBDA);

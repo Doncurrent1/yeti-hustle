@@ -27,3 +27,10 @@
 .yavatar-warning{padding:7px;border:1px solid #ffce59;background:#443d2b;color:#fff0c0;border-radius:8px}
 .yavatar :focus-visible{outline:3px solid #ffce59;outline-offset:2px}
 @media(max-width:380px){.yavatar{padding:11px;gap:7px}.yavatar-canvas{width:130px}}
+/* The optional private metadata catalog is a separate tab, not a wallet gate. */
+.yavatar-tabs{display:grid;grid-template-columns:1fr 1.45fr;gap:5px;min-width:0}
+.yavatar-tab{min-height:44px;background:#24535c;border:1px solid #75aaa9;border-radius:9px;color:#eafff7;font:750 12px/1.2 system-ui;padding:7px}
+.yavatar-tab[aria-selected=true]{color:#123441;background:#ffce59;border-color:#ffce59}
+.yavatar-source{margin:0;border:1px solid #80b5ad;background:#163e43;border-radius:8px;padding:7px;color:#fff0c0;font:750 11px/1.35 system-ui}
+.yavatar-source-id{font:600 10px/1.4 system-ui;color:#bce3dd;overflow-wrap:anywhere}
+.yavatar-original-panel,.yavatar-mystic-panel{min-width:0}
