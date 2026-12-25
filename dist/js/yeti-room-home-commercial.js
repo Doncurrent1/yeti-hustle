@@ -180,10 +180,11 @@ function build(o){
    var col=bank?C.ivory:C.cedar;windowBack(-2.72,2.45,1.70,1.30);if(!bank)windowBack(2.72,2.45,1.70,1.30);
    obstruction(0,-1.28,7.0,1.15);b('staff counter',col,0,.30,-1.28,7.0,.60,1.15,0,0,0,id);b('counter cap stone',bank?C.beam:C.dark,0,.655,-1.28,7.12,.11,1.29,0,0,0,id);b('counter plinth',bank?C.stone:C.dark,0,.105,-1.28,7.08,.18,1.18);for(var i=0;i<5;i++)b('counter inset panels',bank?C.cream:C.beam,-2.8+i*1.4,.34,-.683,1.25,.33,.073,0,0,0,id);
    // Staff platform aligns to NPC feet. Side lane remains wide for visitor itineraries.
-   b('teller platform',C.dark,1.15,.12,-2.18,1.25,.24,.64);for(var x of [-2.45,0,2.45]){table('staff workstation',x,-2.9,1.82,.78,.69,id);if(bank)bankScreen(x,1.01,-3.02,.83,.45);else chart('staff terminals',x,1.01,-3.02,.83,.45,id);}
+   for(var x of [-2.25,0,2.25])b('teller platform',C.dark,x,.12,-2.18,1.25,.24,.64);for(var x of [-2.25,0,2.25]){table('staff workstation',x,-2.9,1.82,.78,.69,id);if(bank)bankScreen(x,1.01,-3.02,.83,.45);else chart('staff terminals',x,1.01,-3.02,.83,.45,id);}
    lamp(-2.91,.71,-1.29);lamp(2.91,.71,-1.29);
    cylinder('counter gold medallion',C.gold,0,.35,-.607,.31,.06,.31,Math.PI/2);cone('counter medallion mountain',C.cream,0,.35,-.562,.20,.15,.026);
    rug(bank?'bank blue-and-gold runner':'market warm patterned runner',0,1.21,1.16,3.72,bank?C.blue:C.red);
+   for(var lane of [-2.25,0,2.25]){for(var q of [.65,1.35]){b('service queue floor marker',bank?C.gold:C.teal,lane,.026,q,.66,.012,.045);}}
    if(bank){
      sign('TELLER • SERVICES',0,2.39,-3.39,2.6,.36,true);
      sign('WAITING AREA',-4.57,1.54,.86,1.6,.30,true,Math.PI/2);
@@ -209,12 +210,14 @@ function build(o){
      // Counter-mounted staff trading terminal, aligned with the existing raised
      // clerk position [1.15,-2.18]. Face/chart is on staff side, tiny keyboard
      // within arm reach. Uses existing section hit target; adds no collision.
-     b('market staff keyboard',C.black,1.15,.737,-1.855,.44,.040,.19,0,0,0,id);
-     for(var row=0;row<2;row++)for(var k=0;k<7;k++)b('market staff keyboard keys',C.metal,.97+k*.059,.764,-1.900+row*.075,.046,.012,.051,0,0,0,id);
-     b('market staff monitor stand',C.black,1.15,.781,-1.52,.18,.14,.15,0,0,0,id);
-     b('market staff monitor frame',C.black,1.15,.994,-1.49,.55,.34,.085,0,0,0,id);
-     b('market staff monitor display',C.indigo,1.15,.994,-1.541,.48,.28,.02,0,0,0,id,.10);
-     for(var j=0;j<5;j++)b('market staff mini chart',j%2?0x58d5aa:0xe56d63,.98+j*.08,.962+(j%3)*.04,-1.556,.035,.086,.012,0,0,0,id);
+     for(var lane of [-2.25,0,2.25]){
+     b('market staff keyboard',C.black,lane,.737,-1.855,.44,.040,.19,0,0,0,id);
+     for(var row=0;row<2;row++)for(var k=0;k<7;k++)b('market staff keyboard keys',C.metal,lane-.18+k*.059,.764,-1.900+row*.075,.046,.012,.051,0,0,0,id);
+     b('market staff monitor stand',C.black,lane,.781,-1.52,.18,.14,.15,0,0,0,id);
+     b('market staff monitor frame',C.black,lane,.994,-1.49,.55,.34,.085,0,0,0,id);
+     b('market staff monitor display',C.indigo,lane,.994,-1.541,.48,.28,.02,0,0,0,id,.10);
+     for(var j=0;j<5;j++)b('market staff mini chart',j%2?0x58d5aa:0xe56d63,lane-.17+j*.08,.962+(j%3)*.04,-1.556,.035,.086,.012,0,0,0,id);
+     }
 
    }
    if(bank){

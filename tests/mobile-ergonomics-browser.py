@@ -24,15 +24,15 @@ with sync_playwright() as pw:
   assert apart(rect('#hud'),rect('#yetiNavTools'));plus=p.get_by_role('button',name='Zoom in');minus=p.get_by_role('button',name='Zoom out');assert plus.bounding_box()['height']>=44 and minus.bounding_box()['width']>=44
   click(plus);assert p.evaluate('window.__cameraZoom===.72') and plus.is_disabled();click(minus);assert p.evaluate('window.__cameraZoom===1');click(minus);assert p.evaluate('window.__cameraZoom===1.26') and minus.is_disabled();click(plus);assert p.evaluate('window.__cameraZoom===1');
   if mobile:
-   j=rect('#yetiJoystick');assert j and j['width']>=110 and j['x']<25,j;assert apart(j,rect('#placesBtn')) and apart(j,rect('#hud'))
+   j=rect('#yetiJoystick');assert j and j['width']>=110 and j['x']+j['width']>w-20,j;assert apart(j,rect('#placesBtn')) and apart(j,rect('#hud'))
    click('#helpBtn');assert p.locator('#yetiJoystick').is_hidden() and plus.is_hidden();
-   click(p.locator('#modalCard button').filter(has_text='Control position: left'));click(p.locator('#modalCard button').filter(has_text='Control size: normal'));click(p.locator('#modalCard button').filter(has_text='Touch control: joystick'));
-   click('.settingsClose');wait('!gameModalOpen()');sync();j=rect('#yetiJoystick');assert j and j['width']>=126 and j['x']+j['width']>w-20,j;assert apart(j,rect('#placesBtn')) and apart(j,rect('#hud')) and apart(j,rect('#yetiNavTools')),(j,rect('#placesBtn'),rect('#yetiNavTools'));
-   assert p.evaluate("JSON.parse(localStorage.getItem('yeti-display')).touchControls.style==='dpad'&&touchControls.side==='right'&&touchControls.size==='large'")
+   click(p.locator('#modalCard button').filter(has_text='Control position: right'));click(p.locator('#modalCard button').filter(has_text='Control size: normal'));click(p.locator('#modalCard button').filter(has_text='Touch control: joystick'));
+   click('.settingsClose');wait('!gameModalOpen()');sync();j=rect('#yetiJoystick');assert j and j['width']>=126 and j['x']<25,j;assert apart(j,rect('#placesBtn')) and apart(j,rect('#hud')) and apart(j,rect('#yetiNavTools')),(j,rect('#placesBtn'),rect('#yetiNavTools'));
+   assert p.evaluate("JSON.parse(localStorage.getItem('yeti-display')).touchControls.style==='dpad'&&touchControls.side==='left'&&touchControls.size==='large'")
    click('#yetiMiniMap');click('[data-destination="bank"]');assert p.evaluate('!!walkTarget');
    j=rect('#yetiJoystick');x=j['x']+j['width']*.82;y=j['y']+j['height']*.50;cdp=c.new_cdp_session(p);cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]});wait("manualVector.source==='joystick'&&!walkTarget&&manualVector.x===1&&manualVector.z===0")
    assert p.evaluate("()=>{let bad=0;for(let i=0;i<50;i++){updateManualMovement(1/60);if(!outdoorRouter.free(yeti.position.x,yeti.position.z))bad++;}return bad===0}");cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});wait('!manualVector.source');
-   print(w,h,'right large D-pad actual layout',j,'locations',rect('#placesBtn'),flush=True)
+   print(w,h,'left large D-pad actual layout',j,'locations',rect('#placesBtn'),flush=True)
   else:
    assert p.locator('#yetiJoystick').is_hidden();click('#yetiMiniMap');click('[data-destination="bank"]');assert p.evaluate('!!walkTarget');p.keyboard.down('ArrowRight');wait("manualVector.source==='keyboard'&&!walkTarget");p.keyboard.up('ArrowRight');wait('!manualVector.source');
   assert p.evaluate('({wallet:S.wallet,energy:S.energy,receipts:S.receipts.length,day:S.day})')==base and not errs,(base,errs)

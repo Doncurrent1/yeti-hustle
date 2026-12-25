@@ -52,3 +52,17 @@ body.reduced-motion .ynav-coach .nori-mouth{animation:none!important}
 @media(min-width:601px){
  .ynav-coach:not([hidden]):has(.ynav-firstgig:not([hidden])){grid-template-columns:48px minmax(0,1fr) minmax(100px,140px) 44px!important}
 }
+
+/* On portrait, leave the bottom action controls and the player's movement lane
+   unobstructed; preserve the approved bottom coach on desktop/landscape. */
+@media(max-width:600px) and (orientation:portrait){
+ .ynav-coach:not([hidden]),.ynav-coach.ynav-coach-world:not([hidden]){
+  top:var(--coach-top,110px)!important;bottom:auto!important;left:max(8px,env(safe-area-inset-left))!important;transform:none!important;
+  width:min(265px,calc(100vw - 112px));max-width:calc(100vw - 112px);max-height:29vh;
+ }
+ .ynav-coach:not([hidden]):has(.ynav-firstgig:not([hidden])){grid-template-columns:40px minmax(0,1fr) minmax(44px,88px) 44px!important}
+ .ynav-coach .ynav-nori-avatar{width:40px;height:40px}
+ .ynav-coach .ynav-nori-avatar svg{width:38px;height:38px}
+ .ynav-coach .ynav-coach-title{font-size:12px}
+ .ynav-coach .ynav-coach-text{font-size:11px}
+}

@@ -14,3 +14,9 @@
 .ynext-journal-detail{color:#dfefea;font:650 12px/1.35 system-ui;margin:0}
 .ynext-journal .ynext-toggle{min-height:44px;padding:5px 9px;background:#254f5b;border:1px solid #83cabc62;border-radius:11px;color:#eafff7;font:750 12px/1 system-ui}
 .ynext-journal .ynext-route{min-height:44px;background:var(--ice-amber,#ffce59);color:#153641}
+
+/* Keep the left of the upper HUD clear of the right-hand minimap.
+   The action drawer, location dock and either joystick side remain free. */
+@media(max-width:600px) and (orientation:portrait){
+ .ynext-chip{top:var(--ynext-top,110px);bottom:auto;left:max(8px,env(safe-area-inset-left));transform:none;width:min(244px,calc(100vw - 112px))}
+}

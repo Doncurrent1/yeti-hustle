@@ -35,6 +35,7 @@
       if(person.section==='gigs'&&!o.getRoom())return false; // existing board entry remains authoritative
       if(person.section){
         const room=o.getRoom(),approach=person.approach;
+        if(person.busy&&Array.isArray(person.queue)){o.walk(person.queue[0],person.queue[1],()=>{if(o.getRoom()===room)o.toast('Wait here for the attendant, or try another counter.');});return true;}
         if(!room||!Array.isArray(approach)||!C.serviceFor(ctx))return false;
         const rev=++visitRevision;
         o.walk(approach[0],approach[1],()=>{
@@ -75,6 +76,12 @@
     function counter(){
       const r=o.getRoom(),p=o.getLocal();if(!r||!p)return null;
       const {id,floor}=r.userData;
+      const services=o.serviceCounters?.()||[];
+      if((id==='bank'||id==='market')&&services.length){
+        const best=services.filter(c=>Math.hypot(p.x-c.approach[0],p.z-c.approach[1])<=1.2||c.busy&&Math.hypot(p.x-c.queue[0],p.z-c.queue[1])<=.85).sort((a,b)=>Math.hypot(p.x-a.approach[0],p.z-a.approach[1])-Math.hypot(p.x-b.approach[0],p.z-b.approach[1]))[0];
+        if(best){const ctx=makeContext(best);return {key:'counter:'+best.actorIndex+':'+best.busy,label:best.busy?'Join line':'Talk to '+(id==='bank'?'attendant':'merchant'),context:best.busy?null:ctx,fn:()=>speak(best)};}
+        return null;
+      }
       const list=id==='bank'?[['bank','banker',[0,-.15]]]:id==='market'?[['market','merchant',[0,-.15]]]:id==='hangout'&&floor===1?[['shop','merchant',[-2,0]]]:[];
       const v=list.find(q=>Math.hypot(p.x-q[2][0],p.z-q[2][1])<=1.1);
       if(!v)return null;

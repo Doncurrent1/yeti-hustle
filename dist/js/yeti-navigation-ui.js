@@ -319,7 +319,7 @@
     if(assist){if(Math.abs(uz)<Math.abs(ux)*.2126){ux=Math.sign(ux);uz=0;}else if(Math.abs(ux)<Math.abs(uz)*.2126){uz=Math.sign(uz);ux=0;}}
     return {x:ux*amp,z:uz*amp,px:ux*limit*radius,py:uz*limit*radius};
   }
-  function touchPreferences(value={}){value=value&&typeof value==='object'?value:{};return {side:value.side==='right'?'right':'left',size:value.size==='large'?'large':'normal',style:value.style==='dpad'?'dpad':'stick',assist:value.assist!==false};}
+  function touchPreferences(value={}){value=value&&typeof value==='object'?value:{};return {side:value.side==='left'?'left':'right',size:value.size==='large'?'large':'normal',style:value.style==='dpad'?'dpad':'stick',assist:value.assist!==false};}
   function dpadVector(cx,cy,x,y,radius){const dx=x-cx,dy=y-cy;if(!finite(dx)||!finite(dy)||!(radius>0)||Math.hypot(dx,dy)<radius*.24)return {x:0,z:0};return Math.abs(dx)>Math.abs(dy)?{x:Math.sign(dx),z:0}:{x:0,z:Math.sign(dy)};}
   // Presentation-only target for the current factual coach step. Does not
   // select destinations, create routes, or change movement/camera/game state.
