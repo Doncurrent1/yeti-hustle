@@ -1,7 +1,8 @@
 const assert=require('node:assert/strict'),N=require('../js/yeti-navigation-ui.js');
-assert.deepEqual(N.touchPreferences(null),{side:'left',size:'normal',style:'stick',assist:true});
+assert.deepEqual(N.touchPreferences(null),{side:'right',size:'normal',style:'stick',assist:true});
 assert.deepEqual(N.touchPreferences({side:'right',size:'large',style:'dpad',assist:false}),{side:'right',size:'large',style:'dpad',assist:false});
-assert.deepEqual(N.touchPreferences({side:'middle',size:'tiny',style:'unknown',assist:0}),{side:'left',size:'normal',style:'stick',assist:true});
+assert.deepEqual(N.touchPreferences({side:'middle',size:'tiny',style:'unknown',assist:0}),{side:'right',size:'normal',style:'stick',assist:true});
+assert.equal(N.touchPreferences({side:'left'}).side,'left');
 assert.equal(N.stickVector(0,0,3,0,30,true).x,0,'dead zone preserved');
 const drift=N.stickVector(0,0,20,3,30),assisted=N.stickVector(0,0,20,3,30,true);assert(drift.z>0&&assisted.z===0&&Math.abs(Math.hypot(drift.x,drift.z)-Math.hypot(assisted.x,assisted.z))<1e-12);
 const diagonal=N.stickVector(0,0,30,30,30,true);assert(diagonal.x>0&&diagonal.z>0&&Math.abs(Math.hypot(diagonal.x,diagonal.z)-1)<1e-12);

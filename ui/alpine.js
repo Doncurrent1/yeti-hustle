@@ -80,7 +80,7 @@
         const r=el.getBoundingClientRect();
         if(!r.width||!r.height)continue;
         let hide=solid.some(b=>overlaps(r,b));
-        if(hide&&el.classList.contains('here')&&['home','gigs','fishing'].includes(el.dataset.loc)){
+        if(hide&&el.classList.contains('here')){
           const w=r.width,h=r.height,mid=(r.left+r.right)/2,bottom=r.bottom,margin=8;
           const xs=[mid,innerWidth/2,w/2+margin,innerWidth-w/2-margin];
           const ys=[bottom,h+margin,innerHeight-margin,innerHeight*.62,innerHeight*.78];
@@ -94,6 +94,8 @@
             if(d<score){score=d;best={cx,by,box};}
           }
           if(best){el.style.left=best.cx+'px';el.style.top=best.by+'px';solid.push(best.box);hide=false;continue;}
+          // A physical entrance must stay actionable, even if the only remaining slot overlaps the avatar.
+          hide=false;
         }
         el.style.visibility=hide?'hidden':'';
         if(!hide)solid.push(r);

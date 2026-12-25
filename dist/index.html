@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="color-scheme" content="dark" />
-<meta name="yeti-build" content="public-living-world-v16-1" />
+<meta name="yeti-build" content="public-living-world-v16-2" />
 <link rel="icon" href="data:," />
 <title>Yeti Hustle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -590,7 +590,7 @@ var walkTarget = null, onArrive = null, walkTimer = 0, facing = Math.PI / 4, wal
 // destination speeds keep tap routes gently slower than direct controls.
 var MOVEMENT_PACE=Object.freeze({manualOutdoor:3.35,manualIndoor:1.60,autoOutdoor:3.00,autoIndoor:1.50,autoBrake:8.0,segmentTimeout:20,outdoorFootfall:1.35,indoorFootfall:.78});
 function walkPhaseAdvance(distance,indoors){return Math.max(0,Number.isFinite(distance)?distance:0)*Math.PI/(indoors?MOVEMENT_PACE.indoorFootfall:MOVEMENT_PACE.outdoorFootfall);}
-var touchControls={side:"left",size:"normal",style:"stick",assist:true};try{if(window.YetiNavigationUI)touchControls=YetiNavigationUI.touchPreferences(JSON.parse(localStorage.getItem("yeti-display")||"{}").touchControls);}catch(e){}
+var touchControls={side:"right",size:"normal",style:"stick",assist:true};try{if(window.YetiNavigationUI)touchControls=YetiNavigationUI.touchPreferences(JSON.parse(localStorage.getItem("yeti-display")||"{}").touchControls);}catch(e){}
 var movementMode="hybrid",manualVector={x:0,z:0,source:null},manualVelocity={x:0,z:0},routeSpeed=0,navigationUI=null,pressedMovementKeys=new Set(),routeLine=null,routeLineSignature="",coachTargetRing=null;
 var gigBoardSign=null;
 var camTarget = null, groundMesh=null, routeQueue=[], bridgeSurfaces=[], waterFlow=[],riverWaterSamples=[],outdoorRouter=null,npcRouteCache={};
@@ -1800,9 +1800,9 @@ function buildLabelsAndNav() {
   LOCATIONS.forEach(function (loc) {
     var b = document.createElement("button");
     b.className = "placeLabel"; b.dataset.loc = loc.id;
-    var prompt=loc.id==='gigs'?'Check Gig Board':loc.id==='home'?'Enter Home':loc.name;
+    var prompt=loc.id==='gigs'?'Check Gig Board':loc.openArea?loc.name:'Enter '+(loc.shortName||loc.name);
     b.innerHTML = '<span class="dot" style="background:' + loc.color + '"></span>' + prompt;
-    b.setAttribute("aria-label", loc.id==='gigs'||loc.id==='home'?prompt:"Go to " + loc.name);
+    b.setAttribute("aria-label", prompt);
     b.addEventListener("click", function () { if(outdoorEntranceReady()&&outdoorEntranceNear(loc))goToLocation(loc.id); });
     wrap.appendChild(b); labelEls[loc.id] = b;
     var n = document.createElement("button");
@@ -1837,10 +1837,10 @@ function updateNpcBubbles(t) {
 // A single existing entrance label doubles as the physical proximity action.
  // Never expose a stale entrance prompt while traveling, inside, or blocked.
 function outdoorEntranceReady(){
-  return !!(playing&&!S.over&&yeti&&camera&&!window.__noWebGL&&!activeRoom&&!modalOpen()&&!doorTransitionActive&&!startRevealActive&&!gymActivity&&!sleepActivity&&!playerSeat&&!walkTarget&&!manualVector?.source&&Math.hypot(manualVelocity.x,manualVelocity.z)<.035);
+  return !!(playing&&!S.over&&yeti&&camera&&!window.__noWebGL&&!activeRoom&&!modalOpen()&&!doorTransitionActive&&!startRevealActive&&!gymActivity&&!sleepActivity&&!playerSeat&&!walkTarget&&!manualVector?.source&&Math.hypot(manualVelocity.x,manualVelocity.z)<.18);
 }
 function outdoorEntranceNear(loc){
-  return Math.hypot(yeti.position.x-loc.door[0],yeti.position.z-loc.door[1])<1.6;
+  return Math.hypot(yeti.position.x-loc.door[0],yeti.position.z-loc.door[1])<2.1;
 }
 function positionLabels() {
   if (!outdoorEntranceReady()) {
@@ -1848,20 +1848,21 @@ function positionLabels() {
     Object.values(labelEls).forEach(el=>{el.hidden=true;el.style.display="none";el.classList.remove("here");});
     return;
   }
-  $("labels").style.display = "";
-  LOCATIONS.forEach(function (loc) {
-    var el = labelEls[loc.id]; if (!el) return;
-    var v = new THREE.Vector3(loc.pos[0], loc.labelY+(loc.id==="market"?.85:0)+terrainHeight(...loc.pos), loc.pos[1]).project(camera);
-    var x = (v.x * 0.5 + 0.5) * window.innerWidth;
-    var y = (-v.y * 0.5 + 0.5) * window.innerHeight;
-    var halfW = (el.offsetWidth || 110) / 2 + 4;
-    el.hidden = v.x < -.95 || v.x > .95 || v.y < -.93 || v.y > .93;
-    x = clamp(x, halfW, window.innerWidth - halfW);
-    var hud=$('hud').getBoundingClientRect(),labelH=el.offsetHeight||44;
-    y = clamp(y - 14, loc.id==='market'?Math.max(124,hud.bottom+labelH+6):124, window.innerHeight - 158);
-    el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px";
-    var near = outdoorEntranceNear(loc);
-    el.classList.toggle("here", near); el.hidden = !near; el.style.display=near?"":"none";
+  $("labels").style.display = "block";
+  var nearest=LOCATIONS.filter(outdoorEntranceNear).sort((a,b)=>Math.hypot(yeti.position.x-a.door[0],yeti.position.z-a.door[1])-Math.hypot(yeti.position.x-b.door[0],yeti.position.z-b.door[1]))[0];
+  LOCATIONS.forEach(function(loc){
+    var el=labelEls[loc.id];if(!el)return;
+    var near=loc===nearest;el.classList.toggle("here",near);el.hidden=!near;el.style.display=near?"":"none";
+    if(!near)return;
+    // Stable touch target, not attached to a potentially occluded rooftop.
+    var small=innerWidth<=600||innerHeight<=520;
+    var visible=id=>{var node=$(id);return node&&!node.hidden&&node.getClientRects().length&&getComputedStyle(node).visibility!=="hidden"&&getComputedStyle(node).display!=="none";};
+    var floor=Math.min(innerHeight-8,...['bottomBar','yetiJoystick'].filter(visible).map(id=>$(id).getBoundingClientRect().top));
+    var v=new THREE.Vector3(loc.door[0],surfaceHeight(...loc.door)+1.65,loc.door[1]).project(camera);
+    var hw=(el.offsetWidth||110)/2+8,x=small?innerWidth/2:clamp((v.x*.5+.5)*innerWidth,hw,innerWidth-hw);
+    var hud=$('hud').getBoundingClientRect(),h=el.offsetHeight||44;
+    var y=small?floor-10:clamp((-v.y*.5+.5)*innerHeight,hud.bottom+h+8,floor-8);
+    el.style.left=Math.round(x)+"px";el.style.top=Math.round(y)+"px";
   });
 }
 function goToLocation(id, arrived) {
@@ -1878,7 +1879,10 @@ function goToLocation(id, arrived) {
   ensureAudio(); sfx("pop");
   var dist = Math.hypot(yeti.position.x - loc.door[0], yeti.position.z - loc.door[1]);
   var finish = function(){if(typeof arrived==="function"){if(Math.hypot(yeti.position.x-loc.door[0],yeti.position.z-loc.door[1])<.6)arrived();else toast("Could not reach the delivery stop. Resume the gig from the board.");}else if(Math.hypot(yeti.position.x-loc.door[0],yeti.position.z-loc.door[1])<.6)openPanel(id);else toast("Could not reach the destination. Try again.");};
-  if (dist < 0.6) { finish(); return; }
+  if (dist < 0.6) { cancelRoute();clearManual();finish(); return; }
+  // Already at the entrance: take only the shortest collision-safe approach.
+  // Never send a nearby manual player back through the plaza.
+  if(dist<2.1&&outdoorRouter){outdoorWalk([loc.door],finish,false);return;}
   toast("Walking to " + loc.name + "…", 1400);
   // Walk the shared plaza and the graded approach instead of clipping across façades.
   var path=locationPath(loc), prior=LOCATIONS.find(l=>l.id!==id&&Math.hypot(yeti.position.x-l.door[0],yeti.position.z-l.door[1])<1.5);
@@ -3554,7 +3558,7 @@ function boot() {
     if(ev.key==="Escape"){var drawer=$("homeDock").querySelector(".indoorActivities[open]");if(drawer){drawer.removeAttribute("open");return;}if(worldContext?.isOpen()){worldContext.close();return;}if(navigationUI?.isOpen?.())return;if(!activeRoom&&!gameModalOpen()&&walkTarget){cancelRoute("Route cancelled.");clearManual();return;}if($("modalCard").dataset.locked){toast("Finish this first: make a choice.",2400);return;}if($("modalScrim").classList.contains("open")){closeModal();return;}if(activeRoom&&$("panelScrim").classList.contains("open")){$("panelScrim").classList.remove("open");roomContext();return;}closePanel();return;}
     if(modalOpen())return;
     var key=ev.key.toLowerCase();if(["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright"].includes(key)){ev.preventDefault();pressedMovementKeys.add(key);refreshKeyboardVector();return;}
-    if(ev.key.toLowerCase()==="e"){if(worldContext?.interactNearby())return;if(activeRoom){if(activeRoom.userData.id==='stadium')$('homeDock').querySelector('.primary')?.click();return;}var nearest=LOCATIONS.find(l=>Math.hypot(yeti.position.x-l.door[0],yeti.position.z-l.door[1])<2.5);if(nearest)goToLocation(nearest.id);return;}
+    if(ev.key.toLowerCase()==="e"){if(worldContext?.interactNearby())return;if(activeRoom){if(activeRoom.userData.id==='stadium')$('homeDock').querySelector('.primary')?.click();return;}var nearest=LOCATIONS.filter(outdoorEntranceNear).sort((a,b)=>Math.hypot(yeti.position.x-a.door[0],yeti.position.z-a.door[1])-Math.hypot(yeti.position.x-b.door[0],yeti.position.z-b.door[1]))[0];if(nearest)goToLocation(nearest.id);return;}
     if(ev.key.toLowerCase()==="m"){navigationUI?.openMap?.();return;}
     if(ev.key.toLowerCase()==="p"){$("phoneBtn").click();return;}
     var keys = { "1": "home", "2": "gigs", "3": "bank", "4": "market", "5": "hangout" };
@@ -3596,7 +3600,7 @@ function boot() {
     isFree:roomFree,walk:roomWalk,
     unavailable:()=>!playing||S.over||doorTransitionActive||!!gymActivity||!!sleepActivity||!!phoneEventTimer,
     blocked:()=>!playing||S.over||modalOpen()||doorTransitionActive||!!gymActivity||!!sleepActivity||!!startRevealActive,
-    day:()=>S.day,weather:()=>S.weather,phase:()=>phaseForEnergy(S.energy),actorGroups:()=>livingNPCs?.actorGroups?.()||[],
+    day:()=>S.day,weather:()=>S.weather,phase:()=>phaseForEnergy(S.energy),actorGroups:()=>livingNPCs?.actorGroups?.()||[],serviceCounters:()=>livingNPCs?.serviceCounters?.()||[],
     greet:person=>livingNPCs?.greet?.(person,yeti),
     stopMovement:()=>{clearManual();cancelRoute();},
     face:world=>{if(world&&yeti)facing=Math.atan2(world[0]-yeti.position.x,world[1]-yeti.position.z);},

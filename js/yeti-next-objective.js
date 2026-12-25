@@ -46,7 +46,7 @@ function create({doc,host,journal,openMap,runAction,refresh}){
    setText(rowTitle,current.title);setText(detail,current.detail);setText(route,current.cta);setText(toggle,hidden?'Show chip':'Hide chip');
    toggle.hidden=globalHidden;toggle.setAttribute('aria-pressed',String(!hidden));
    if(!chip.hidden){const floor=Math.min(win.innerHeight-9,...['yetiJoystick','navRow','placesBtn','endDayBtn','homeDock'].map(id=>doc.getElementById(id)).filter(visible).map(e=>e.getBoundingClientRect().top));
-     const val=Math.max(9,Math.round(win.innerHeight-floor+8))+'px';if(chip.style.getPropertyValue('--ynext-bottom')!==val)chip.style.setProperty('--ynext-bottom',val);
+     const val=Math.max(9,Math.round(win.innerHeight-floor+8))+'px';const top=doc.getElementById('hud')?.getBoundingClientRect().bottom||8;chip.style.setProperty('--ynext-top',Math.round(top+7)+'px');if(chip.style.getPropertyValue('--ynext-bottom')!==val)chip.style.setProperty('--ynext-bottom',val);
    }
  }
  for(const key of ['pointerdown','pointerup','click','dblclick','wheel'])chip.addEventListener(key,e=>e.stopPropagation());
