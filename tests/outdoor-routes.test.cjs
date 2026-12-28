@@ -23,6 +23,13 @@ if(Math.hypot(at.x-pointsToBank[0][0],at.z-pointsToBank[0][1])<.8)pointsToBank.s
 const bankRoute=router.route(at,pointsToBank,false);assert(bankRoute&&bankRoute.length);let speed=0;
 for(let i=0;i<bankRoute.length;i++){const target=bankRoute[i];let n=0;while(Math.hypot(target.x-at.x,target.z-at.z)>.005&&n++<3000){const dx=target.x-at.x,dz=target.z-at.z,d=Math.hypot(dx,dz),max=3.0,desired=i<bankRoute.length-1?max:Math.min(max,Math.max(.55,Math.sqrt(2*12*d)));speed+=(desired-speed)*(1-Math.exp(-1/60*8.5));const step=Math.min(d,Math.max(.12,speed)/60),next={x:at.x+dx/d*step,z:at.z+dz/d*step};assert(router.clearSegment(at,next),'desktop Hub→Bank movement step blocked '+JSON.stringify([at,next]));assert(router.free(next.x,next.z));at=next;}assert(n<3000);}
 assert(Math.hypot(at.x-bank.door[0],at.z-bank.door[1])<.01);console.log('Desktop authored Hub→Bank route, actual 60 Hz movement-sized dry segments: PASS',bankRoute.length);
+// New approach leaves room for players side-by-side on the bank road.
+assert.equal(bank.pos[1],-17.5);
+for(const x of [.4,1.4,2.4])assert(router.free(x,-12.2),'bank forecourt must be open '+x);
+assert(ctx.MOVEMENT_PACE.manualOutdoor<=2.5&&ctx.MOVEMENT_PACE.autoOutdoor<=2.3);
+assert(ctx.MOVEMENT_PACE.manualIndoor<=1.25&&ctx.MOVEMENT_PACE.autoIndoor<=1.15);
+assert(ctx.MOVEMENT_PACE.segmentTimeout>=Math.hypot(60,60)/ctx.MOVEMENT_PACE.autoOutdoor);
+console.log('Bank approach + slower movement caps PASS');
 const corner=Routes.create({bound:10,locations:[{pos:[0,0],footprint:{w:2,d:2,yaw:Math.PI/4}}]});assert(!corner.clearSegment({x:-2,z:1.6},{x:2,z:1.6}),'continuous check catches narrow rotated building corner');
 
 assert(!corner.clearSegment({x:NaN,z:0},{x:0,z:0}));const circle=Routes.create({bound:10,obstacles:[{x:0,z:0,r:.2}]});assert(!circle.clearSegment({x:-3,z:.3799},{x:3,z:.3799}),'continuous circle check catches shallow tangency');
