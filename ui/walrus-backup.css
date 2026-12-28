@@ -1,0 +1,17 @@
+#modalCard.walrusCard {
+ background:linear-gradient(135deg,rgba(20,63,75,.98),rgba(13,39,52,.98));
+ color:#f4f8fa; border:1px solid rgba(187,235,237,.3); box-shadow:0 14px 44px #07182299;
+ border-radius:23px; padding:21px; max-width: min(500px,calc(100vw - 24px));
+}
+#modalCard.walrusCard h2 {color:#f4f8fa;font-size:24px;margin:0 0 5px}
+#modalCard.walrusCard .note,#modalCard.walrusCard .lede {color:#c5dde1;line-height:1.45;font-size:13px;margin:8px 0}
+#modalCard.walrusCard h2+.note {color:#ffd075;letter-spacing:.12em;font-size:10px;font-weight:800}
+#modalCard.walrusCard #walrusBackupStatus:not(:empty){border:1px solid #5c9a9d85;background:#1f505b;padding:12px;border-radius:12px;margin:12px 0;color:#eafaef;font-weight:650}
+#modalCard.walrusCard textarea {border:1px solid #88abb7a0;background:#092c3a;color:#f4f8fa;border-radius:12px;padding:12px;font-size:14px;resize:vertical}
+#modalCard.walrusCard .bigBtn {margin:8px 0 0;min-height:46px}
+#modalCard.walrusCard .walrusBack {background:#194756;color:#e9f7fa;border:1px solid #88abb770;box-shadow:none}
+#modalCard.walrusCard [hidden]{display:none!important}
+/* Guard against legacy global settings foreground overrides. */
+#modalCard.walrusCard .note,#modalCard.walrusCard .lede {color:#c5dde1!important;opacity:1!important}
+#modalCard.walrusCard h2+.note {color:#ffd075!important}
+#modalCard.walrusCard #walrusBackupStatus:not(:empty){color:#eafaef!important}

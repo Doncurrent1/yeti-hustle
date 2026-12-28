@@ -41,11 +41,66 @@ function kit(T,parent){
  return {box,cyl,part,finish};
 }
 function sign(signPlane,parent,text,x,y,z,w,h=.28){if(!signPlane)return;const s=signPlane(text,'#23464e','#fff1cf',w,h);s.position.set(x,y,z);parent.add(s);return s;}
+// Full-span lightweight faceted barrel canopy. Opaque snow eaves and structural
+// ribs on the exterior; the playable indoor shell is X-ray glazed, so the camera
+// can pass through it without hiding the pitch, spectators or interaction points.
+function arenaCanopy(T,parent,{width,depth,eave,rise,interior=false}){
+ const half=width/2,segments=10,zExtent=depth/2;
+ const roofY=x=>eave+rise*Math.sqrt(Math.max(0,1-(x/half)**2));
+ const strips=[],frame=[];
+ for(let i=0;i<segments;i++){
+  const x0=-half+width*i/segments,x1=-half+width*(i+1)/segments,y0=roofY(x0),y1=roofY(x1);
+  const angle=Math.atan2(y1-y0,x1-x0),length=Math.hypot(x1-x0,y1-y0);
+  const edge=i<2||i>=segments-2;
+  strips.push({x:(x0+x1)/2,y:(y0+y1)/2,z:0,w:length+.018,h:interior?.035:.10,d:depth,rz:angle,edge});
+  // The indoor ribs remain on the far end only; thin transparent roofing still
+  // spans the entire arena. Exterior ribs form a recognizable stadium vault.
+  for(const z of (interior?[-zExtent+.075]:[-zExtent+.08,-depth/4,0,depth/4,zExtent-.08])){
+   frame.push({x:(x0+x1)/2,y:(y0+y1)/2+.10,z,w:length+.055,h:interior?.08:.14,d:interior?.11:.21,rz:angle});
+  }
+ }
+ for(const side of [-1,1]){
+  frame.push({x:side*half,y:eave,z:0,w:.20,h:.22,d:depth+.05,rz:0});
+  // Raised perimeter fascia and full roof eaves, without widening collision footprint.
+ }
+ const dummy=new T.Object3D(),geometry=new T.BoxGeometry(1,1,1);
+ function batch(name,rows,mat){
+  if(!rows.length)return;
+  const m=new T.InstancedMesh(geometry,mat,rows.length);m.name=name;
+  rows.forEach((v,i)=>{dummy.position.set(v.x,v.y,v.z);dummy.rotation.set(0,0,v.rz);dummy.scale.set(v.w,v.h,v.d);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);});
+  m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.castShadow=false;m.receiveShadow=false;
+  // Indoors a canopy is never a tap target. Outdoors retain raycasting
+  // for the existing camera occlusion fade when the player is behind it.
+  if(interior)m.raycast=()=>{};parent.add(m);return m;
+ }
+ let edgeMaterial=new T.MeshStandardMaterial({color:interior?0x91bcc4:0xe5eff1,roughness:.74,transparent:interior,opacity:interior?.12:1,depthWrite:!interior});
+ let glassMaterial=new T.MeshStandardMaterial({color:0x77bbcc,roughness:.36,transparent:true,opacity:interior?.10:.58,depthWrite:false});
+ let frameMaterial=new T.MeshStandardMaterial({color:interior?0xb4d5db:0x456775,roughness:.78,transparent:interior,opacity:interior?.24:1,depthWrite:!interior});
+ batch('stadium-vault-snow-eaves',strips.filter(v=>v.edge),edgeMaterial);
+ batch('stadium-vault-glazed-canopy',strips.filter(v=>!v.edge),glassMaterial);
+ batch('stadium-vault-structural-ribs',frame,frameMaterial);
+ return {width,depth,eave,rise,covered:true,transparent:interior,ribs:frame.length,panels:strips.length};
+}
 function exterior(o){
  const T=o.THREE,g=new T.Group();g.name='alpine-stadium-exterior';const k=kit(T,g),b=k.box;
  // Broad stadium bowl: 13 local transverse × 15 longitudinal, west gate.
  b(12.8,.32,14.8,metal,0,.16,0);b(12.55,.10,14.55,0x7b9c93,0,.37,0);
  b(8.8,.08,10.0,0x4f9361,0,.46,0);
+ // The pitch remains identifiable through the exterior skylight.
+ for(let i=0;i<8;i++)b(8.60,.012,1.19,i%2?0x5a9b6a:0x6ba576,0,.506,-4.165+i*1.19);
+ b(8.52,.012,.055,snow,0,.52,0);
+ [-1,1].forEach(q=>{
+  b(.055,.012,9.55,snow,q*4.26,.52,0);
+  b(8.52,.012,.055,snow,0,.52,q*4.775);
+  b(4.18,.012,.055,snow,0,.52,q*3.30);
+  [-1,1].forEach(v=>{
+   b(.055,.012,1.50,snow,v*2.09,.52,q*4.05);
+   b(.095,1.13,.095,snow,v*1.02,1.07,q*4.78);
+  });
+  b(2.14,.095,.095,snow,0,1.63,q*4.78);
+ });
+ const centerLine=new T.Mesh(new T.RingGeometry(.94,1.01,32),new T.MeshBasicMaterial({color:snow,side:T.DoubleSide}));
+ centerLine.rotation.x=-Math.PI/2;centerLine.position.y=.525;centerLine.raycast=()=>{};g.add(centerLine);
  [-1,1].forEach(side=>{
    b(.42,3.4,14.4,ink,side*6.22,1.92,0);b(.9,.20,14.5,snow,side*6.03,3.72,0);
    for(let i=0;i<4;i++){let x=side*(4.7+i*.38);b(.42,.34+i*.38,11.5,metal,x,.45+(i*.38)/2,0);b(.32,.13,11.3,i%2?ice:teal,x,.73+i*.38,0);}
@@ -60,7 +115,13 @@ function exterior(o){
  sign(o.signPlane,g,'TICKETS · 0.25 CASH',-3.65,.91,7.54,3.45,.32);
  sign(o.signPlane,g,'ALPINE LEAGUE',3.65,.91,7.54,3.45,.32);
  [-1,1].forEach(a=>[-1,1].forEach(c=>{b(.22,5.35,.22,metal,a*5.68,2.87,c*6.62);b(1.25,.52,.35,ink,a*5.68,5.72,c*6.62);for(let j=0;j<3;j++)b(.32,.30,.05,amber,a*5.68-.38+j*.38,5.72,c*6.62+.21,null,true);}));
- g.userData.stadiumExterior={...EXTERIOR,...k.finish()};g.rotation.y=EXTERIOR.yaw;return g;
+ // A broad glazed barrel vault covers the spectator bowl and pitch, rather
+ // than leaving the building looking like a small uncovered training court.
+ const canopy=arenaCanopy(T,g,{width:12.9,depth:14.85,eave:3.77,rise:2.65});
+ // Elevated curved-end fascia and strong gate framing reinforce arena scale.
+ b(2.95,.22,.29,metal,0,4.10,7.43);
+ [-1,1].forEach(side=>{b(.22,1.05,.28,metal,side*1.32,3.72,7.42);b(4.25,.20,.24,teal,side*3.65,3.34,7.43);});
+ g.userData.stadiumExterior={...EXTERIOR,canopy,...k.finish()};g.rotation.y=EXTERIOR.yaw;return g;
 }
 function build(o){
  if(!o?.THREE||!o.room)return false;
@@ -142,6 +203,10 @@ function build(o){
  roofDeck.name='arena-pitched-snow-roof-cutaway';roofDeck.castShadow=false;roofDeck.receiveShadow=false;roofDeck.instanceMatrix.needsUpdate=true;roofDeck.instanceColor.needsUpdate=true;roofDeck.computeBoundingSphere();g.add(roofDeck);
  const bm=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:beamColor,roughness:.9}),beams.length),dummy=new T.Object3D(),up=new T.Vector3(0,1,0);
  beams.forEach(({a,c,width},i)=>{let A=new T.Vector3(...a),C=new T.Vector3(...c),v=C.clone().sub(A);dummy.position.copy(A).add(C).multiplyScalar(.5);dummy.quaternion.setFromUnitVectors(up,v.clone().normalize());dummy.scale.set(width,v.length(),width);dummy.updateMatrix();bm.setMatrixAt(i,dummy.matrix);});bm.name='arena-timber-trusses';g.add(bm);
+ // Full-length X-ray canopy above the existing warm rear timber shingle
+ // section. The exterior remains fully covered; inside it is deliberately
+ // transparent and non-pickable, allowing the camera to reveal the match.
+ const canopy=arenaCanopy(T,g,{width:9.94,depth:7.98,eave:4.58,rise:1.15,interior:true});
  // Warm hanging fixtures under roof line; additive lighting capped at two.
  for(const x of [-3.3,-1.1,1.1,3.3]){b(.055,.36,.055,beamColor,x,4.28,-2.88);k.cyl(.25,.19,.25,0x363c39,x,4.07,-2.88);k.cyl(.23,.045,.23,amber,x,3.96,-2.88); }
  if(T.PointLight)for(const x of [-2.4,2.4]){let l=new T.PointLight(0xffd7a3,.62,7.5,2);l.position.set(x,3.77,-2.45);l.castShadow=false;g.add(l);}
@@ -244,7 +309,7 @@ function build(o){
   puck.position.set(Math.sin(t*.83)*1.75,.24,pz+Math.cos(t*.94)*.82);
   crowd.forEach(a=>{if(!a.parts?.armR)return;const cheer=scoreboard?.crowd==='home-cheer'&&a.i<2||scoreboard?.crowd==='away-cheer'&&a.i>=2;a.parts.armR.rotation.x=cheer?-1.25+Math.sin(t*6+a.i)*.19:.08+Math.sin(t*.8+a.i)*.05;});
  }
- r.userData.stadium={room:ROOM,pitch,seats,practice,actorsList:actors,crowdList:crowd,ball:puck,fixture:o.fixture||null,actors:actors.length,crowd:crowd.length,staticSpectators,actorDrawGroups:[...actors,...crowd].reduce((n,a)=>n+a.compacted,0),stats:k.finish(),update,setScore};
+ r.userData.stadium={room:ROOM,canopy,pitch,seats,practice,actorsList:actors,crowdList:crowd,ball:puck,fixture:o.fixture||null,actors:actors.length,crowd:crowd.length,staticSpectators,actorDrawGroups:[...actors,...crowd].reduce((n,a)=>n+a.compacted,0),stats:k.finish(),update,setScore};
  r.userData.roomPropInventory={name:'stadium',pitch:true,changingAlcoves:2,concessions:1,ticketCheck:1,practiceLane:true,playerSeats:seats.length,visualSpectators:crowd.length+staticSpectators};return true;
 }
 return {EXTERIOR,ROOM,exterior,build};
