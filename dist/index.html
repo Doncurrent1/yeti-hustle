@@ -335,6 +335,7 @@
     <button id="continueBtn" hidden>Continue Season</button>
     <button id="playBtn">Play as Guest</button>
     <button id="avatarCreateBtn" type="button">Create your Yeti</button>
+    <button id="walrusRestoreBtn" type="button" hidden>Restore guest backup</button>
     <button id="googleBtn">Google login · coming later</button>
     <button id="connectBtn">Sui badges · local preview</button>
   </div>
@@ -365,6 +366,8 @@
 <script src="js/yeti-world-interactions.js"></script>
 <script src="js/yeti-context-runtime.js"></script>
 <script src="js/yeti-save-store.js"></script>
+<script src="js/yeti-walrus-backup.js"></script>
+<link rel="stylesheet" href="ui/walrus-backup.css">
 <script src="js/yeti-livelihoods.js"></script>
 <script src="js/yeti-side-skill.js"></script>
 <script src="js/yeti-fishing-residents.js"></script>
@@ -588,7 +591,7 @@ var yeti, yetiParts = {}, flame, flameSparkles, coins = [], clouds = [], npcs = 
 var walkTarget = null, onArrive = null, walkTimer = 0, facing = Math.PI / 4, walkPhase = 0;
 // Deliberate walk pace, in world units per second. Separate manual and
 // destination speeds keep tap routes gently slower than direct controls.
-var MOVEMENT_PACE=Object.freeze({manualOutdoor:3.35,manualIndoor:1.60,autoOutdoor:3.00,autoIndoor:1.50,autoBrake:8.0,segmentTimeout:20,outdoorFootfall:1.35,indoorFootfall:.78});
+var MOVEMENT_PACE=Object.freeze({manualOutdoor:2.45,manualIndoor:1.20,autoOutdoor:2.25,autoIndoor:1.10,autoBrake:6.0,segmentTimeout:38,outdoorFootfall:1.35,indoorFootfall:.78});
 function walkPhaseAdvance(distance,indoors){return Math.max(0,Number.isFinite(distance)?distance:0)*Math.PI/(indoors?MOVEMENT_PACE.indoorFootfall:MOVEMENT_PACE.outdoorFootfall);}
 var touchControls={side:"right",size:"normal",style:"stick",assist:true};try{if(window.YetiNavigationUI)touchControls=YetiNavigationUI.touchPreferences(JSON.parse(localStorage.getItem("yeti-display")||"{}").touchControls);}catch(e){}
 var movementMode="hybrid",manualVector={x:0,z:0,source:null},manualVelocity={x:0,z:0},routeSpeed=0,navigationUI=null,pressedMovementKeys=new Set(),routeLine=null,routeLineSignature="",coachTargetRing=null;
@@ -597,7 +600,7 @@ var camTarget = null, groundMesh=null, routeQueue=[], bridgeSurfaces=[], waterFl
 // Raised snowy terraces taper continuously into the valley so walking never floats.
 function terrainHeight(x,z){
   function terrace(cx,cz,h,flat,edge){var r=Math.hypot(x-cx,z-cz),t=Math.max(0,Math.min(1,(edge-r)/(edge-flat)));return h*t*t*(3-2*t);}
-  return Math.max(terrace(-12,-3,1.85,3.6,6.8),terrace(-2,-15,2.5,3.7,7.2),terrace(-16,-20,4.3,1.8,5.9),terrace(-9,-8,1.65,1.3,3.3));
+  return Math.max(terrace(-12,-3,1.85,3.6,6.8),terrace(-2,-17.5,2.5,3.7,8.1),terrace(-16,-20,4.3,1.8,5.9),terrace(-9,-8,1.65,1.3,3.3));
 }
 var CANONICAL_YETI_SCALE=.227, CANONICAL_YETI_HEIGHT=1.0;
 var WORLD_WALK_BOUND=window.YetiTownExpansion?YetiTownExpansion.LAYOUT.walk:18;
@@ -606,7 +609,7 @@ var HOME_BENCHMARKS=[WORLD_BENCHMARK.home,{w:6,d:5,h:5,yaw:.79,doorW:1,doorH:1.5
 var LOCATIONS = [
  {id:"home",name:"Home",color:"#f6b649",pos:[-12,-3],door:[-9.5,-1.1],r:3.0,labelY:5.6},
  {id:"gigs",name:"Gig Board",color:"#ffb02e",pos:[-1,12],door:[-.2,9.6],r:2.1,labelY:3.9},
- {id:"bank",name:"Frosty Finance Bank",shortName:"Bank",color:"#64e6bf",pos:[-2,-15],door:[.1,-12.3],r:3.0,labelY:5.7},
+ {id:"bank",name:"Frosty Finance Bank",shortName:"Bank",color:"#64e6bf",pos:[-2,-17.5],door:[.1,-14.8],r:3.0,labelY:5.7},
  {id:"market",name:"Market",color:"#64e6bf",pos:[0,-2],door:[2.1,.1],r:3.0,labelY:5.5},
  {id:"hangout",name:"Lifestyle Hub",color:"#64e6bf",pos:[12,1],door:[9.5,3],r:3.2,labelY:6.4},
  {id:"stadium",name:"Yeti Stadium",shortName:"Stadium",color:"#ffca80",pos:[21.5,20.5],door:[13.48,20.5],r:7.5,labelY:6.43}
@@ -637,7 +640,7 @@ function updatePlayerLocator(){if(!playerRing)return;playerRing.visible=playing&
   if(last&&last.x===x&&last.z===z&&last.roomKey===roomKey)return;playerRing.userData.lastSurface={x,z,roomKey};var y=locatorSurfaceHeight(x,z);playerRing.position.set(x,y,z);
   for(var mesh of playerRing.children){var pos=mesh.geometry.attributes.position;for(var i=0;i<pos.count;i++){var localX=pos.getX(i),localY=pos.getY(i);pos.setZ(i,locatorSurfaceHeight(x+localX,z-localY)-y+.038);}pos.needsUpdate=true;mesh.geometry.computeBoundingSphere();}
 }
-function locationPath(loc){var hub=[3,4];if(loc.id==='bank')return [hub,[4.6,-5.8],[2.2,-10.0],loc.door];if(loc.id==='home')return [hub,[-3.5,2.1],loc.door];if(loc.id==='market')return [hub,loc.door];if(loc.id==='gigs')return [hub,[2.1,7],loc.door];if(loc.id==='stadium')return [hub,loc.door];if(loc.id==='square'||loc.id==='fishing')return [hub,loc.door];return [hub,[6.5,3.7],loc.door];}
+function locationPath(loc){var hub=[3,4];if(loc.id==='bank')return [hub,[4.6,-5.8],[2.2,-10.0],[1.4,-13.0],loc.door];if(loc.id==='home')return [hub,[-3.5,2.1],loc.door];if(loc.id==='market')return [hub,loc.door];if(loc.id==='gigs')return [hub,[2.1,7],loc.door];if(loc.id==='stadium')return [hub,loc.door];if(loc.id==='square'||loc.id==='fishing')return [hub,loc.door];return [hub,[6.5,3.7],loc.door];}
 function mat(color, opts) {
   var o = { color: color, roughness: 0.75, metalness: 0.0 };
   if (opts) for (var k in opts) if(!["noOutline","noShadow","material","rx","ry","rz"].includes(k)) o[k] = opts[k];
@@ -822,7 +825,7 @@ function buildTown() {
   for(var gidx=0;gidx<pos.count;gidx++){var x=pos.getX(gidx),z=pos.getZ(gidx),height=terrainHeight(x,z);pos.setY(gidx,height);var c=new THREE.Color(height>.55?0xd8e3ef:0xe7edf7);c.multiplyScalar(.96+.04*Math.sin(x*2.1+z*3.6));colors.push(c.r,c.g,c.b);}
   geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();groundMesh=new THREE.Mesh(geo,mat(0xffffff,{vertexColors:true,flatShading:true}));groundMesh.receiveShadow=true;town.add(groundMesh);
   // Stone retaining terraces and snowy rock outcrops with traversable graded approaches.
-  [[-12,-3,1.85,3.6],[-2,-15,2.5,3.7]].forEach(function(t){for(var k=0;k<30;k++){var a=k/30*Math.PI*2;var x=t[0]+Math.cos(a)*t[3],z=t[1]+Math.sin(a)*t[3];if(Math.sin(a)>.25&&Math.cos(a)>-.15)continue;facet(town,0x9da7b9,x,terrainHeight(x,z)-.2,z,.46,.44,.46,0);}});
+  [[-12,-3,1.85,3.6],[-2,-17.5,2.5,3.7]].forEach(function(t){for(var k=0;k<30;k++){var a=k/30*Math.PI*2;var x=t[0]+Math.cos(a)*t[3],z=t[1]+Math.sin(a)*t[3];if(Math.sin(a)>.25&&Math.cos(a)>-.15)continue;facet(town,0x9da7b9,x,terrainHeight(x,z)-.2,z,.46,.44,.46,0);}});
   var hillSeed=1234;
   function seeded(){hillSeed=(Math.imul(hillSeed,1664525)+1013904223)>>>0;return hillSeed/4294967296}
   for(var i=0;i<42;i++){
@@ -858,7 +861,7 @@ function buildTown() {
   for(var k=0;k<5;k++){var zz=-8.3+k*.55,xx=-9+(zz+8.4)*.38;[-1,1].forEach(side=>{var rx=xx+side*1.12;facet(town,0x858fae,rx,terrainHeight(rx,zz)+.3,zz,.58,.48,.54,0);facet(town,0xe9eeff,rx,terrainHeight(rx,zz)+.65,zz,.40,.28,.35,0);});}
   for(var k=0;k<5;k++)facet(town,0xd1f5ff,-7.8+(k%3-1)*.29,.24,-5.7+k*.17,.22,.08,.19,0);
   for(var k=0;k<28;k++){var sparkle=facet(town,0xace9f6,0,0,0,.07,.045,.21,0);waterFlow.push({mesh:sparkle,curve:stream,offset:k/28,lane:(k%3-1)*.42,river:true});}
-  var hub=[3,4], trails=[]; LOCATIONS.filter(l=>!l.openArea).forEach(function(loc,i){var path=locationPath(loc);trails.push(path);if(loc.id!=='stadium')ribbon(path,1.23,0xe1c2a4,.10);});window.__navPaths=trails.map(path=>new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(p[0],0,p[1]))).getPoints(48).map(p=>[p.x,p.z]));
+  var hub=[3,4], trails=[]; LOCATIONS.filter(l=>!l.openArea).forEach(function(loc,i){var path=locationPath(loc);trails.push(path);if(loc.id!=='stadium')ribbon(path,loc.id==='bank'?2.5:1.23,0xe1c2a4,.10);});window.__navPaths=trails.map(path=>new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(p[0],0,p[1]))).getPoints(48).map(p=>[p.x,p.z]));
   var lake=new THREE.Mesh(new THREE.CircleGeometry(3.7,30),mat(0x69b9df,{roughness:.22,side:THREE.DoubleSide}));lake.rotation.x=-Math.PI/2;lake.position.set(12,.045,-7);lake.scale.y=.75;town.add(lake);
   for(i=0;i<10;i++)block(town,.04,.01,2.4,0xabdbeb,10+seeded()*4,.058,-8+seeded()*2).rotation.y=seeded()*3;
   var fishingMarker=new THREE.Mesh(new THREE.RingGeometry(.34,.43,24),new THREE.MeshBasicMaterial({color:0xd8a84f,side:THREE.DoubleSide,depthWrite:false}));fishingMarker.name='Lakeside fishing approach';fishingMarker.rotation.x=-Math.PI/2;fishingMarker.position.set(10.8,terrainHeight(10.8,-10.35)+.06,-10.35);town.add(fishingMarker);
@@ -867,7 +870,7 @@ function buildTown() {
   function bench(x,z,rot){var g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);g.rotation.y=rot;town.add(g);g.userData.bench={x,z,y:terrainHeight(x,z)+.615,yaw:rot};(window.__outdoorBenches||(window.__outdoorBenches=[])).push(g);[-.65,.65].forEach(a=>{block(g,.12,.5,.48,dark,a,.25,0);block(g,.12,.7,.12,dark,a,.66,-.2)});block(g,1.7,.15,.48,wood,0,.54,0);block(g,1.7,.22,.13,wood,0,.94,-.23);}
   [[5.5,6.0,.1],[8,-5,.85],[-3,9,.1]].forEach(p=>bench(...p));
   function fence(points){for(var k=0;k<points.length;k++){var p=points[k],y=terrainHeight(...p);block(town,.15,.7,.15,dark,p[0],y+.35,p[1]);if(k){var q=points[k-1],dx=p[0]-q[0],dz=p[1]-q[1],h=terrainHeight(...q);[.25,.52].forEach(v=>{var rail=block(town,Math.hypot(dx,dz),.11,.11,wood,(p[0]+q[0])/2,(y+h)/2+v,(p[1]+q[1])/2);rail.rotation.y=-Math.atan2(dz,dx);rail.rotation.z=Math.atan2(y-h,Math.hypot(dx,dz));});}}}
-  fence([[-13.8,0],[-12.5,0.8],[-11.3,.6]]);fence([[-4.8,-13],[-4.7,-11.8],[-3.6,-11]]);fence([[13.8,5.2],[15.1,5.0],[16.3,4.2]]);
+  fence([[-13.8,0],[-12.5,0.8],[-11.3,.6]]);fence([[-6.7,-15.5],[-6.9,-14.2],[-6.0,-13.3]]);fence([[13.8,5.2],[15.1,5.0],[16.3,4.2]]);
   function bridge(x,z,angle){var g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);g.rotation.y=angle||0;town.add(g);bridgeSurfaces.push({x,z,angle:angle||0,y:g.position.y});for(var j=0;j<12;j++){var a=-1.7+j*.31,top=bridgeDeckHeight(a);var plank=block(g,.31,.16,1.6,wood,a,top-.08,0);plank.rotation.z=Math.atan2(bridgeDeckHeight(a+.15)-bridgeDeckHeight(a-.15),.30);}[-.8,.8].forEach(function(zz){for(var k=-2;k<=2;k++){var a=k*.80;block(g,.13,.62,.13,dark,a,bridgeDeckHeight(a)+.25,zz);}for(var k=0;k<4;k++){var left=-1.6+k*.8,right=left+.8,yl=bridgeDeckHeight(left)+.55,yr=bridgeDeckHeight(right)+.55,rail=block(g,Math.hypot(.8,yr-yl),.13,.13,wood,(left+right)/2,(yl+yr)/2,zz);rail.rotation.z=Math.atan2(yr-yl,.8);}});}
   var waterCurve=new THREE.CatmullRomCurve3(riverPoints.map(p=>new THREE.Vector3(p[0],0,p[1])));riverWaterSamples=waterCurve.getPoints(144).map(p=>({x:p.x,z:p.z}));var crossings=[];
   trails.forEach(path=>{
@@ -912,7 +915,7 @@ function buildTown() {
   for(i=0;i<3;i++){block(gigs,.8,1.15,.07,0xffe9c6,-1.05+i*1.05,1.78,.18);for(var j=0;j<3;j++)block(gigs,.55,.04,.045,0x8a6d54,-1.05+i*1.05,1.98-j*.22,.23)}
   var label=signPlane("GIG BOARD","#563222","#fff0ce",2.4,.51);label.position.set(0,2.78,.76);gigs.add(label);gigBoardSign=label;calibrateFacade(gigs,WORLD_BENCHMARK.gigs,[]);
   // Stone and timber Frosty Finance Bank with columned vestibule, gold medallion.
-  var bank=new THREE.Group();bank.position.set(-2,terrainHeight(-2,-15),-15);bank.rotation.y=.65;town.add(bank);
+  var bank=new THREE.Group();bank.position.set(-2,terrainHeight(-2,-17.5),-17.5);bank.rotation.y=.65;town.add(bank);
   block(bank,4.8,.55,3.8,stone,0,.275,0);block(bank,4.35,2.7,3.2,0xd8c8b9,0,1.9,0);gable(bank,4.75,3.7,3.25,1.35);
   [-1.68,-.62,.62,1.68].forEach(x=>{block(bank,.42,.22,.45,0xe7e1e7,x,.66,1.87);var col=new THREE.Mesh(new THREE.CylinderGeometry(.18,.22,2.45,10),mat(0xded6db));col.position.set(x,1.95,1.87);bank.add(col);block(bank,.46,.20,.48,0xede7eb,x,3.19,1.87)});
   windowpane(bank,-1.3,1.87,1.62,.7,.91);windowpane(bank,1.3,1.87,1.62,.7,.91);var bankDoor=block(bank,.8,1.7,.12,0x8b642c,0,1.45,1.64);
@@ -940,8 +943,9 @@ function buildTown() {
   var stadium=YetiStadiumScene.exterior({THREE,signPlane});stadium.position.set(21.5,terrainHeight(21.5,20.5),20.5);town.add(stadium);
   window.__benchmarkFacades={home:window.__homeModels[0],gigs:gigs,bank:bank,market:market,hangout:hubModel};
   // Snow-laden pines and faceted boulders distributed outside destination footprints.
-  var forest=[];
-  for(i=0;i<215;i++){var x=(seeded()-.5)*42,z=(seeded()-.5)*42;if(LOCATIONS.some(l=>!l.openArea&&Math.hypot(l.pos[0]-x,l.pos[1]-z)<3.8)||Math.hypot(x-hub[0],z-hub[1])<3||trails.some(path=>path.some((p,k)=>k>0&&new THREE.Line3(new THREE.Vector3(...[path[k-1][0],0,path[k-1][1]]),new THREE.Vector3(p[0],0,p[1])).closestPointToPoint(new THREE.Vector3(x,0,z),true,new THREE.Vector3()).distanceTo(new THREE.Vector3(x,0,z))<1.35))||Math.abs(x-(-10+4*Math.sin(z/6)))<1.4||Math.hypot(x-12,z+7)<4)continue;
+  var forest=[];var bankTrail=locationPath(LOCATIONS.find(l=>l.id==="bank"));
+  function bankForecourt(x,z){return bankTrail.slice(2).some((p,i)=>{var a=bankTrail[i+1];return new THREE.Line3(new THREE.Vector3(a[0],0,a[1]),new THREE.Vector3(p[0],0,p[1])).closestPointToPoint(new THREE.Vector3(x,0,z),true,new THREE.Vector3()).distanceTo(new THREE.Vector3(x,0,z))<2.25;});}
+  for(i=0;i<215;i++){var x=(seeded()-.5)*42,z=(seeded()-.5)*42;if(bankForecourt(x,z)||LOCATIONS.some(l=>!l.openArea&&Math.hypot(l.pos[0]-x,l.pos[1]-z)<3.8)||Math.hypot(x-hub[0],z-hub[1])<3||trails.some(path=>path.some((p,k)=>k>0&&new THREE.Line3(new THREE.Vector3(...[path[k-1][0],0,path[k-1][1]]),new THREE.Vector3(p[0],0,p[1])).closestPointToPoint(new THREE.Vector3(x,0,z),true,new THREE.Vector3()).distanceTo(new THREE.Vector3(x,0,z))<1.35))||Math.abs(x-(-10+4*Math.sin(z/6)))<1.4||Math.hypot(x-12,z+7)<4)continue;
     if(i%4===0){if(window.YetiTownExpansion&&YetiTownExpansion.reserveForest(x,z))continue;facet(town,0x9f9db9,x,terrainHeight(x,z)+.28,z,.62,.48,.53,0);facet(town,0xf0ecff,x,terrainHeight(x,z)+.62,z,.44,.22,.37,0);continue}
     var fact=.36+seeded()*.45;if(!window.YetiTownExpansion||!YetiTownExpansion.reserveForest(x,z))forest.push({x,z,fact});
   }
@@ -1509,6 +1513,15 @@ function onGroundTap(ev) {
     var benchHit=raycaster.intersectObjects(window.__outdoorBenches,true)[0];
     if(benchHit){var b=benchHit.object;while(b&&!b.userData.bench)b=b.parent;if(b){sitOutdoorBench(b.userData.bench);return;}}
   }
+  // A physical tap on the visible facade is an entrance action when nearby,
+  // including joystick-only mode. Check the closest hit, not a building behind another.
+  if(!activeRoom&&outdoorEntranceNear){
+    var facades=window.__occluders||[],hit=raycaster.intersectObjects(facades,true)[0];
+    if(hit){var root=hit.object;while(root&&!facades.includes(root))root=root.parent;
+      var loc=LOCATIONS.find(l=>!l.openArea&&Math.hypot(l.pos[0]-root?.position.x,l.pos[1]-root?.position.z)<.05);
+      if(loc&&outdoorEntranceNear(loc)){goToLocation(loc.id);return;}
+    }
+  }
   if(movementMode==="joystick")return;
   var plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   var hit = new THREE.Vector3();
@@ -1631,7 +1644,7 @@ function projectFirstStepsResident(show){
 function gameNavigationState(){
  updateSleepShortcut();
  var job=S.gigs?.find(g=>g.id===S.activeJob);if(job){var poi=job.name==="Deliver ice parcels"?["home","bank","hangout"][Math.min(2,job.parcelStops||0)]:job.name==="Create a meme"?"home":"gigs";job=Object.assign({},job,{poi,location:poi});}
- var firstReceipt=(S.receipts||[])[0]||null;var extent=window.__townExpansion?31.5:19.5,bounds={minX:-extent,maxX:extent,minZ:-extent,maxZ:extent};var mapTier=S.homeTier>=3?2:S.homeTier>=2?1:0,mapRevision=window.__townExpansion?'square-stadium-v2-home-'+mapTier:'v8',mapImages=['assets/design/alpine-aerial-512.png','assets/design/alpine-aerial-lodge-512.png','assets/design/alpine-aerial-retreat-512.png'];var mapDescriptor={revision:mapRevision,bakedMode:true,bakedAerial:window.__townExpansion?{uri:mapImages[mapTier],revision:mapRevision,bounds}:null,bounds,terrainHeight,locations:LOCATIONS,paths:window.__navPaths||LOCATIONS.map(locationPath),riverSamples:riverWaterSamples,bridges:bridgeSurfaces,lake:{x:12,z:-7,rx:3.7,rz:2.775},dock:{x:12,z:-5.64,w:1.9,d:2.72},forestPositions:window.__forestPositions||[],obstacles:window.__outdoorSolids||[],areas:window.__townExpansion?[window.__townExpansion.descriptor]:[]};var mapRender=scene&&renderer&&window.__alpineTown?{THREE,renderer,scene,town:window.__alpineTown,ready:!activeRoom&&!doorTransitionActive&&window.__alpineTown.visible,hideObjects:[yeti,playerRing,routeLine,coachTargetRing,firstStepsResident].filter(Boolean)}:null;return {worldBounds:bounds,mapDescriptor,mapRender,enabledTutorialVenues:["stadium","fishing",...(window.__townExpansion?["square"]:[]),...(LOCATIONS.some(l=>l.id==='hangout')?["hub","shop","cafe"]:[])],tutorialVenue:(activeRoom?.userData.id==='stadium'||stadiumAtGate())?"stadium":activeRoom?.userData.id==='hangout'?(activeRoom.userData.floor===1&&roomSection==='shop'?"shop":activeRoom.userData.floor===1&&roomSection==='crew'?"cafe":"hub"):(!activeRoom&&yeti&&Math.hypot(yeti.position.x-10.8,yeti.position.z+10.35)<1.6?'fishing':!activeRoom&&window.__townExpansion&&yeti&&YetiTownExpansion.inSquare(yeti.position.x,yeti.position.z)?"square":null),tutorialVenueCapabilities:{stadiumPractice:true,stadiumWatchMood:true,squareFestivals:false,livelihoodTrial:true},runId:S.runId,tutorialFresh:tutorialFreshRun,playerName:activeAvatar?.name||"",firstPaid:!!firstReceipt,firstReceipt,weather:S.weather,firstDaySettled:!!S.settlements?.[1],firstMessageRead:!!S.usedEvents?.includes("lofiTrap"),playing:playing&&!S.over,room:activeRoom?.userData.id||null,firstGig:S.day===1&&!S.activeJob&&!S.gigs?.some(g=>g.done),guideStage:S.day===1?(S.activeJob&&job?.name==="Create a meme"?"meme":S.gigs?.some(g=>g.done)?"rest":!S.activeJob?"gig":null):S.day===2&&S.eventPending?"phone":null,newGigs:gigBoardSeenRun!==S.runId||gigBoardSeenDay!==S.day,noWebGL:!!window.__noWebGL,blocked:gameModalOpen()||doorTransitionActive||!!gymActivity||!!sleepActivity||!!startRevealActive,player:yeti?{x:yeti.position.x,z:yeti.position.z,facing}:null,locations:LOCATIONS,riverSamples:riverWaterSamples,bridges:bridgeSurfaces,paths:window.__navPaths||LOCATIONS.map(locationPath),route:[walkTarget,...routeQueue].filter(Boolean),activeJob:S.activeJob,job,energy:S.energy,day:S.day,mode:movementMode,manual:manualVector,touchControls,cameraLevel:window.__cameraZoom||1};
+ var firstReceipt=(S.receipts||[])[0]||null;var extent=window.__townExpansion?31.5:19.5,bounds={minX:-extent,maxX:extent,minZ:-extent,maxZ:extent};var mapTier=S.homeTier>=3?2:S.homeTier>=2?1:0,mapRevision=window.__townExpansion?'square-stadium-v3-bank-home-'+mapTier:'v8',mapImages=['assets/design/alpine-aerial-512.png','assets/design/alpine-aerial-lodge-512.png','assets/design/alpine-aerial-retreat-512.png'];var mapDescriptor={revision:mapRevision,bakedMode:true,bakedAerial:window.__townExpansion?{uri:mapImages[mapTier],revision:mapRevision,bounds}:null,bounds,terrainHeight,locations:LOCATIONS,paths:window.__navPaths||LOCATIONS.map(locationPath),riverSamples:riverWaterSamples,bridges:bridgeSurfaces,lake:{x:12,z:-7,rx:3.7,rz:2.775},dock:{x:12,z:-5.64,w:1.9,d:2.72},forestPositions:window.__forestPositions||[],obstacles:window.__outdoorSolids||[],areas:window.__townExpansion?[window.__townExpansion.descriptor]:[]};var mapRender=scene&&renderer&&window.__alpineTown?{THREE,renderer,scene,town:window.__alpineTown,ready:!activeRoom&&!doorTransitionActive&&window.__alpineTown.visible,hideObjects:[yeti,playerRing,routeLine,coachTargetRing,firstStepsResident].filter(Boolean)}:null;return {worldBounds:bounds,mapDescriptor,mapRender,enabledTutorialVenues:["stadium","fishing",...(window.__townExpansion?["square"]:[]),...(LOCATIONS.some(l=>l.id==='hangout')?["hub","shop","cafe"]:[])],tutorialVenue:(activeRoom?.userData.id==='stadium'||stadiumAtGate())?"stadium":activeRoom?.userData.id==='hangout'?(activeRoom.userData.floor===1&&roomSection==='shop'?"shop":activeRoom.userData.floor===1&&roomSection==='crew'?"cafe":"hub"):(!activeRoom&&yeti&&Math.hypot(yeti.position.x-10.8,yeti.position.z+10.35)<1.6?'fishing':!activeRoom&&window.__townExpansion&&yeti&&YetiTownExpansion.inSquare(yeti.position.x,yeti.position.z)?"square":null),tutorialVenueCapabilities:{stadiumPractice:true,stadiumWatchMood:true,squareFestivals:false,livelihoodTrial:true},runId:S.runId,tutorialFresh:tutorialFreshRun,playerName:activeAvatar?.name||"",firstPaid:!!firstReceipt,firstReceipt,weather:S.weather,firstDaySettled:!!S.settlements?.[1],firstMessageRead:!!S.usedEvents?.includes("lofiTrap"),playing:playing&&!S.over,room:activeRoom?.userData.id||null,firstGig:S.day===1&&!S.activeJob&&!S.gigs?.some(g=>g.done),guideStage:S.day===1?(S.activeJob&&job?.name==="Create a meme"?"meme":S.gigs?.some(g=>g.done)?"rest":!S.activeJob?"gig":null):S.day===2&&S.eventPending?"phone":null,newGigs:gigBoardSeenRun!==S.runId||gigBoardSeenDay!==S.day,noWebGL:!!window.__noWebGL,blocked:gameModalOpen()||doorTransitionActive||!!gymActivity||!!sleepActivity||!!startRevealActive,player:yeti?{x:yeti.position.x,z:yeti.position.z,facing}:null,locations:LOCATIONS,riverSamples:riverWaterSamples,bridges:bridgeSurfaces,paths:window.__navPaths||LOCATIONS.map(locationPath),route:[walkTarget,...routeQueue].filter(Boolean),activeJob:S.activeJob,job,energy:S.energy,day:S.day,mode:movementMode,manual:manualVector,touchControls,cameraLevel:window.__cameraZoom||1};
 }
 function navigateMapDestination(id){goToLocation(id);}
 function navigateMapWaypoint(x,z){if(window.__noWebGL)return;if(activeRoom)closePanel(()=>walkTo(x,z,null));else walkTo(x,z,null);}
@@ -1882,7 +1895,7 @@ function goToLocation(id, arrived) {
   if (dist < 0.6) { cancelRoute();clearManual();finish(); return; }
   // Already at the entrance: take only the shortest collision-safe approach.
   // Never send a nearby manual player back through the plaza.
-  if(dist<2.1&&outdoorRouter){outdoorWalk([loc.door],finish,false);return;}
+  if(outdoorRouter){outdoorWalk([loc.door],finish,false);return;}
   toast("Walking to " + loc.name + "…", 1400);
   // Walk the shared plaza and the graded approach instead of clipping across façades.
   var path=locationPath(loc), prior=LOCATIONS.find(l=>l.id!==id&&Math.hypot(yeti.position.x-l.door[0],yeti.position.z-l.door[1])<1.5);
@@ -3063,7 +3076,7 @@ function showEvent() {
   sfx("phoneOpen");if(window.YetiAudio)YetiAudio.duck("modal",Infinity);
   if (ev0 && /scam|LOFI|whitelist|faucet|script/i.test(ev0.title + ev0.body)) sfx("scamPing");
 }
-function closeModal() { if ($("modalCard").dataset.locked) { toast("Finish this first: make a choice.", 2400); return; } var returnToPhone=$("modalCard").matches(".radioCard,.radioHomeCard");closeRadio();cancelSummaryTimers();var open=$("modalScrim").classList.contains("open");$("modalCard").classList.remove("phoneCard","settingsCard","sideActivityCard");sideClear(false); $("modalScrim").classList.remove("open"); if(open)sfx("close"); if (window.YetiAudio) YetiAudio.stopComputerHum(); updateHUD();if(returnToPhone)$("phoneBtn")?.focus({preventScroll:true}); }
+function closeModal() { if ($("modalCard").dataset.locked) { toast("Finish this first: make a choice.", 2400); return; } var returnToPhone=$("modalCard").matches(".radioCard,.radioHomeCard");closeRadio();cancelSummaryTimers();var open=$("modalScrim").classList.contains("open");$("modalCard").classList.remove("phoneCard","settingsCard","sideActivityCard","walrusCard");sideClear(false); $("modalScrim").classList.remove("open"); if(open)sfx("close"); if (window.YetiAudio) YetiAudio.stopComputerHum(); updateHUD();if(returnToPhone)$("phoneBtn")?.focus({preventScroll:true}); }
 
 /* ---------------- End of day / season ---------------- */
 function earlyBankrupt(){return bankrupt(S);}
@@ -3188,7 +3201,7 @@ function showSummary(title, rows, btnText, fn) {
   var playAudio=!!settlement&&!settlement.audioPresented&&Number.isFinite(settlement.worthDelta),resultPlayed=false;
   if(playAudio){settlement.audioPresented=true;save();}
   function resultCue(){if(!playAudio||resultPlayed)return;resultPlayed=true;if(settlement.worthDelta>0)sfx('settleGain');else if(settlement.worthDelta<0)sfx('settleLoss');else sfx('confirm');}
-  card.innerHTML="<h2>"+title+"</h2><div class='summaryRows'>"+rows.map(r=>"<div class='row"+(playAudio&&!reducedMotion?" pending":"")+"'><span>"+String(r[0]).replace(/\$YETI/g,"$LOFI")+"</span><b class='"+(r[2]||"")+"'>"+String(r[1]).replace(/\$YETI/g,"$LOFI")+"</b></div>").join("")+"</div>";
+  card.replaceChildren();var summaryTitle=document.createElement('h2');summaryTitle.textContent=title;var summaryRows=document.createElement('div');summaryRows.className='summaryRows';rows.forEach(r=>{var row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('b');row.className='row'+(playAudio&&!reducedMotion?' pending':'');label.textContent=String(r[0]).replace(/\$YETI/g,'$LOFI');value.textContent=String(r[1]).replace(/\$YETI/g,'$LOFI');if(['good','bad','warn','muted'].includes(r[2]))value.className=r[2];row.append(label,value);summaryRows.appendChild(row);});card.append(summaryTitle,summaryRows);
   if(/^Start day \d+$/.test(btnText)){
     var nextDay=S.day+1,preview=document.createElement("section");preview.className="nightPreview";preview.setAttribute("aria-label","Tomorrow in Alpine Valley");
     var heading=document.createElement("strong");heading.textContent="Tomorrow · Day "+nextDay;preview.appendChild(heading);
@@ -3301,13 +3314,76 @@ function gameOver(finishedSeason) {
 
 /* ---------------- Help / start / boot ---------------- */
 function applyReducedMotion(value){reducedMotion=!!value;document.body.classList.toggle('reduced-motion',reducedMotion);if(reducedMotion&&camRig){camRig.introActive=false;camRig.frameBiasX=camRig.frameBiasZ=0;var prefs={};try{prefs=JSON.parse(localStorage.getItem('yeti-display')||'{}')}catch(e){}window.__cameraZoom=[.72,1,1.26].includes(prefs.camera)?prefs.camera:1;resize();}}
+// Optional Testnet beta, no automatic network uploads or player wallet.
+function walrusPreviewEnabled(){return new URLSearchParams(location.search).get('walrusPreview')!=='0'&&!!window.YetiWalrusBackup&&!!window.crypto?.subtle;}
+function walrusOptions(){return {bridge:['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('walrusBridge')==='1'};}
+function showWalrusBackup(restoring){
+ if(!walrusPreviewEnabled()||restoring&&playing||!restoring&&!playing)return;
+ var card=$('modalCard');card.classList.add('settingsCard','walrusCard');card.replaceChildren();
+ function el(tag,text,cls){var e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;card.appendChild(e);return e;}
+ function btn(text,callback){var b=el('button',text,'bigBtn');b.type='button';b.onclick=callback;return b;}
+ el('h2',restoring?'Restore guest season':'Walrus backup');
+ el('p','OPTIONAL · WALLET-FREE TESTNET','note');
+ el('p','Your local save stays on this device. Walrus Testnet can expire or reset without warning. Download a private local copy as well.','lede');
+ var status=el('p','','note');status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.id='walrusBackupStatus';
+ var cancel=btn('Back',()=>{if(restoring)closeModal();else showSettings();});cancel.classList.add('walrusBack');
+ function locked(value){cancel.disabled=value;card.querySelectorAll('button:not(.walrusCopy)').forEach(b=>b.disabled=value);}
+ if(restoring){
+  el('p','Paste the private recovery code from your other device. It is the key to decrypt your backup.','note');
+  var input=el('textarea','','walrusRecoveryInput');input.id='walrusRecoveryCode';input.rows=4;input.maxLength=220;input.autocomplete='off';input.spellcheck=false;input.setAttribute('aria-label','Private recovery code');input.style.cssText='width:100%;box-sizing:border-box;min-height:76px;overflow-wrap:anywhere;';
+  var file=el('input','','walrusRecoveryInput');file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','Import local guest backup');
+  async function checkBackup(getIncoming){
+   locked(true);file.disabled=true;status.textContent='Checking your backup…';
+   try{
+    var incoming=await getIncoming(),current=loadSave();
+    if(!status.isConnected||!$('modalScrim').classList.contains('open'))return;
+    YetiWalrusBackup.checkReplacement(current,incoming);
+    status.textContent='Verified: Day '+incoming.state.day+' · '+fmt(incoming.state.wallet)+' Cash · '+incoming.state.energy+'% energy'+(incoming.state.over?' · Season ended':'')+'.';
+    input.value='';input.hidden=true;read.hidden=true;file.hidden=true;cancel.disabled=false;
+    btn(current?'Replace current local season':'Restore this season',()=>{
+     try{
+      var latest=loadSave();YetiWalrusBackup.checkReplacement(latest,incoming);
+      if(JSON.stringify(latest)!==JSON.stringify(current))throw Error('Local save changed. Check the code again.');
+      // Avatar is cosmetic, but write and verify it before touching the season.
+      if(!YetiAvatar.write(avatarStorage(),incoming.state.runId,incoming.avatar))throw Error('Could not save character appearance on this device.');
+      var result=saveStore.save(incoming.state);
+      if(!result.ok)throw Error('Local storage could not save the restored season. Your recovery code still works.');
+      // The save store guarantees either committed primary or verified recoverable stage.
+      location.reload();
+     }catch(e){status.textContent=e.message;}
+    });
+   }catch(e){status.textContent=e.message;locked(false);file.disabled=false;file.value='';}
+  }
+  var read=btn('Check recovery code',()=>checkBackup(()=>YetiWalrusBackup.restore(input.value,walrusOptions())));
+  file.onchange=()=>{var f=file.files?.[0];if(f)checkBackup(async()=>{if(f.size>512*1024)throw Error('Local backup is too large.');return YetiWalrusBackup.validate(JSON.parse(await f.text()));});};
+ }else{
+  el('p','Only encrypted season data is sent to the public Walrus Testnet publisher. Your recovery key stays in the browser. Backups request up to 53 epochs; availability is not guaranteed. No wallet or payment required.','note');
+  btn('Download private local backup',()=>{try{if(settlementPending(S)||gymActivity||sleepActivity||doorTransitionActive)throw Error('Finish the current action first.');if(!save(true))throw Error('Could not verify local saving.');var snapshot=YetiWalrusBackup.createSnapshot(S,YetiAvatar.normalize(activeAvatar));var link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot)],{type:'application/json'}));link.download='yeti-guest-backup.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);status.textContent='Local backup downloaded. Keep this private file safe; it contains your season and character.';}catch(e){status.textContent=e.message;}});
+  var upload=btn('Create encrypted backup',async()=>{
+   locked(true);status.textContent='Encrypting and verifying your Testnet backup…';
+   try{
+    if(settlementPending(S)||gymActivity||sleepActivity||doorTransitionActive)throw Error('Finish the current action before backing up.');
+    var last=Number(localStorage.getItem('yeti-walrus-last-upload')||0);if(Date.now()-last<60000)throw Error('A backup was just requested. Wait one minute or download a local copy.');
+    if(!save(true))throw Error('Could not verify the current local save. Retry local saving first.');
+    var snapshot=YetiWalrusBackup.createSnapshot(S,YetiAvatar.normalize(activeAvatar));localStorage.setItem('yeti-walrus-last-upload',String(Date.now()));var result=await YetiWalrusBackup.backup(snapshot,walrusOptions());
+    if(!status.isConnected||!$('modalScrim').classList.contains('open'))return;
+    status.textContent='Encrypted backup read back · Day '+snapshot.state.day+' · expires at Testnet epoch '+result.expiry+'. Save your recovery code securely. It will not be uploaded or logged.';
+    upload.hidden=true;cancel.disabled=false;
+    var code=el('textarea','','walrusRecoveryOutput');code.value=result.code;code.readOnly=true;code.rows=4;code.setAttribute('aria-label','Private recovery code');code.style.cssText='width:100%;box-sizing:border-box;min-height:76px;overflow-wrap:anywhere;';
+    var copy=btn('Copy private recovery code',async()=>{try{await navigator.clipboard.writeText(code.value);toast('Recovery code copied. Keep it private.');}catch(_){code.focus();code.select();status.textContent='Select and copy the code manually. Keep it private.';}});copy.classList.add('walrusCopy');
+   }catch(e){status.textContent=e.message;locked(false);}
+  });
+ }
+ card.appendChild(cancel);$('modalScrim').classList.add('open');
+}
 function showSettings(){
  if(window.YetiAudio)YetiAudio.duck("modal",Infinity);
- var card=$('modalCard');card.classList.add('settingsCard');card.innerHTML='<div class="settingsHeader"><h2>Settings</h2><button type="button" class="settingsClose" aria-label="Close settings">✕</button></div><p class="lede">Display, sound, and your local game.</p>';card.querySelector('.settingsClose').onclick=closeModal;
+ var card=$('modalCard');card.classList.remove('walrusCard');card.classList.add('settingsCard');card.innerHTML='<div class="settingsHeader"><h2>Settings</h2><button type="button" class="settingsClose" aria-label="Close settings">✕</button></div><p class="lede">Display, sound, and your local game.</p>';card.querySelector('.settingsClose').onclick=closeModal;
  var identity=document.createElement("p");identity.className="note";identity.textContent="Your Yeti: "+(activeAvatar.name||"Lofi")+" · "+(window.YetiAvatar?.displayLabel(activeAvatar)||"Classic Alpine");card.appendChild(identity);
  var build=document.createElement("p");build.className="note";build.textContent="Living World beta · V16";card.appendChild(build);
  function persist(partial){var latest={};try{latest=JSON.parse(localStorage.getItem('yeti-display')||'{}')}catch(e){}try{localStorage.setItem('yeti-display',JSON.stringify(Object.assign(latest,partial)))}catch(e){toast('Could not save your display settings.');}}
  function item(title,detail,callback){card.appendChild(actionBtn('→','#103c40',title,detail,'',false,callback))}
+ if(walrusPreviewEnabled())item('Walrus backup · Testnet','Optional encrypted backup and private recovery code',()=>showWalrusBackup(false));
  item('Master mute: '+(S.muted?'on':'off'),'Mute all music, ambience and game sounds',()=>{S.muted=!S.muted;if(window.YetiAudio)YetiAudio.setMuted(S.muted);updateHUD();showSettings()});
  function slider(label,key){var row=document.createElement('label');row.className='audioSlider';row.innerHTML='<span>'+label+'</span>';var input=document.createElement('input');input.type='range';input.min='0';input.max='100';input.value=String(window.YetiAudio?YetiAudio.getPrefs()[key]:70);input.setAttribute('aria-label',label+' volume');var output=document.createElement('output');output.textContent=input.value+'%';input.addEventListener('input',()=>{output.textContent=input.value+'%';if(window.YetiAudio){YetiAudio.setBus(key,+input.value);YetiAudio.sfx('slider');}persist({[key]:+input.value});});row.append(input,output);card.appendChild(row);}
  slider("Music","music");slider("Ambience","ambience");slider("SFX","sfx");
@@ -3501,6 +3577,8 @@ function boot() {
   $("avatarCreateBtn").addEventListener("click",()=>openAvatarCreator(!!saved));
   if(saved)$("avatarCreateBtn").textContent="Create a new Yeti";
   $("continueBtn").addEventListener("click", function () { startGame(false); });
+  $("walrusRestoreBtn").hidden=!walrusPreviewEnabled();
+  $("walrusRestoreBtn").onclick=()=>showWalrusBackup(true);
   $("saveRetryBtn").onclick=()=>{if(save(true)&&lastSaveStatus?.committed)toast("Progress saved successfully.");};$("saveExportBtn").onclick=exportGuestRecovery;
   function showChainReadiness(fromGoogle){
     var card=$("modalCard"),status=YetiChainReadiness.diagnostics(ZK_CONFIG);card.innerHTML="";
@@ -3558,7 +3636,7 @@ function boot() {
     if(ev.key==="Escape"){var drawer=$("homeDock").querySelector(".indoorActivities[open]");if(drawer){drawer.removeAttribute("open");return;}if(worldContext?.isOpen()){worldContext.close();return;}if(navigationUI?.isOpen?.())return;if(!activeRoom&&!gameModalOpen()&&walkTarget){cancelRoute("Route cancelled.");clearManual();return;}if($("modalCard").dataset.locked){toast("Finish this first: make a choice.",2400);return;}if($("modalScrim").classList.contains("open")){closeModal();return;}if(activeRoom&&$("panelScrim").classList.contains("open")){$("panelScrim").classList.remove("open");roomContext();return;}closePanel();return;}
     if(modalOpen())return;
     var key=ev.key.toLowerCase();if(["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright"].includes(key)){ev.preventDefault();pressedMovementKeys.add(key);refreshKeyboardVector();return;}
-    if(ev.key.toLowerCase()==="e"){if(worldContext?.interactNearby())return;if(activeRoom){if(activeRoom.userData.id==='stadium')$('homeDock').querySelector('.primary')?.click();return;}var nearest=LOCATIONS.filter(outdoorEntranceNear).sort((a,b)=>Math.hypot(yeti.position.x-a.door[0],yeti.position.z-a.door[1])-Math.hypot(yeti.position.x-b.door[0],yeti.position.z-b.door[1]))[0];if(nearest)goToLocation(nearest.id);return;}
+    if(ev.key.toLowerCase()==="e"){if(activeRoom){if(worldContext?.interactNearby())return;if(activeRoom.userData.id==='stadium')$('homeDock').querySelector('.primary')?.click();return;}var nearest=LOCATIONS.filter(outdoorEntranceNear).sort((a,b)=>Math.hypot(yeti.position.x-a.door[0],yeti.position.z-a.door[1])-Math.hypot(yeti.position.x-b.door[0],yeti.position.z-b.door[1]))[0];if(nearest)goToLocation(nearest.id);else worldContext?.interactNearby();return;}
     if(ev.key.toLowerCase()==="m"){navigationUI?.openMap?.();return;}
     if(ev.key.toLowerCase()==="p"){$("phoneBtn").click();return;}
     var keys = { "1": "home", "2": "gigs", "3": "bank", "4": "market", "5": "hangout" };

@@ -131,7 +131,7 @@
     function waterClear(x,z,buffer){return lineDistance(x,z,river)>riverHalf+buffer&&ellDistance(x,z,{x:lake.x,z:lake.z,rx:lake.rx+buffer,rz:lake.rz+buffer})>1;}
     function pathClear(x,z,r){return trails.every(t=>lineDistance(x,z,t)>r);}
     // Exposed staggered rock strata beneath snowy terrace tops, cut around paths and water.
-    [[-12,-3,3.6,6.8],[-2,-15,3.7,7.2],[-16,-20,1.8,5.9],[-9,-8,1.3,3.3]].forEach((t,ti)=>{
+    [[-12,-3,3.6,6.8],[-2,-17.5,3.7,8.1],[-16,-20,1.8,5.9],[-9,-8,1.3,3.3]].forEach((t,ti)=>{
       var cx=t[0],cz=t[1],span=t[3]-t[2],bands=mobile?3:4,N=56;
       function rim(r,a,dy){return skin(cx+Math.cos(a)*r,cz+Math.sin(a)*r,dy);}
       for(var j=0;j<bands;j++)for(var i=0;i<N;i++){
