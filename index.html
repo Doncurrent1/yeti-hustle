@@ -340,6 +340,8 @@
     <button id="connectBtn">Sui badges · local preview</button>
   </div>
   <p class="foot">No login required · local badge previews</p>
+  <label id="anonymousCountsConsent" hidden style="font-size:11px;max-width:300px;text-align:center;line-height:1.35"><input id="anonymousCountsOptIn" type="checkbox"> Allow anonymous visit and game-launch counts (no ID). Change in Settings at any time.</label>
+  <label id="analyticsConsent" hidden style="font-size:11px;max-width:300px;text-align:center;line-height:1.35"><input id="analyticsOptIn" type="checkbox"> Share playtest metrics (optional). Random browser codes, milestones and playtime; no name, wallet or save. See Settings.</label>
 </div>
 <script>YetiStartup.start();</script>
 <script src="assets/three.min.js"></script>
@@ -366,6 +368,7 @@
 <script src="js/yeti-world-interactions.js"></script>
 <script src="js/yeti-context-runtime.js"></script>
 <script src="js/yeti-save-store.js"></script>
+<script src="js/yeti-analytics.js"></script>
 <script src="js/yeti-walrus-backup.js"></script>
 <link rel="stylesheet" href="ui/walrus-backup.css">
 <script src="js/yeti-livelihoods.js"></script>
@@ -508,6 +511,7 @@ function installVisualClock(){
  setInterval(tickVisualClock,250);
 }
 
+var yetiAnalytics=window.YetiAnalytics?.mount(window,document);
 var saveStore=window.YetiSaveStore?.create(()=>localStorage,SAVE_KEY),lastSaveStatus=null;
 function presentSaveStatus(result){
   lastSaveStatus=result;
@@ -524,6 +528,7 @@ function save(force) {
   try {
     var result=saveStore?.save(S)||{ok:false,committed:false,recoverable:false,reason:"save-module-missing"};
     presentSaveStatus(result);
+    if(result.committed)yetiAnalytics?.observe(S);
     return result.ok;
   } catch (e) {presentSaveStatus({ok:false,committed:false,recoverable:false,reason:"save-failed"});return false;}
 }
@@ -3383,6 +3388,8 @@ function showSettings(){
  var build=document.createElement("p");build.className="note";build.textContent="Living World beta · V16";card.appendChild(build);
  function persist(partial){var latest={};try{latest=JSON.parse(localStorage.getItem('yeti-display')||'{}')}catch(e){}try{localStorage.setItem('yeti-display',JSON.stringify(Object.assign(latest,partial)))}catch(e){toast('Could not save your display settings.');}}
  function item(title,detail,callback){card.appendChild(actionBtn('→','#103c40',title,detail,'',false,callback))}
+ if(yetiAnalytics?.aggregate?.configured)item('Anonymous visit and launch counts: '+(yetiAnalytics.aggregate.enabled()?'on':'off'),'Total launches, not unique people. No IDs, cookies, save or wallet sent. Browser privacy signals respected.',()=>{yetiAnalytics.aggregate.setEnabled(!yetiAnalytics.aggregate.enabled());$('anonymousCountsOptIn').checked=yetiAnalytics.aggregate.enabled();showSettings()});
+ if(yetiAnalytics?.configured)item('Playtest analytics: '+(yetiAnalytics.enabled()?'on':'off'),'Optional: visits, playtime and milestone events; random browser/session codes, no names, wallet, receipts, balances or save. Turn off at any time.',()=>{yetiAnalytics.setConsent(!yetiAnalytics.enabled(),S);$('analyticsOptIn').checked=yetiAnalytics.enabled();showSettings()});
  if(walrusPreviewEnabled())item('Walrus backup · Testnet','Optional encrypted backup and private recovery code',()=>showWalrusBackup(false));
  item('Master mute: '+(S.muted?'on':'off'),'Mute all music, ambience and game sounds',()=>{S.muted=!S.muted;if(window.YetiAudio)YetiAudio.setMuted(S.muted);updateHUD();showSettings()});
  function slider(label,key){var row=document.createElement('label');row.className='audioSlider';row.innerHTML='<span>'+label+'</span>';var input=document.createElement('input');input.type='range';input.min='0';input.max='100';input.value=String(window.YetiAudio?YetiAudio.getPrefs()[key]:70);input.setAttribute('aria-label',label+' volume');var output=document.createElement('output');output.textContent=input.value+'%';input.addEventListener('input',()=>{output.textContent=input.value+'%';if(window.YetiAudio){YetiAudio.setBus(key,+input.value);YetiAudio.sfx('slider');}persist({[key]:+input.value});});row.append(input,output);card.appendChild(row);}
@@ -3502,6 +3509,7 @@ function startGame(fresh,avatarProfile) {
   if (!S.gigs.length) rollGigs();
   try{var gigSeen=JSON.parse(localStorage.getItem("yeti-display")||"{}").gigBoardSeen;if(gigSeen){gigBoardSeenDay=gigSeen.day;gigBoardSeenRun=gigSeen.run;}}catch(e){}
   playing = true;
+  yetiAnalytics?.begin(fresh,S);
   $("title").classList.add("hidden");
   $("hud").hidden = false;
   $("bottomBar").hidden = false;
@@ -3534,6 +3542,8 @@ function startGame(fresh,avatarProfile) {
   }
 }
 function boot() {
+  if(yetiAnalytics?.aggregate?.configured){$('anonymousCountsConsent').hidden=false;$('anonymousCountsOptIn').checked=yetiAnalytics.aggregate.enabled();$('anonymousCountsOptIn').onchange=()=>{$('anonymousCountsOptIn').checked=yetiAnalytics.aggregate.setEnabled($('anonymousCountsOptIn').checked);};}
+  if(yetiAnalytics?.configured){$('analyticsConsent').hidden=false;$('analyticsOptIn').checked=yetiAnalytics.enabled();$('analyticsOptIn').onchange=()=>{$('analyticsOptIn').checked=yetiAnalytics.setConsent($('analyticsOptIn').checked);};}
   installVisualClock();
   document.addEventListener('pointerdown',e=>{if(startRevealActive&&!e.target.closest('#seasonReveal'))dismissStartReveal();},true);
   document.addEventListener('keydown',e=>{if(startRevealActive&&['Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key))dismissStartReveal();},true);
