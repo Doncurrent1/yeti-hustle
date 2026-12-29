@@ -1,0 +1,20 @@
+# V16.4 playtest analytics
+  
+Based on the V16.3 public release tree. The HTTPS collector is verified. Anonymous aggregate counts are separate from detailed opt-in events. The default aggregate counters send only `{"type":"visit"}` or `{"type":"launch"}` once per document, without IDs, cookies, or storage of per-request records. Disable at welcome or Settings; GPC/DNT honored. Detailed events are sent only after explicit opt-in.
+  
+- Detailed optional opt-in at the welcome screen and Settings; automatically off without a configured HTTPS collector. No name, IP stored in D1, wallet, receipt, save, recovery code, balance, NFT ID or precise location. Browser and session codes are random; browser codes rotate by calendar month and are cleared on opt-out. No tracking before opt-in, no retrospective data, and active database rows are scheduled for removal after 30 days; the Free-plan D1 Time Travel history can retain earlier versions for up to seven additional days. Reapply cleanup before serving a restored database. Hosting providers may process network metadata separately.
+- Real committed save transitions produce the first-paid-gig, Day 2, and success/failure events; saves resumed/imported with existing milestones do not emit them retroactively. Active-minute ticks only during visible play with recent input, not background time. Device category is coarse pointer/touch vs desktop, not an exact hardware identity.
+- Metrics are consenting measured browsers, not unique persons or authoritative game outcomes. Visits are sessions with telemetry enabled; returning browsers are those with guest openings on multiple UTC days. Counts begin at deployment; monthly ID rotation and devices can double-count.
+- Dashboard is aggregate-only, HTTPS Basic authentication with username `admin` and a high-entropy owner-controlled secret stored as a Worker secret, never in frontend code or URLs. Server validates exact schema, enforces origin, request size, per-browser quotas, duplicate event IDs and heartbeat minute. Public client telemetry and anonymous counts can be forged; counts are approximate, no retries, and capped per UTC day. monitor quota and optionally add Cloudflare abuse controls. Use Free only; no paid upgrades.
+  
+## Owner setup (no billing change)
+1. Sign into the owner's Cloudflare account. Confirm Workers Free, create D1 database, create a Worker, bind D1 as DB.
+2. Apply schema.sql (including aggregate_counts) and configure daily cleanup; use wrangler.toml.example as a template. Set DASHBOARD_SECRET with a secure secret entry, not source or chat. Deploy worker.mjs without replacing the owner secret; verify / returns 401 without credentials and authenticated dashboard shows zero rows before a synthetic test.
+3. Test /events from the actual game origin with synthetic opted-in events; confirm dedup and dashboard counts; clear only the synthetic test rows or use a separate test database. Keep observability request logging disabled to minimize extraneous data.
+4. Set js/yeti-analytics.js ENDPOINT to the verified HTTPS /events endpoint. Build dist, verify live-equivalent consent and no network on decline. Approve staging and public merge separately.
+  
+## Local acceptance
+- `node tests/analytics.test.cjs`: client opt-in, state transitions, idempotence, active time, no save content, D1-compatible SQLite backend, origin rejection, exact schema, private dashboard auth, 30-day deletion.
+- `node tests/analytics-browser.cjs` with Playwright and Chromium paths: actual guest meme accepted and paid, receipt persisted after reload, event once, on 390×844 and 1280×800 emulated browser fallback (fixture collector, not real Cloudflare). Other 39 regression suites passed. Separate 390×844 emulated browser QA with full HTTPS/CORS enforcement, actual first-gig receipt and real Cloudflare collector: four event types received exactly once despite replay; test rows removed. No physical-device testing yet.
+  
+Sources: https://developers.cloudflare.com/d1/platform/pricing/ and https://developers.cloudflare.com/workers/platform/pricing/

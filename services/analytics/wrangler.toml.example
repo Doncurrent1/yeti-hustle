@@ -1,0 +1,12 @@
+name = "yeti-hustle-analytics"
+main = "worker.mjs"
+compatibility_date = "2026-12-28"
+workers_dev = true
+[observability]
+enabled = false
+[[d1_databases]]
+binding = "DB"
+database_name = "yeti-hustle-analytics"
+database_id = "REPLACE_WITH_OWNER_DATABASE_ID"
+[triggers]
+crons = ["0 1 * * *"]

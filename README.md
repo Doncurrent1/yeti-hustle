@@ -26,6 +26,10 @@ Guest badges and Survival Card are local. Guest players can optionally create an
 
 Future work includes deeper resident relationships, additional lifestyle activities, better progression, new districts, and physical-device performance tuning. No private design PDFs or source reference sheets are bundled.
 
+## Playtest analytics
+
+The game uses approximate aggregate visit and game-launch counters without individual IDs, cookies, or save content. Disable them at the welcome screen or Settings; browser DNT/GPC preferences are honored. Separately, players may opt in to share coarse browser/device type, sessions, active playtime and gameplay milestones. No name, wallet address, balance, save contents, receipt or recovery code is sent. Consent is off initially and can be withdrawn. The private dashboard separates approximate aggregate volumes from consenting browser measurements; neither is a unique-person or historical player total. See [analytics notes](services/analytics/README.md) for limits, retention and verification.
+
 ## Run and verify
 
 Static Three.js browser application; serve the repository root with any local HTTP server. The source files in the root and packaged `dist/` are synchronized by `sh scripts/build-dist.sh`. Verify the packaged files with `cd dist && sha256sum -c CHECKSUMS.sha256`.
